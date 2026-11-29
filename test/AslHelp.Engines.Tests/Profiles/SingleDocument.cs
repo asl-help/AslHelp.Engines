@@ -33,7 +33,7 @@ internal static class SingleDocument
                 return new DocumentError(error.Message.AsSpan($"Can't read the profile {path}. ".Length).ToString());
             }
 
-            return catalog.Select(TargetOf(json), ProfileGuessHandling.Disallow).TryUnwrap(out var selection, out error) ? selection.Profile : error;
+            return catalog.Select(TargetOf(json)).TryUnwrap(out var selection, out error) ? selection.Profile : error;
         }
         finally
         {

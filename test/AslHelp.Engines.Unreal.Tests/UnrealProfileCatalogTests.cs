@@ -58,57 +58,66 @@ public sealed class UnrealProfileCatalogTests
     [Test]
     public void Select_Shipped4192X64Shipping_TakesTheGroupOf4183()
     {
-        var selection = UnrealProfile.CreateCatalog().Select(Target("4.19.2", "win-x64-shipping"), ProfileGuessHandling.Disallow).Unwrap();
+        var selection = UnrealProfile.CreateCatalog().Select(Target("4.19.2", "win-x64-shipping")).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(selection.Source, Is.EqualTo("Profiles/unreal4-4.18.3-win-x64-shipping.json"));
-            Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
+            Assert.That(selection.IsExact, Is.True);
         }
     }
 
-    // x86 players stop at 4.27 and the fallback stays in the major, so 5.0.3 on x86 fails instead of taking 4.27.2.
+    // x86 players stop at 4.27, so 5.0.3 on x86 takes the newest x86 document below it.
     [Test]
-    public void Select_Shipped503X86_Fails()
+    public void Select_Shipped503X86_TakesThe4272DocumentWithAWarning()
     {
-        Assert.That(
-            UnrealProfile.CreateCatalog().Select(Target("5.0.3", "win-x86-shipping"), ProfileGuessHandling.Allow).UnwrapErr().Message,
-            Is.EqualTo("No profile fits unreal4 5.0.3 win-x86-shipping. Add a profile that lists 5.0.3."));
+        var selection = UnrealProfile.CreateCatalog().Select(Target("5.0.3", "win-x86-shipping")).Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(selection.Version.Text, Is.EqualTo("4.27.2"));
+            Assert.That(selection.IsExact, Is.False);
+        }
     }
 
-    // A version past the newest x64 document of its major takes that document with a warning when the caller allows a guess.
+    // A version past the newest x64 document takes that document with a warning.
     [Test]
     public void Select_Shipped590X64_FallsBackTo584WithAWarning()
     {
-        var selection = UnrealProfile.CreateCatalog().Select(Target("5.9.0", "win-x64-shipping"), ProfileGuessHandling.Allow).Unwrap();
+        var selection = UnrealProfile.CreateCatalog().Select(Target("5.9.0", "win-x64-shipping")).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(selection.Version.Text, Is.EqualTo("5.8.4"));
-            Assert.That(selection.Match, Is.EqualTo(ProfileMatch.LowerVersion));
+            Assert.That(selection.IsExact, Is.False);
             Assert.That(selection.Warning, Is.EqualTo("No profile lists unreal4 5.9.0 win-x64-shipping. Using 5.8.4, the nearest lower version."));
         }
     }
 
-    // A caller that doesn't allow a guess gets the version it would take instead of a selection.
+    // A retail game on another patch of a measured minor takes the document of that minor without a warning.
     [Test]
-    public void Select_Shipped590X64WithDisallow_FailsWith584AsTheNearest()
+    public void Select_Shipped4191X64Shipping_TakesThe4192DocumentWithoutAWarning()
     {
-        Assert.That(
-            UnrealProfile.CreateCatalog().Select(Target("5.9.0", "win-x64-shipping"), ProfileGuessHandling.Disallow).UnwrapErr().Message,
-            Is.EqualTo("No profile lists unreal4 5.9.0 win-x64-shipping. Pass ProfileGuessHandling.Allow to use 5.8.4, the nearest listed version."));
+        var selection = UnrealProfile.CreateCatalog().Select(Target("4.19.1", "win-x64-shipping")).Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(selection.Version.Text, Is.EqualTo("4.19.2"));
+            Assert.That(selection.IsExact, Is.True);
+            Assert.That(selection.Warning, Is.Null);
+        }
     }
 
-    // A file stamp of 5.8 without a patch takes the listed 5.8.4 as its line, so it doesn't come with a warning.
+    // A file stamp of 5.8 without a patch takes the listed 5.8.4 of its minor, so it doesn't come with a warning.
     [Test]
     public void Select_Shipped58X64WithoutAPatch_TakesTheListedPatchWithoutAWarning()
     {
-        var selection = UnrealProfile.CreateCatalog().Select(Target("5.8", "win-x64-shipping"), ProfileGuessHandling.Disallow).Unwrap();
+        var selection = UnrealProfile.CreateCatalog().Select(Target("5.8", "win-x64-shipping")).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(selection.Version.Text, Is.EqualTo("5.8.4"));
-            Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
+            Assert.That(selection.IsExact, Is.True);
             Assert.That(selection.Warning, Is.Null);
         }
     }
@@ -118,7 +127,7 @@ public sealed class UnrealProfileCatalogTests
     public void Select_Shipped451X64Shipping_Fails()
     {
         Assert.That(
-            UnrealProfile.CreateCatalog().Select(Target("4.5.1", "win-x64-shipping"), ProfileGuessHandling.Allow).UnwrapErr().Message,
+            UnrealProfile.CreateCatalog().Select(Target("4.5.1", "win-x64-shipping")).UnwrapErr().Message,
             Is.EqualTo("No profile fits unreal4 4.5.1 win-x64-shipping. Add a profile that lists 4.5.1."));
     }
 
@@ -132,25 +141,25 @@ public sealed class UnrealProfileCatalogTests
     public void Select_ShippedUdkReleaseX86Shipping_TakesItsDocument(string release, string document)
     {
         var selection = UnrealProfile.CreateCatalog()
-            .Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion(release)!, "win-x86-shipping"), ProfileGuessHandling.Disallow)
+            .Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion(release)!, "win-x86-shipping"))
             .Unwrap();
 
         Assert.That(selection.Source, Is.EqualTo($"Profiles/{document}.json"));
     }
 
-    // A build without a measured release takes the nearest lower UDK document when guessing is allowed, across the years of the releases.
+    // A build without a measured release takes the nearest lower UDK document with a warning, across the years of the releases.
     [TestCase("3.8225", "unreal3-2010-08-BETA")]
     [TestCase("3.13000", "unreal3-2011-07-BETA")]
-    public void Select_UnmeasuredUnreal3BuildWithGuessing_TakesTheNearestLowerDocument(string version, string document)
+    public void Select_UnmeasuredUnreal3Build_TakesTheNearestLowerDocument(string version, string document)
     {
         var selection = UnrealProfile.CreateCatalog()
-            .Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion(version)!, "win-x86-shipping"), ProfileGuessHandling.Allow)
+            .Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion(version)!, "win-x86-shipping"))
             .Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(selection.Source, Is.EqualTo($"Profiles/{document}.json"));
-            Assert.That(selection.Match, Is.EqualTo(ProfileMatch.LowerVersion));
+            Assert.That(selection.IsExact, Is.False);
         }
     }
 
@@ -172,7 +181,7 @@ public sealed class UnrealProfileCatalogTests
             File.Delete(path);
         }
 
-        Assert.That(catalog.Select(Target("4.19.2", "win-x64-shipping"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo(path));
+        Assert.That(catalog.Select(Target("4.19.2", "win-x64-shipping")).Unwrap().Source, Is.EqualTo(path));
     }
 
     // Read engine, key and versions from the text of a document, because a profile doesn't keep them.

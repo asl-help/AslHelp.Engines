@@ -18,18 +18,11 @@ namespace AslHelp.Engines.Profiles;
 ///     </para>
 ///     <para>
 ///         The engine passes its version parser, so it decides how its version text reads and sorts.
-///         <see cref="Select"/> compares the parts of <see cref="ProfileVersion"/> and treats the 1st part as the major and the 2nd as the minor.
-///     </para>
-///     <para>
-///         <see cref="Select"/> takes the document that lists the version of the target.
-///         A version with fewer parts is the line of every version that starts with it.
-///         A listed 1.2 fits 1.2.3 and a target 1.2 takes the highest listed 1.2.x, both without a warning.
-///         When no document lists the version or its line, a caller that allows a guess gets the nearest listed version of the same major and minor
-///         or else the highest listed version below the target in the same major, like 1.8.4 for 1.9.0.
-///         When the listed versions that start with the target sit in more than 1 document, the highest of them is a guess too.
-///         Each guess comes with a warning.
-///         It never takes a version of another major or a version above the target outside its minor.
-///         A document added later wins over an earlier document for the same version, so a consumer document replaces a shipped document.
+///         <see cref="Select"/> treats the first part of a <see cref="ProfileVersion"/> as the major and the second as the minor.
+///         It takes the newest listed minor at or below the major and the minor of the target, so a listed 1.2.0 fits 1.2.3 and 1.2.5,
+///         and a target 1.3.0 that no document lists takes the newest listed minor below it, like 1.2.4.
+///         Inside 1 minor, a listed version that matches the target in every part it lists wins, then the document added later,
+///         so a consumer document replaces a shipped document for the minors it lists.
 ///     </para>
 ///     <para>
 ///         Isn't thread-safe while documents get added.
@@ -38,6 +31,9 @@ namespace AslHelp.Engines.Profiles;
 /// <typeparam name="TProfile">The profile type of the engine.</typeparam>
 public sealed class ProfileCatalog<TProfile>
 {
+    // Compare the major and the minor of the versions, because every patch of a minor has the layouts of that minor.
+    private const int MinorParts = 2;
+
     private readonly List<ProfileEntry<TProfile>> _entries = [];
     private readonly Func<ProfileReader, Result<TProfile>> _mapper;
     private readonly Func<string, ProfileVersion?> _versionParser;
@@ -146,79 +142,24 @@ public sealed class ProfileCatalog<TProfile>
     ///     Picks the document that fits <paramref name="target"/>.
     /// </summary>
     /// <remarks>
+    ///     Ranks the listed versions at or below the major and the minor of the target by their minor first,
+    ///     where a part that a version leaves off counts as the part of the target, so 2017 fits every minor of its major.
+    ///     Inside 1 minor, takes a version that matches the target in every part it lists, like 4.27 for 4.27.2, then the document added later,
+    ///     then the newest version of that document.
     ///     Doesn't pick a document of another engine or key, even when it lists the version.
-    ///     Takes a listed version with the same parts first. After that it takes the highest listed version that starts with the target,
-    ///     and only then the longest listed line of the target.
-    ///     A guess within 1 minor takes the nearest 3rd part, then a version below the target over a version above it.
     /// </remarks>
     /// <param name="target">The engine, the version and the key of the game.</param>
-    /// <param name="guessHandling">What to do when no document lists the version or its line.</param>
     /// <returns>
-    ///     The selection, with <see cref="ProfileSelection{TProfile}.Warning"/> set for a guess,
-    ///     a failure with the target and the nearest version when <paramref name="guessHandling"/> doesn't allow the guess,
-    ///     or a failure with the target when no document of its engine and key lists the version, its minor or a lower version of its major.
+    ///     The selection or a failure with the target when no document of its engine and key lists a version at or below its minor.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="target"/> is <see langword="null"/>.
     /// </exception>
-    public Result<ProfileSelection<TProfile>> Select(ProfileTarget target, ProfileGuessHandling guessHandling)
+    public Result<ProfileSelection<TProfile>> Select(ProfileTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        if ((FindListed(target) ?? FindGuess(target)) is not { } selection)
-        {
-            return CatalogError.NoneFits(target);
-        }
-
-        return selection.Match == ProfileMatch.Listed || guessHandling == ProfileGuessHandling.Allow
-            ? selection
-            : CatalogError.NotListed(target, selection.Version);
-    }
-
-    private static ProfileSelection<TProfile> Selection(
-        ProfileTarget target,
-        ProfileEntry<TProfile> entry,
-        ProfileVersion version,
-        ProfileMatch match)
-    {
-        return new ProfileSelection<TProfile>(target, entry.Profile, entry.Source, version, match);
-    }
-
-    private static bool Fits(ProfileEntry<TProfile> entry, ProfileTarget target)
-    {
-        return string.Equals(entry.Engine, target.Engine, StringComparison.Ordinal)
-            && (entry.Key is null || string.Equals(entry.Key, target.Key, StringComparison.Ordinal));
-    }
-
-    // Take the nearest 3rd part, then a version below the target over a version above it, then the version nearer the target on that side.
-    // The versions and the target all have a 3rd part here, because FindListed already took any version that is a line of the target
-    // or starts with it.
-    private static bool IsNearer(ProfileVersion candidate, ProfileVersion best, ProfileVersion target)
-    {
-        long candidateDistance = Math.Abs((long)candidate.Parts[2] - target.Parts[2]);
-        long bestDistance = Math.Abs((long)best.Parts[2] - target.Parts[2]);
-
-        if (candidateDistance != bestDistance)
-        {
-            return candidateDistance < bestDistance;
-        }
-
-        bool candidateBelow = candidate < target;
-
-        if (candidateBelow != (best < target))
-        {
-            return candidateBelow;
-        }
-
-        return candidateBelow ? candidate > best : candidate < best;
-    }
-
-    // Take the same version, else the highest listed version of the line of the target, else the longest listed line of the target.
-    // A version of the line of the target starts with every part of the target, so it's nearer than a line, which leaves parts off.
-    private ProfileSelection<TProfile>? FindListed(ProfileTarget target)
-    {
-        (ProfileEntry<TProfile> Entry, ProfileVersion Version)? line = null;
-        (ProfileEntry<TProfile> Entry, ProfileVersion Version)? inLine = null;
+        (ProfileEntry<TProfile> Entry, ProfileVersion Version)? pick = null;
 
         // Go through the documents from the last added, so a later document wins a tie.
         for (int i = _entries.Count - 1; i >= 0; i--)
@@ -232,104 +173,91 @@ public sealed class ProfileCatalog<TProfile>
 
             foreach (var version in entry.Versions)
             {
-                if (version == target.Version)
+                if (CompareMinor(version, target.Version, target.Version) <= 0
+                    && (pick is not { } best || Outranks(version, entry, best.Version, best.Entry, target.Version)))
                 {
-                    return Selection(target, entry, version, ProfileMatch.Listed);
-                }
-
-                if (version.IsLineOf(target.Version))
-                {
-                    if (line is not { } longest || version.Parts.Count > longest.Version.Parts.Count)
-                    {
-                        line = (entry, version);
-                    }
-                }
-                else if (target.Version.IsLineOf(version) && (inLine is not { } highest || version > highest.Version))
-                {
-                    inLine = (entry, version);
+                    pick = (entry, version);
                 }
             }
         }
 
-        if (inLine is { } highestInLine)
+        if (pick is not { } selected)
         {
-            var match = IsOnlyEntryOfLine(target, highestInLine.Entry, highestInLine.Version) ? ProfileMatch.Listed : ProfileMatch.SameMinor;
-            return Selection(target, highestInLine.Entry, highestInLine.Version, match);
+            return CatalogError.NoneFits(target);
         }
 
-        return line is { } longestLine ? Selection(target, longestLine.Entry, longestLine.Version, ProfileMatch.Listed) : null;
+        bool isExact = CompareMinor(selected.Version, target.Version, target.Version) == 0;
+
+        return new ProfileSelection<TProfile>(target, selected.Entry.Profile, selected.Entry.Source, selected.Version, isExact);
     }
 
-    // Check the other documents, because their versions of the line of the target can have other layouts than the picked version.
-    // Skip a document that lists the picked version itself, because the later document replaces it for that version.
-    private bool IsOnlyEntryOfLine(ProfileTarget target, ProfileEntry<TProfile> entry, ProfileVersion version)
+    // Compare the parts up to the minor, where a part that a version leaves off counts as the part of the target,
+    // because a version that leaves a part off stands for all of its values. A part that the target leaves off too doesn't count.
+    private static int CompareMinor(ProfileVersion left, ProfileVersion right, ProfileVersion target)
     {
-        foreach (var other in _entries)
+        for (int i = 0; i < MinorParts && i < target.Parts.Count; i++)
         {
-            if (ReferenceEquals(other, entry) || !Fits(other, target))
-            {
-                continue;
-            }
+            int leftPart = i < left.Parts.Count ? left.Parts[i] : target.Parts[i];
+            int rightPart = i < right.Parts.Count ? right.Parts[i] : target.Parts[i];
 
-            foreach (var otherVersion in other.Versions)
+            if (leftPart != rightPart)
             {
-                if (otherVersion != version && target.Version.IsLineOf(otherVersion))
-                {
-                    return false;
-                }
+                return leftPart.CompareTo(rightPart);
+            }
+        }
+
+        return 0;
+    }
+
+    // Rank by the minor first. Inside 1 minor, take the version that matches the target, then the later document,
+    // which the loop reaches first, then the newer version of 1 document.
+    private static bool Outranks(
+        ProfileVersion version,
+        ProfileEntry<TProfile> entry,
+        ProfileVersion best,
+        ProfileEntry<TProfile> bestEntry,
+        ProfileVersion target)
+    {
+        int byMinor = CompareMinor(version, best, target);
+
+        if (byMinor != 0)
+        {
+            return byMinor > 0;
+        }
+
+        bool isTarget = Matches(version, target);
+
+        if (isTarget != Matches(best, target))
+        {
+            return isTarget;
+        }
+
+        return entry == bestEntry && version > best;
+    }
+
+    // Count a version that leaves parts off as the target when every part it lists matches, because a left-off part stands for all its values.
+    private static bool Matches(ProfileVersion version, ProfileVersion target)
+    {
+        if (version.Parts.Count > target.Parts.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < version.Parts.Count; i++)
+        {
+            if (version.Parts[i] != target.Parts[i])
+            {
+                return false;
             }
         }
 
         return true;
     }
 
-    private ProfileSelection<TProfile>? FindGuess(ProfileTarget target)
+    private static bool Fits(ProfileEntry<TProfile> entry, ProfileTarget target)
     {
-        (ProfileEntry<TProfile> Entry, ProfileVersion Version)? sameMinor = null;
-        (ProfileEntry<TProfile> Entry, ProfileVersion Version)? lower = null;
-
-        for (int i = _entries.Count - 1; i >= 0; i--)
-        {
-            var entry = _entries[i];
-
-            if (!Fits(entry, target))
-            {
-                continue;
-            }
-
-            foreach (var version in entry.Versions)
-            {
-                // Skip any other major, because its layouts are too far from the target to guess with.
-                if (version.Parts[0] != target.Version.Parts[0])
-                {
-                    continue;
-                }
-
-                if (version.Parts[1] == target.Version.Parts[1])
-                {
-                    if (sameMinor is not { } nearest || IsNearer(version, nearest.Version, target.Version))
-                    {
-                        sameMinor = (entry, version);
-                    }
-                }
-                else if (version < target.Version && (lower is not { } highest || version > highest.Version))
-                {
-                    lower = (entry, version);
-                }
-            }
-        }
-
-        if (sameMinor is { } nearestSameMinor)
-        {
-            return Selection(target, nearestSameMinor.Entry, nearestSameMinor.Version, ProfileMatch.SameMinor);
-        }
-
-        if (lower is { } highestLower)
-        {
-            return Selection(target, highestLower.Entry, highestLower.Version, ProfileMatch.LowerVersion);
-        }
-
-        return null;
+        return string.Equals(entry.Engine, target.Engine, StringComparison.Ordinal)
+            && (entry.Key is null || string.Equals(entry.Key, target.Key, StringComparison.Ordinal));
     }
 
     // Put the source in front of a failure, so the message shows the file or the resource to fix.

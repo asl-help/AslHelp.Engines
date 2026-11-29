@@ -473,7 +473,7 @@ public sealed class UnrealGameLiveTests(
         WithPlayer((memory, module) =>
         {
             var target = UnrealTarget.Detect(memory, module).Unwrap();
-            var selection = UnrealProfile.CreateCatalog().Select(target, ProfileGuessHandling.Disallow).Unwrap();
+            var selection = UnrealProfile.CreateCatalog().Select(target).Unwrap();
             var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
             var world = game.GWorld.Path.Read<Address>().Unwrap();
 
@@ -481,7 +481,7 @@ public sealed class UnrealGameLiveTests(
             {
                 Assert.That(target, Is.EqualTo(live.Target));
                 Assert.That(selection.Version.Text, Is.EqualTo(live.Version.Text));
-                Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
+                Assert.That(selection.IsExact, Is.True);
                 Assert.That(game.ClassOf(world).Unwrap().Name, Is.EqualTo("World"));
             }
         });
@@ -510,7 +510,7 @@ public sealed class UnrealGameLiveTests(
         WithPlayer((memory, module) =>
         {
             var target = UnrealTarget.Detect(memory, module, live.VersionWithoutStamp, live.Configuration).Unwrap();
-            var selection = UnrealProfile.CreateCatalog().Select(target, ProfileGuessHandling.Disallow).Unwrap();
+            var selection = UnrealProfile.CreateCatalog().Select(target).Unwrap();
             var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
             var world = game.GWorld.Path.Read<Address>().Unwrap();
 
@@ -583,7 +583,7 @@ public sealed class UnrealGameLiveTests(
 
         Assume.That(Directory.Exists(profiles), $"Set {ProfilesVariable} to a profiles folder to run this test.");
 
-        bool listed = _profilesCatalog.Value.Select(player.Target, ProfileGuessHandling.Disallow).TryUnwrap(out var selection, out _);
+        bool listed = _profilesCatalog.Value.Select(player.Target).TryUnwrap(out var selection, out _) && selection.IsExact;
 
         Assume.That(listed, $"{ProfilesVariable} doesn't have a document that lists {player.Id}.");
 

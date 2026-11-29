@@ -35,7 +35,7 @@ public sealed class ProfileCatalogEdgeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_catalog.AddFile(path).UnwrapErr().Message, Does.StartWith($"Can't read the profile {path}. The profile isn't valid. "));
-            Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo(paths[0]));
+            Assert.That(_catalog.Select(Target("1.0.0")).Unwrap().Source, Is.EqualTo(paths[0]));
         }
     }
 
@@ -60,7 +60,7 @@ public sealed class ProfileCatalogEdgeTests
             Assert.That(
                 _catalog.AddFile(path).UnwrapErr().Message,
                 Is.EqualTo($"Can't read the profile {path}. The profile's version 'beta' isn't a version of fake."));
-            Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Allow).IsErr, Is.True);
+            Assert.That(_catalog.Select(Target("1.0.0")).IsErr, Is.True);
         }
     }
 
@@ -70,12 +70,12 @@ public sealed class ProfileCatalogEdgeTests
     {
         _ = _files.Add(_catalog, Document("x64", "1.2.0"));
 
-        var selection = _catalog.Select(Target("1.2"), ProfileGuessHandling.Disallow).Unwrap();
+        var selection = _catalog.Select(Target("1.2")).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(selection.Version.Text, Is.EqualTo("1.2.0"));
-            Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
+            Assert.That(selection.IsExact, Is.True);
         }
     }
 
@@ -104,8 +104,8 @@ public sealed class ProfileCatalogEdgeTests
         string path = _files.Write(Document("x64", "1.0.0", "1.1.0"));
 
         _catalog.AddFile(path).Unwrap();
-        var first = _catalog.Select(Target("1.0.0"), ProfileGuessHandling.Disallow).Unwrap();
-        var second = _catalog.Select(Target("1.1.0"), ProfileGuessHandling.Disallow).Unwrap();
+        var first = _catalog.Select(Target("1.0.0")).Unwrap();
+        var second = _catalog.Select(Target("1.1.0")).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
@@ -127,7 +127,7 @@ public sealed class ProfileCatalogEdgeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_catalog.AddFile(path).UnwrapErr().Message, Does.StartWith($"Can't read the profile {path}. "));
-            Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Allow).IsErr, Is.True);
+            Assert.That(_catalog.Select(Target("1.0.0")).IsErr, Is.True);
         }
     }
 
@@ -142,7 +142,7 @@ public sealed class ProfileCatalogEdgeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_catalog.AddFile(path).UnwrapErr().Message, Does.StartWith($"Can't read the profile {path}. The profile isn't valid. "));
-            Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Allow).IsErr, Is.True);
+            Assert.That(_catalog.Select(Target("1.0.0")).IsErr, Is.True);
         }
     }
 
@@ -164,7 +164,7 @@ public sealed class ProfileCatalogEdgeTests
 
         _catalog.AddFile(path).Unwrap();
 
-        Assert.That(_catalog.Select(Target("1.0"), ProfileGuessHandling.Disallow).Unwrap().Profile.SpeedOffset, Is.EqualTo(0x10));
+        Assert.That(_catalog.Select(Target("1.0")).Unwrap().Profile.SpeedOffset, Is.EqualTo(0x10));
     }
 
     // An empty file isn't a document and fails without adding anything.
@@ -184,8 +184,8 @@ public sealed class ProfileCatalogEdgeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo("Documents/fake-1.0.0.json"));
-            Assert.That(_catalog.Select(Target("1.2.0"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo("Documents/fake-1.2.0.json"));
+            Assert.That(_catalog.Select(Target("1.0.0")).Unwrap().Source, Is.EqualTo("Documents/fake-1.0.0.json"));
+            Assert.That(_catalog.Select(Target("1.2.0")).Unwrap().Source, Is.EqualTo("Documents/fake-1.2.0.json"));
         }
     }
 
@@ -195,7 +195,7 @@ public sealed class ProfileCatalogEdgeTests
     {
         _catalog.AddEmbedded(typeof(FakeProfile).Assembly, "Order/").Unwrap();
 
-        Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo("Order/a.json"));
+        Assert.That(_catalog.Select(Target("1.0.0")).Unwrap().Source, Is.EqualTo("Order/a.json"));
     }
 
     // A prefix without resources adds nothing and doesn't fail.
@@ -205,7 +205,7 @@ public sealed class ProfileCatalogEdgeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_catalog.AddEmbedded(typeof(FakeProfile).Assembly, "Missing/").IsOk, Is.True);
-            Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Allow).IsErr, Is.True);
+            Assert.That(_catalog.Select(Target("1.0.0")).IsErr, Is.True);
         }
     }
 
@@ -218,7 +218,7 @@ public sealed class ProfileCatalogEdgeTests
             Assert.That(
                 _catalog.AddEmbedded(typeof(FakeProfile).Assembly, "Broken/").UnwrapErr().Message,
                 Is.EqualTo("Can't read the profile Broken/file.json. The profile doesn't have versions, offsets, globals."));
-            Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Allow).IsErr, Is.True);
+            Assert.That(_catalog.Select(Target("1.0.0")).IsErr, Is.True);
         }
     }
 

@@ -100,11 +100,11 @@ public sealed class UnrealTargetEdgeTests
     {
         var target = FromFileVersion(null, new Version(4, 19, 2, 0));
 
-        var selection = UnrealProfile.CreateCatalog().Select(target, ProfileGuessHandling.Disallow).Unwrap();
+        var selection = UnrealProfile.CreateCatalog().Select(target).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
+            Assert.That(selection.IsExact, Is.True);
             Assert.That(selection.Source, Is.EqualTo("Profiles/unreal4-4.18.3-win-x64-shipping.json"));
         }
     }

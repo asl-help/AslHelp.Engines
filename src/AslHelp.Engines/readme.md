@@ -39,13 +39,13 @@ catalog.AddEmbedded(typeof(MyProfile).Assembly, "Profiles/").Unwrap();
 
 var fileVersion = FileVersionInfo.GetVersionInfo(module.Path!);
 var target = new ProfileTarget("my-engine", MyVersion.Parse(fileVersion.FileVersion!)!, "x64");
-var selection = catalog.Select(target, ProfileGuessHandling.Disallow).Unwrap();
+var selection = catalog.Select(target).Unwrap();
 ```
 
 - The version parser turns version text into the parts of a `ProfileVersion`, so your engine decides the order, like a rank for a release letter.
 - `ProfileReader` gives the mapper the parts every document has: `engine`, `key`, `versions`, `offsets` and `globals` as `MemoryLocator`s. A key at the root that the mapper doesn't read with `ReadObject` fails the document.
-- `Select` takes the document that lists the version. With `ProfileGuessHandling.Allow` it falls back to the nearest listed version with a warning.
-- A document added later wins, so your own document replaces a shipped document for the versions it lists.
+- `Select` takes the newest listed minor at or below the major and the minor of the target. `IsExact` is false when that's a lower minor, so your host can warn or refuse.
+- Inside 1 minor, a listed version that matches the target in every part it lists wins, like 4.27 for 4.27.2, then the document added later, so your own document replaces a shipped document for the minors it lists.
 
 ## License
 

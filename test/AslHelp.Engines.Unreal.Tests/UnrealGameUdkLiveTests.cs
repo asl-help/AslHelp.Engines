@@ -245,9 +245,8 @@ public sealed class UnrealGameUdkLiveTests
         {
             var target = UnrealTarget.Detect(memory, module).Unwrap();
             var catalog = UnrealProfile.CreateCatalog();
-            var selection = catalog.Select(target, ProfileGuessHandling.Disallow).Unwrap();
-            var releaseTarget = target with { Version = UnrealTarget.ParseVersion(PlayerVersion())! };
-            var release = catalog.Select(releaseTarget, ProfileGuessHandling.Disallow).Unwrap();
+            var selection = catalog.Select(target).Unwrap();
+            var release = catalog.Select(target with { Version = UnrealTarget.ParseVersion(PlayerVersion())! }).Unwrap();
             var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single();
 
@@ -256,7 +255,7 @@ public sealed class UnrealGameUdkLiveTests
                 Assert.That(target.Engine, Is.EqualTo(UnrealTarget.Unreal3));
                 Assert.That(selection.Version, Is.EqualTo(target.Version));
                 Assert.That((release.Source, release.Version.Text), Is.EqualTo((selection.Source, PlayerVersion())));
-                Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
+                Assert.That(selection.IsExact, Is.True);
                 Assert.That(data.Path.Member("IntValue").Read<int>().Unwrap(), Is.EqualTo(1337));
             }
         });

@@ -165,7 +165,7 @@ public sealed class ProfileDocumentTests
         try
         {
             catalog.AddFile(path).Unwrap();
-            var selection = catalog.Select(new ProfileTarget("engine", UnrealTarget.ParseVersion("1.0")!, "win-x64"), ProfileGuessHandling.Disallow).Unwrap();
+            var selection = catalog.Select(new ProfileTarget("engine", UnrealTarget.ParseVersion("1.0")!, "win-x64")).Unwrap();
 
             Assert.That(selection.Profile, Is.EqualTo("engine"));
         }

@@ -15,9 +15,6 @@
   <data name="CatalogNoneFits" xml:space="preserve">
     <value>No profile fits {0}. Add a profile that lists {1}.</value>
   </data>
-  <data name="CatalogNotListed" xml:space="preserve">
-    <value>No profile lists {0}. Pass ProfileGuessHandling.Allow to use {1}, the nearest listed version.</value>
-  </data>
   <data name="ProfileGlobalUnreadable" xml:space="preserve">
     <value>The profile's globals.{0} isn't a locator. {1}</value>
   </data>
@@ -44,9 +41,6 @@
   </data>
   <data name="SelectionLowerVersion" xml:space="preserve">
     <value>No profile lists {0}. Using {1}, the nearest lower version.</value>
-  </data>
-  <data name="SelectionSameMinor" xml:space="preserve">
-    <value>No profile lists {0}. Using {1} of the same minor.</value>
   </data>
   <data name="StructMemberNotFound" xml:space="preserve">
     <value>{0} doesn't have a member {1}. Members: {2}.</value>

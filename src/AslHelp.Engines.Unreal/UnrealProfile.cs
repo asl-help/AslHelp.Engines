@@ -156,7 +156,8 @@ public sealed class UnrealProfile
     ///     Creates a catalog with the documents that ship with the library, 1 per group of the measured players.
     /// </summary>
     /// <remarks>
-    ///     Maps all of them on each call. Add your own documents after, so they win over the shipped documents for the versions they list.
+    ///     Maps all of them on each call. Add your own documents after, so they win over the shipped documents for the minors they list,
+    ///     unless a shipped document lists the exact version of the game and the added document lists another patch.
     /// </remarks>
     /// <returns>
     ///     The catalog.

@@ -41,6 +41,7 @@ The tool projects and their tests target `net11.0-windows` because the players o
 - `~/.config/legendary` has the Epic login. Only legendary reads it, so never open or print `user.json`.
 - `.vscode/settings.json` turns off the analysis of the UnrealScript extension, because the engine classes like `Actor` are in the UDK install and not in the repo. To get the analysis, add `Development/Src` of a UDK install to the workspace and set `unrealscript.analyzeDocuments` to `OnlyActive` in the workspace file.
 - A file has 1 main type and any number of `file` types. A helper type only stays nested when it needs the private members of its outer type or shows up in a member signature, because a `file` type can't do either.
+- A `<param>` or `<typeparam>` can stay on one line while that line fits in the maximum line length of `.editorconfig`. Every other doc comment tag, such as `<summary>`, `<remarks>`, `<returns>`, `<value>` and `<exception>`, puts its opening tag, its text and its closing tag on lines of their own, however short the text is. The text is indented by 4 spaces after `///`.
 - Commit subjects are lowercase and imperative, with no body and no trailers.
 
 ## Layout

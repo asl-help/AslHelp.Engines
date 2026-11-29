@@ -32,7 +32,7 @@ internal sealed class SerialNumberBlocks(
     /// </returns>
     public Result<int> Read(int index)
     {
-        if (!root.Read().TryUnwrap(out var table, out var error))
+        if (!root.ReadPointer().TryUnwrap(out var table, out var error))
         {
             return error;
         }

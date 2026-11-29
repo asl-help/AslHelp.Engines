@@ -196,18 +196,20 @@ public sealed class UnrealValuePathTests(
         }
     }
 
-    // FailAction.Throw throws with the path in the text of the watcher and in the error.
+    // The text of the watcher and the error of a failed read both give the path.
     [Test]
-    public void CreateWatcher_FailActionThrow_ThrowsWithThePath()
+    public void CreateWatcher_FailedRead_GivesThePathInTheTextAndTheError()
     {
         var watcher = Hp.Value<int>().Unwrap().CreateWatcher(new ManualTicks());
-        watcher.FailAction = FailAction.Throw;
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
 
-        Assert.That(
-            () => watcher.Current,
-            Throws.InvalidOperationException.With.Message.StartsWith(
-                "Couldn't read Int32 at GWorld.GameMode.Data.Hp. Can't read GWorld.GameMode.Data.Hp: GWorld.GameMode is null."));
+        _ = watcher.Current;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(watcher.ToString(), Is.EqualTo("Int32 at GWorld.GameMode.Data.Hp"));
+            Assert.That(watcher.Error?.Message, Is.EqualTo("Can't read GWorld.GameMode.Data.Hp: GWorld.GameMode is null."));
+        }
     }
 
     // Each call through IWatcherSource creates a new watcher.

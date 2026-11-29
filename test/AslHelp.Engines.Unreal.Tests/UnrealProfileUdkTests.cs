@@ -218,9 +218,13 @@ public sealed class UnrealProfileUdkTests
             }
             """;
 
-        string[] versions = ["2010-09", "2011-01"];
+        var locator = UnrealProfile.Parse(Set(Document, routes, "globals", "GWorld")).Unwrap().WorldLocator;
 
-        Assert.That(UnrealProfile.Parse(Set(Document, routes, "globals", "GWorld")).Unwrap().WorldLocator.Routes.Keys, Is.EqualTo(versions));
+        Assert.That(
+            FakeGame.RouteFailures(locator),
+            Is.EqualTo(
+                "No route located the address. '2010-09': Step 1 failed. '89 07 A1 ?? ?? ?? ??' isn't in 'game.exe'. "
+                + "'2011-01': Step 1 failed. '89 0D ?? ?? ?? ??' isn't in 'game.exe'."));
     }
 
     // Unreal Engine 3 doesn't have subsystems, so an unreal3 document never has them.

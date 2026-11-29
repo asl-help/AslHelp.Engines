@@ -17,6 +17,7 @@ namespace AslHelp.Engines.Profiles;
 ///     Any other key at the root fails the document. A type under <c>offsets</c> with a missing optional offset fails the document
 ///     when it has a member that nobody read, so a typo doesn't pass as a missing optional offset.
 ///     A part with the wrong JSON type counts as missing, except an offset, which fails with its value.
+///     An offset is a JSON number without a fraction or an exponent or a <c>"0x"</c> hex string, from 0 to 0x7FFFFFFF.
 /// </remarks>
 public sealed class ProfileReader
 {
@@ -195,11 +196,10 @@ public sealed class ProfileReader
     /// <param name="type">The type, like <c>Thing</c>.</param>
     /// <param name="member">The member, like <c>Speed</c>.</param>
     /// <returns>
-    ///     The offset or 0 when it's missing.
-    ///     <see cref="Failure"/> has the failure for a missing offset or an offset below 0.
+    ///     The offset or 0 when it's missing or doesn't read.
+    ///     <see cref="Failure"/> has the failure for a missing offset, an offset that doesn't read or an offset below 0.
     ///     A document without <c>offsets</c> lists only <c>offsets</c> as missing.
     /// </returns>
-    /// <exception cref="JsonException">The offset doesn't read.</exception>
     public int ReadOffset(string type, string member)
     {
         if (!TryReadOffset(type, member, out int offset) && _offsets is { ValueKind: JsonValueKind.Object })
@@ -219,10 +219,9 @@ public sealed class ProfileReader
     /// <param name="type">The type, like <c>Thing</c>.</param>
     /// <param name="member">The member, like <c>Speed</c>.</param>
     /// <returns>
-    ///     The offset or <see langword="null"/> when it's missing. <see cref="Failure"/> has the failure for an offset below 0
-    ///     and for a document without <c>offsets</c>.
+    ///     The offset, 0 when it doesn't read or <see langword="null"/> when it's missing.
+    ///     <see cref="Failure"/> has the failure for an offset that doesn't read, an offset below 0 and a document without <c>offsets</c>.
     /// </returns>
-    /// <exception cref="JsonException">The offset doesn't read.</exception>
     public int? ReadOffsetOrNull(string type, string member)
     {
         if (TryReadOffset(type, member, out int offset))
@@ -265,7 +264,7 @@ public sealed class ProfileReader
         Func<string, ProfileVersion?> versionParser,
         Func<ProfileReader, TProfile, TResult> resultSelector)
     {
-        // Catch here, because JsonDocument and HexNumber throw for a bad document.
+        // Catch here, because JsonDocument throws for text it can't parse.
         try
         {
             using var document = parse();
@@ -435,14 +434,39 @@ public sealed class ProfileReader
         }
 
         string path = $"offsets.{type}.{member}";
-        offset = HexNumber.Read(value, path);
 
-        // Fail a negative offset, because HexNumber takes a negative JSON number and a member never sits in front of its object.
-        if (offset < 0)
+        if (!TryReadNumber(value, out offset))
         {
+            _invalid ??= ProfileDocumentError.OffsetInvalid(path, value.GetRawText());
+        }
+        else if (offset < 0)
+        {
+            // Fail a negative offset, because a JSON number can be negative and a member never sits in front of its object.
             _invalid ??= ProfileDocumentError.OffsetNegative(path, offset);
         }
 
         return true;
+    }
+
+    // Read a JSON number without a fraction or an exponent or a "0x" hex string, each in the range of int.
+    private static bool TryReadNumber(JsonElement value, out int number)
+    {
+        if (value.ValueKind == JsonValueKind.Number)
+        {
+            return value.TryGetInt32(out number);
+        }
+
+        // Refuse "-0x", which HexNumber also reads. Call GetString after HexNumber, because GetString throws for a string that doesn't decode.
+        if (value.ValueKind == JsonValueKind.String
+            && HexNumber.TryParse(value, out long hex)
+            && value.GetString()![0] != '-'
+            && hex <= int.MaxValue)
+        {
+            number = (int)hex;
+            return true;
+        }
+
+        number = 0;
+        return false;
     }
 }

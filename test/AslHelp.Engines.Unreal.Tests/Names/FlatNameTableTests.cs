@@ -213,18 +213,6 @@ public sealed class FlatNameTableTests(
         Assert.That(table.Read(Id).IsErr, Is.True);
     }
 
-    // A memory with no pointer size refuses every pointer read, so the read fails with that reason and does not throw.
-    [Test]
-    public void Read_MemoryWithoutPointerSize_FailsWithThePointerSize()
-    {
-        FakeMemory memory = new() { Layout = default };
-        memory.Add(_array, new byte[sizeof(int)]);
-        memory.WriteInt32(_array, Id + 1);
-        FlatNameTable table = new(memory, _array, layout);
-
-        Assert.That(table.Read(Id).UnwrapErr().Message, Does.Contain("pointer size of 0 bytes"));
-    }
-
     // The offset of the largest id an index can match overflows a 4-byte number, so the read of its entry pointer needs 8-byte math.
     [Test]
     public void Read_LargestMatchableId_ReadsItsEntryPointer()

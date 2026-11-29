@@ -318,7 +318,7 @@ public sealed class UnrealGameUdkLiveTests
                     continue;
                 }
 
-                using RemoteProcessMemory memory = new(process);
+                using var memory = RemoteProcessMemory.Open(process).Unwrap();
                 test(memory, memory.GetModule(ExecutableName).Unwrap());
                 return;
             }

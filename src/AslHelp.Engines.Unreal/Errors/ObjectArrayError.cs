@@ -179,19 +179,6 @@ internal abstract record ObjectArrayError : ResultError
     {
         return new ItemTooSmallError(size, pointerSize, offset);
     }
-
-    /// <summary>
-    ///     Creates the error for a pointer size that the block reads of the pointers don't decode.
-    /// </summary>
-    /// <param name="array">The address of the array.</param>
-    /// <param name="pointerSize">The pointer size of the memory.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static ObjectArrayError PointerSizeUnsupported(Address array, int pointerSize)
-    {
-        return new PointerSizeUnsupportedError(array, pointerSize);
-    }
 }
 
 /// <summary>
@@ -356,17 +343,4 @@ file sealed record ItemTooSmallError(
     int Offset) : ObjectArrayError
 {
     public override string Message => SR.FormatObjectItemTooSmall(Size, PointerSize, Offset);
-}
-
-/// <summary>
-///     Represents a pointer size that the block reads of the pointers don't decode.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="PointerSize">The pointer size of the memory.</param>
-file sealed record PointerSizeUnsupportedError(
-    Address Array,
-    int PointerSize) : ObjectArrayError
-{
-    /// <inheritdoc/>
-    public override string Message => SR.FormatObjectArrayPointerSizeUnsupported(Array, PointerSize);
 }

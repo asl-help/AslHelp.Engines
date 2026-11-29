@@ -210,7 +210,6 @@ internal static class ObjectSlots
     ///     Gives a failure for the rest of a run once a whole block doesn't read or its chunk pointer doesn't read, then goes on with the next run.
     ///     Ends with 1 failure when the 1st chunk pointer doesn't read.
     ///     Ends at a run without a table, because the rest of 1 allocation won't read either and reading it 1 item at a time costs 1 read per item.
-    ///     Fails before the 1st pointer for a pointer size other than 4 or 8, because only those decode.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="array">The address of the array, for the failure.</param>
@@ -232,13 +231,6 @@ internal static class ObjectSlots
         ObjectItemLayout item)
     {
         var layout = memory.Layout;
-
-        if (layout.PointerSize is not (sizeof(uint) or sizeof(ulong)))
-        {
-            yield return ObjectArrayError.PointerSizeUnsupported(array, layout.PointerSize);
-            yield break;
-        }
-
         byte[]? buffer = null;
         ResultError?[]? failures = null;
         bool deadBlockSeen = false;

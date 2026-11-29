@@ -80,7 +80,7 @@ internal sealed class StartedPlayer : IDisposable
 
         try
         {
-            memory = new RemoteProcessMemory(process);
+            memory = RemoteProcessMemory.Open(process).Unwrap();
 
             return (process, memory, memory.GetModule(Path.GetFileName(executablePath)).Unwrap());
         }

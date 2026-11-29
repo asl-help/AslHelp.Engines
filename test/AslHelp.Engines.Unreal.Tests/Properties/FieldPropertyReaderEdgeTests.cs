@@ -258,25 +258,6 @@ public sealed class FieldPropertyReaderEdgeTests(
         }
     }
 
-    // A memory without a pointer size refuses every pointer read, so the list and the class name fail with that reason and don't throw.
-    [Test]
-    public void PropertiesOf_ClassNameOf_MemoryWithoutPointerSize_FailWithThatReason()
-    {
-        FakeMemory memory = new() { Layout = default };
-        memory.Add(_pawn, new byte[BlockSpacing]);
-        memory.Add(_property1, new byte[BlockSpacing]);
-
-        var reader = CreateReader(memory);
-        var items = reader.PropertiesOf(_pawn).ToList();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(items, Has.Count.EqualTo(1));
-            Assert.That(items[0].UnwrapErr().Message, Does.Contain("pointer size of 0 bytes"));
-            Assert.That(reader.ClassNameOf(_property1).UnwrapErr().Message, Does.Contain("pointer size of 0 bytes"));
-        }
-    }
-
     // A negative number fails before the table read, so a wrong name offset doesn't fill the cache of the table.
     [Test]
     public void NameOf_NegativeNumber_ReadsNothingFromTheTable()

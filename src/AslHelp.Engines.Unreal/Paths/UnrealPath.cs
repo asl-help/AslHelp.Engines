@@ -81,7 +81,7 @@ public sealed class UnrealPath : IMemberPath
     ///     </para>
     ///     <para>
     ///         Before the 1st read that succeeds, <see cref="Watcher{T}.Current"/> and <see cref="Watcher{T}.Old"/> are <see langword="null"/>
-    ///         and <see cref="Watcher.Changed"/> is <see langword="false"/>, unless <see cref="FailAction.Throw"/> throws.
+    ///         and <see cref="Watcher.Changed"/> is <see langword="false"/>.
     ///         When the class changes to one whose member has another kind, <see cref="Watcher{T}.Old"/> keeps the value of the old type
     ///         and <see cref="Watcher.Changed"/> is <see langword="true"/>.
     ///         A value that doesn't change keeps its box, so a steady read doesn't allocate.

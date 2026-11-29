@@ -228,7 +228,6 @@ public sealed class UnrealProfile
     /// <returns>
     ///     The profile or a failure for an unknown engine, an unknown shape, a bad value or missing parts.
     /// </returns>
-    /// <exception cref="JsonException">An offset doesn't read.</exception>
     internal static Result<UnrealProfile> Map(ProfileReader reader)
     {
         return ProfileMappers.Find(reader.Engine) is { } mapper
@@ -280,7 +279,6 @@ file abstract class ProfileMapper
     /// <returns>
     ///     The profile or a failure for an unknown shape, a bad value or missing parts.
     /// </returns>
-    /// <exception cref="JsonException">An offset doesn't read.</exception>
     public abstract Result<UnrealProfile> Map(ProfileReader reader);
 
     /// <summary>
@@ -296,7 +294,6 @@ file abstract class ProfileMapper
     /// <returns>
     ///     The layout of each kind or a failure with the class and every missing offset.
     /// </returns>
-    /// <exception cref="JsonException">An offset doesn't read.</exception>
     protected static KindLayouts ReadKindLayouts(ProfileReader reader, string propertyPrefix, string nameIndexMember, bool bitMaskBools)
     {
         return KindLayouts.Read(new KindProfile(propertyPrefix, nameIndexMember, bitMaskBools, reader.ReadOffsetOrNull));

@@ -344,7 +344,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
     public void WritePointer(Address address, Address value)
     {
-        // Write the low bytes of 8, so a pointer size other than 4 or 8 gets a pointer too.
+        // Write the low bytes of 8, so a 4-byte pointer gets the low half of the value.
         byte[] full = new byte[sizeof(ulong)];
         BinaryPrimitives.WriteUInt64LittleEndian(full, value.Value);
         full.AsSpan(0, Layout.PointerSize).CopyTo(BytesAt(address, Layout.PointerSize));

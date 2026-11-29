@@ -126,7 +126,7 @@ file sealed class GlobalRoot(
             return _error!;
         }
 
-        return globalSlot.Read();
+        return globalSlot.ReadPointer();
     }
 
     public override Result<UnrealClass> ReadDeclaredClass()

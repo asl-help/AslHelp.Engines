@@ -144,7 +144,7 @@ public sealed class ChunkedNameTable(
             return NameTableError.EntryPastUsed(id, entry, block, end, used);
         }
 
-        if (!_memory.ReadString(entry + TextOffset, length, wide ? StringType.Utf16 : StringType.Ascii).TryUnwrap(out string? text, out error))
+        if (!_memory.ReadFixedString(entry + TextOffset, wide ? StringType.Utf16 : StringType.Ascii, length).TryUnwrap(out string? text, out error))
         {
             return NameTableError.EntryCharactersUnreadable(id, entry, length, error);
         }

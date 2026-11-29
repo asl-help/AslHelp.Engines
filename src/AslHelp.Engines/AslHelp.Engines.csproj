@@ -11,6 +11,10 @@
 
   <ItemGroup>
     <PackageReference Include="AslHelp.Memory" />
+    <PackageReference Include="AslHelp.Options" />
+    <PackageReference Include="AslHelp.Results" />
+    <PackageReference Include="System.Memory" />
+    <PackageReference Include="System.Text.Json" />
   </ItemGroup>
 
 </Project>

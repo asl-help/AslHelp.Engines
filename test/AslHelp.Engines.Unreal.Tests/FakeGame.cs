@@ -3,6 +3,7 @@ using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
 using AslHelp.Memory;
+using AslHelp.Memory.Locating;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -696,6 +697,20 @@ internal sealed class FakeGame
               }
             }
             """;
+    }
+
+    /// <summary>
+    ///     Locates a global in a module of zeros, so no route matches and the failure lists each route in the order the locator tries them.
+    /// </summary>
+    /// <param name="locator">The routes to the global.</param>
+    /// <returns>
+    ///     The message of the failure.
+    /// </returns>
+    public static string RouteFailures(MemoryLocator locator)
+    {
+        BufferMemory memory = new(new Address(0x1_0000), new byte[0x100], MemoryLayout.X64);
+
+        return locator.Locate(memory, new MemoryModule(ModuleName, null, memory.Range)).UnwrapErr().Message;
     }
 
     /// <summary>

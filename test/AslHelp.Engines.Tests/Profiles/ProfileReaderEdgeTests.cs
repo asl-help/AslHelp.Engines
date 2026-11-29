@@ -35,7 +35,9 @@ public sealed class ProfileReaderEdgeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(profile.SpeedOffset, Is.EqualTo(0x10));
-            Assert.That(profile.ThingsLocator.Routes.Keys, Is.EqualTo(["1.0"]));
+            Assert.That(
+                RouteFailures(profile.ThingsLocator),
+                Is.EqualTo("No route located the address. '1.0': Step 1 failed. 'A1 ?? ?? ?? ??' isn't in 'fake.exe'."));
         }
     }
 
@@ -226,18 +228,47 @@ public sealed class ProfileReaderEdgeTests
         Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys Key."));
     }
 
-    // An offset that doesn't read as a 4-byte number fails as an invalid document and doesn't throw.
+    // An offset reads from a JSON integer or from a 0x hex string with digits in either case, also with leading zeros.
+    [TestCase("16", 16)]
+    [TestCase("\"0x10\"", 16)]
+    [TestCase("\"0xaBc\"", 0xABC)]
+    [TestCase("\"0x0000000000000010\"", 16)]
+    [TestCase("\"0x7FFFFFFF\"", int.MaxValue)]
+    public void Read_OffsetAsIntegerOrHex_Reads(string offset, int expected)
+    {
+        string json = $$"""
+            {
+              "engine": "fake",
+              "versions": ["1.0"],
+              "offsets": { "Thing": { "Speed": {{offset}} } },
+              "globals": { "Things": { "1.0": [{ "offset": 0 }] } }
+            }
+            """;
+
+        Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).Unwrap().SpeedOffset, Is.EqualTo(expected));
+    }
+
+    // An offset that isn't an integer or a 0x hex string up to 0x7FFFFFFF fails with its path and its value and doesn't throw.
     [TestCase("\"0x80000000\"")]
     [TestCase("\"0xZZ\"")]
     [TestCase("\"0x\"")]
+    [TestCase("\"0X10\"")]
+    [TestCase("\" 0x10\"")]
     [TestCase("\"16\"")]
+    [TestCase("\"-0x10\"")]
+    [TestCase("\"-0x0\"")]
+    [TestCase("1.0")]
+    [TestCase("1e2")]
     [TestCase("4294967296")]
     [TestCase("true")]
-    public void Read_OffsetThatDoesNotRead_FailsAsInvalid(string offset)
+    [TestCase("null")]
+    public void Read_OffsetThatDoesNotRead_FailsWithPathAndValue(string offset)
     {
         string json = $$"""{ "engine": "fake", "versions": ["1.0"], "offsets": { "Thing": { "Speed": {{offset}} } }, "globals": {} }""";
 
-        Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message, Does.StartWith("The profile isn't valid. "));
+        Assert.That(
+            ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message,
+            Is.EqualTo($"The profile's offsets.Thing.Speed is {offset}, which isn't an integer or a 0x hex string up to 0x7FFFFFFF."));
     }
 
     // An empty version list can't be selected, so it counts as missing.

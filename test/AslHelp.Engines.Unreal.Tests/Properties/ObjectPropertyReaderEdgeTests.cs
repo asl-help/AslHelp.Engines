@@ -519,25 +519,6 @@ public sealed class ObjectPropertyReaderEdgeTests(
         }
     }
 
-    // A memory without a pointer size refuses every pointer read, so the list and the class name fail with that reason and don't throw.
-    [Test]
-    public void PropertiesOf_ClassNameOf_MemoryWithoutPointerSize_FailWithThatReason()
-    {
-        FakeMemory memory = new() { Layout = default };
-        memory.Add(_pawn, new byte[BlockSpacing]);
-        memory.Add(_property1, new byte[BlockSpacing]);
-
-        var reader = CreateReader(memory);
-        var items = reader.PropertiesOf(_pawn).ToList();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(items, Has.Count.EqualTo(1));
-            Assert.That(items[0].UnwrapErr().Message, Does.Contain("pointer size of 0 bytes"));
-            Assert.That(reader.ClassNameOf(_property1).UnwrapErr().Message, Does.Contain("pointer size of 0 bytes"));
-        }
-    }
-
     // 4.23 and 4.24 have the name pool and object properties, so the class check and both reads go through the pool, with UTF-16 text too.
     [Test]
     public void PropertiesOf_NameOf_ClassNameOf_NamesInPool_ReturnTexts()
@@ -672,7 +653,7 @@ public sealed class ObjectPropertyReaderEdgeTests(
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.ElementSize), 4);
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.Offset), 0x2A8);
 
-        FakeMemory memory = new() { Layout = MemoryLayout.BigEndian32 };
+        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
         memory.Add(_property1, bytes);
 
         var reader = CreateReader(memory);

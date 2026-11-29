@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="$(RootPath)/readme.md" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildThisFileDirectory)/readme.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>

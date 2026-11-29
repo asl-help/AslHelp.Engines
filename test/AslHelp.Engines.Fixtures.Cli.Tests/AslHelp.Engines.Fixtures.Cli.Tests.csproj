@@ -16,10 +16,10 @@
     <PackageReference Include="NUnit3TestAdapter" />
   </ItemGroup>
 
-  <!-- Embed the readme and the justfile, because tests compare their tables and pins with the code. -->
+  <!-- Embed the readme of the tools and the justfile, because tests compare their tables and pins with the code. -->
   <ItemGroup>
     <EmbeddedResource Include="$(RootPath)/justfile" LogicalName="justfile" />
-    <EmbeddedResource Include="$(RootPath)/readme.md" LogicalName="readme.md" />
+    <EmbeddedResource Include="$(ToolsPath)/readme.md" LogicalName="readme.md" />
   </ItemGroup>
 
   <!-- Embed the rows of the fake toolchain, because the release reader reads them from the assembly of the row type. -->

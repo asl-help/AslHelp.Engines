@@ -28,12 +28,12 @@ internal sealed class UnrealEngine(
     public const long CookBytes = 20L << 30;
 
     /// <summary>
-    ///     Represents the pinned version of legendary. <c>justfile</c> and <c>readme.md</c> repeat it and a test keeps them equal.
+    ///     Represents the pinned version of legendary. <c>justfile</c> and <c>eng/tools/readme.md</c> repeat it and a test keeps them equal.
     /// </summary>
     public const string LegendaryVersion = "0.21.1";
 
     /// <summary>
-    ///     Represents the pinned version of Python. <c>justfile</c> and <c>readme.md</c> repeat it and a test keeps them equal.
+    ///     Represents the pinned version of Python. <c>justfile</c> and <c>eng/tools/readme.md</c> repeat it and a test keeps them equal.
     /// </summary>
     public const string PythonVersion = "3.14";
 

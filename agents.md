@@ -56,4 +56,5 @@ The tool projects and their tests target `net11.0-windows` because the players o
 - `test/<Project>.Tests`: tests of a project.
 - `eng/CheckEncoding.cs`: encoding and line ending check, the same file in every repo.
 - A new project goes into `src/` if it ships and `eng/tools/` if it doesn't. Either way it also goes into `AslHelp.Engines.slnx`.
+- A project in `src/` has its package settings in `<project>.Package.props` and its package readme in `readme.md`. The repo `readme.md` links both packages and `eng/tools/readme.md`, which shows how to run the tools.
 - Engine code goes in a folder per engine, like `Unreal3/` or `Unreal4/` (that one is for Unreal Engine 4 and 5). Everything else uses neutral names without any engine in them.

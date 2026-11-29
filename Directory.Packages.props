@@ -24,7 +24,7 @@
     <PackageVersion Include="System.CommandLine" Version="3.0.0" />
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <PackageVersion Include="System.Text.Json" Version="10.0.8" />
-    <PackageVersion Include="ZstdSharp.Port" Version="0.8.8" />
+    <PackageVersion Include="ZstdSharp.Port" Version="0.9.1" />
   </ItemGroup>
 
   <!-- Test package versions. -->
@@ -38,7 +38,7 @@
 
   <!-- Global packages. -->
   <ItemGroup>
-    <GlobalPackageReference Include="Meziantou.Polyfill" Version="1.0.173" />
+    <GlobalPackageReference Include="Meziantou.Polyfill" Version="1.0.174" />
     <GlobalPackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="5.0.0-1.25277.114" />
     <GlobalPackageReference Include="MinVer" Version="8.0.0" />
   </ItemGroup>

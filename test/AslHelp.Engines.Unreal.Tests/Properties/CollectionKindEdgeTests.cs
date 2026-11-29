@@ -73,7 +73,7 @@ public sealed class CollectionKindEdgeTests(
     public void CreateWatcher_ArrayGrowsPastTheBuffer_ReadsTheNewElements()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntArray").Value<int[]>().CreateWatcher(ticks);
+        var watcher = Data.Member("IntArray").CreateWatcher<int[]>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntArrayOffset + 0x8, 600);
@@ -94,7 +94,7 @@ public sealed class CollectionKindEdgeTests(
     public void CreateWatcher_ArrayEmpties_ChangesOnceThenKeepsTheEmptyArray()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntArray").Value<int[]>().CreateWatcher(ticks);
+        var watcher = Data.Member("IntArray").CreateWatcher<int[]>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntArrayOffset + 0x8, 0);
@@ -264,7 +264,7 @@ public sealed class CollectionKindEdgeTests(
     {
         HashSet<int> expected = [11, 22];
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntSet").Value<HashSet<int>>().CreateWatcher(ticks);
+        var watcher = Data.Member("IntSet").CreateWatcher<HashSet<int>>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(IntSetSlots + (2 * IntSetSlotSize), 22);
@@ -283,7 +283,7 @@ public sealed class CollectionKindEdgeTests(
     {
         Dictionary<int, int> expected = new() { [4] = 40, [5] = 50 };
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Value<Dictionary<int, int>>().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").CreateWatcher<Dictionary<int, int>>(ticks);
         _ = watcher.Current;
 
         WritePair(2, 5, 50);
@@ -394,7 +394,7 @@ public sealed class CollectionKindEdgeTests(
     public void CreateWatcher_KeySwapsSlotsEveryTick_ReadsTheValueEachTime()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Item(4).Value<int>().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").Item(4).CreateWatcher<int>(ticks);
         List<object?> values = [watcher.Current];
 
         for (int tick = 0; tick < 4; tick++)

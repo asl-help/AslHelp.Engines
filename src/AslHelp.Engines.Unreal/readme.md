@@ -53,15 +53,15 @@ A path starts at a root, like `game.GWorld.Path`, and goes into a member with ea
 ```cs
 var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
 
-var hp = data.Member("Hp").Value<int>().CreateWatcher(ticks);
-var x = data.Member("Coord").Member("X").Value<int>().CreateWatcher(ticks);
+var hp = data.Member("Hp").CreateWatcher<int>(ticks);
+var x = data.Member("Coord").Member("X").CreateWatcher<int>(ticks);
 var anyHp = data.Member("Hp").CreateWatcher(ticks);
 ```
 
 - `ticks` is the `ITickCounter` of your host. Watchers with the same counter read the steps their paths share once per tick, so give all of them the same counter.
 - A step doesn't read the game. A typo or a wrong `T` fails the first read, with a `MemberPathError` whose `IsShapeMismatch` is true.
 - `Member(name)` goes through an object pointer or into a struct, picked by the kind of the property. It looks the member up on the real class of the object, so a member that only a derived class has works too.
-- `Value<T>()` gives a watcher of `T`. The path itself gives a `Watcher<object?>` with the value in the type from the table below.
+- `CreateWatcher<T>(ticks)` gives a watcher of `T` and `CreateWatcher(ticks)` gives a `Watcher<object?>` with the value in the type from the table below.
 - `Read()` and `Read<T>()` read the value once without a watcher.
 - The root keeps every path a step returned, so build your paths once and not on each tick.
 
@@ -76,7 +76,7 @@ var anyHp = data.Member("Hp").CreateWatcher(ticks);
 | `ObjectProperty`, `ClassProperty`, `ComponentProperty`, `ObjectPtrProperty`, `ClassPtrProperty` | `Address`, a path goes on through it |
 | `WeakObjectProperty` | `Address` or 0 when the object is gone. A path goes on through it |
 | `StructProperty` | `StructValue` with each member by name, like `pos["X"]`. A path also goes on into it, like `Member("X")` |
-| `FVector` and `FRotator` | `Value<Vector>()` and `Value<Rotator>()` read them with doubles on every version, like `pos.X` |
+| `FVector` and `FRotator` | `CreateWatcher<Vector>(ticks)` and `CreateWatcher<Rotator>(ticks)` read them with doubles on every version, like `pos.X` |
 | `ArrayProperty` | an array of the element type, like `int[]` |
 | `SetProperty` | `HashSet<T>` of the element type |
 | `MapProperty` | `Dictionary<TKey, TValue>` |
@@ -84,9 +84,9 @@ var anyHp = data.Member("Hp").CreateWatcher(ticks);
 After a collection, an index or key goes into 1 element and `Count` or `Member("Count")` reads the number of elements:
 
 ```cs
-var second = data.Member("IntArray").Item(1).Value<int>().CreateWatcher(ticks);
-var two = data.Member("Dict").Item("two").Value<int>().CreateWatcher(ticks);
-var items = data.Member("Items").Count.Value<int>().CreateWatcher(ticks);
+var second = data.Member("IntArray").Item(1).CreateWatcher<int>(ticks);
+var two = data.Member("Dict").Item("two").CreateWatcher<int>(ticks);
+var items = data.Member("Items").Count.CreateWatcher<int>(ticks);
 ```
 
 Any other kind fails with the property and its class, like `TextProperty`. A read fails on a string with more than 512 characters and on a whole collection with more than 1024 elements or slots. Pass a `ValueBounds` to `UnrealGame.Attach` for other limits.
@@ -99,10 +99,10 @@ Every root gives its path through `.Path`:
 var engineHp = game.GEngine.Path.Member("GameViewport").Member("World").Member("AuthorityGameMode").Member("FixtureData").Member("Hp");
 
 var item = game.FindPackage("/Script/Fixture").Unwrap().FindClass("FixtureItem").Unwrap().GetInstances().Unwrap()[0];
-var itemName = item.Path.Member("ItemName").Value<string>();
+var itemName = item.Path.Member("ItemName").CreateWatcher<string>(ticks);
 
 var subsystem = game.FindSubsystem("MySubsystem").Unwrap();
-var score = subsystem.Path.Member("Score").Value<int>();
+var score = subsystem.Path.Member("Score").CreateWatcher<int>(ticks);
 ```
 
 - `GEngine` starts at the engine object like `GWorld` at the world.

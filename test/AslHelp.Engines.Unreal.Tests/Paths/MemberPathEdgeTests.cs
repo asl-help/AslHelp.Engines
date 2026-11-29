@@ -10,7 +10,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathEdgeTests(
+public sealed class MemberPathEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -201,7 +201,7 @@ public sealed class UnrealPathEdgeTests(
     public void CreateWatcher_TypedStructSteadyState_KeepsTheValue()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("Mixed").Value<StructValue>().CreateWatcher(ticks);
+        var watcher = Data.Member("Mixed").CreateWatcher<StructValue>(ticks);
         var first = watcher.Current;
         ticks.Value++;
 
@@ -233,7 +233,7 @@ public sealed class UnrealPathEdgeTests(
     public void Read_HundredHopsThroughASelfPointer_ReadsThreePerHop()
     {
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, _fakeGame.World);
-        var path = Enumerable.Range(0, HopCount).Aggregate((IMemberPath)_game.GWorld.Path, (prefix, _) => prefix.Member("GameMode"));
+        var path = Enumerable.Range(0, HopCount).Aggregate(_game.GWorld.Path, (prefix, _) => prefix.Member("GameMode"));
         _ = path.Read<Address>().Unwrap();
 
         int reads = _fakeGame.Memory.Reads;

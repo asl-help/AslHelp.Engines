@@ -23,7 +23,7 @@ public sealed class UnrealRoot
     internal UnrealRoot(ClassReader classReader, PathRoot root, string text)
     {
         _text = text;
-        Path = new UnrealPath(new MemberPath(classReader, root, text));
+        Path = new MemberPath(classReader, root, text);
     }
 
     /// <summary>
@@ -32,7 +32,7 @@ public sealed class UnrealRoot
     /// <remarks>
     ///     Getting the path doesn't read memory. Its watcher reads the address of the object.
     /// </remarks>
-    public UnrealPath Path { get; }
+    public IMemberPath Path { get; }
 
     /// <summary>
     ///     Returns the text of the root in a path.

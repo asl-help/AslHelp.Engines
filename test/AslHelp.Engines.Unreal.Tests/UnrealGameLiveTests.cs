@@ -98,8 +98,8 @@ public sealed class UnrealGameLiveTests(
         {
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
-            var hp = data.Member("Hp").Value<int>().CreateWatcher(ticks);
-            var intValue = data.Member("IntValue").Value<int>().CreateWatcher(ticks);
+            var hp = data.Member("Hp").CreateWatcher<int>(ticks);
+            var intValue = data.Member("IntValue").CreateWatcher<int>(ticks);
 
             int firstHp = hp.Current;
             _ = intValue.Current;
@@ -124,7 +124,7 @@ public sealed class UnrealGameLiveTests(
         WithAttachedPlayer(game =>
         {
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
-            var watcher = data.Member("IntValue").Value<int>().CreateWatcher(new ManualTicks());
+            var watcher = data.Member("IntValue").CreateWatcher<int>(new ManualTicks());
 
             using (Assert.EnterMultipleScope())
             {
@@ -348,7 +348,7 @@ public sealed class UnrealGameLiveTests(
         {
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
-            var position = data.Member("Position").Value<StructValue>().CreateWatcher(ticks).Current;
+            var position = data.Member("Position").CreateWatcher<StructValue>(ticks).Current;
 
             var firstVector = data.Member("VecArray").Item(0).CreateWatcher(ticks).Current as StructValue;
 

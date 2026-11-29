@@ -7,7 +7,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathShareEdgeTests(
+public sealed class MemberPathShareEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)

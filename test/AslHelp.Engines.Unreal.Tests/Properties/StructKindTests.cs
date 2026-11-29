@@ -126,7 +126,7 @@ public sealed class StructKindTests(
     public void CreateWatcher_Vector_ChangesWithAMember()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("Position").Value<Vector>().CreateWatcher(ticks);
+        var watcher = Data.Member("Position").CreateWatcher<Vector>(ticks);
         _ = watcher.Current;
         ticks.Value++;
         bool changedWhileSteady = watcher.Changed;
@@ -172,7 +172,7 @@ public sealed class StructKindTests(
     public void CreateWatcher_SameVectorTwice_KeepsTheArray()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("Position").Value<float[]>().CreateWatcher(ticks);
+        var watcher = Data.Member("Position").CreateWatcher<float[]>(ticks);
         float[]? first = watcher.Current;
         ticks.Value++;
 

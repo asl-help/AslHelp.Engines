@@ -99,7 +99,7 @@ public sealed class MapKindTests(
     {
         Dictionary<int, int> expected = new() { [4] = 40, [5] = 50, [6] = 60 };
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Value<Dictionary<int, int>>().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").CreateWatcher<Dictionary<int, int>>(ticks);
         var first = watcher.Current;
         ticks.Value++;
 
@@ -115,7 +115,7 @@ public sealed class MapKindTests(
     public void CreateWatcher_ChangedValue_GivesANewDictionary()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Value<Dictionary<int, int>>().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").CreateWatcher<Dictionary<int, int>>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.CollectionData + 0x4700 + 0x14, 55);
@@ -183,7 +183,7 @@ public sealed class MapKindTests(
         _fakeGame.Memory.WritePointer(_fakeGame.PropertyAddress("MixedDictValue") + FakeGame.StructTypeOffset, coordType);
         var y = _fakeGame.CollectionData + 0x4900 + 0x8;
         ManualTicks ticks = new();
-        var watcher = Data.Member("MixedDict").Value<Dictionary<int, int[]>>().CreateWatcher(ticks);
+        var watcher = Data.Member("MixedDict").CreateWatcher<Dictionary<int, int[]>>(ticks);
         var first = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(y, 1);

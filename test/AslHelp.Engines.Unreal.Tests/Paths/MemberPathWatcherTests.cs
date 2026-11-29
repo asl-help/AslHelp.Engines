@@ -8,7 +8,7 @@ using System.Collections.Generic;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathWatcherTests(
+public sealed class MemberPathWatcherTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)

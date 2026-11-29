@@ -123,7 +123,7 @@ public sealed class StringKindTests(
     public void CreateWatcher_SameCharactersInNewBuffer_KeepsTheText()
     {
         ManualTicks ticks = new();
-        var watcher = StringValue.Value<string>().CreateWatcher(ticks);
+        var watcher = StringValue.CreateWatcher<string>(ticks);
         string? first = watcher.Current;
         var otherBuffer = _fakeGame.StringData + 0x800;
 

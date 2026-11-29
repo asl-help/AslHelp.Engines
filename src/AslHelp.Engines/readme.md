@@ -22,11 +22,11 @@ Watcher<object?> watcher = health.CreateWatcher(ticks);
 ```
 
 - `Member(name)`, `Item(key)` and `Count` don't read the game, so a typo fails the first read and not the step. A `Count` member after a collection reads the number of its items like `Count`.
-- `Read()` and `Read<T>()` read the value once without a watcher.
+- `CreateWatcher(ticks)` gives the value in the type the engine reads it as and `CreateWatcher<T>(ticks)` gives a watcher of `T`. `Read()` and `Read<T>()` read the value once without a watcher.
 - A failed read is a `MemberPathError`. Its `IsShapeMismatch` is true for a path that doesn't fit the classes of the game, like a typo. It's false for a read that can work later, like one through a null object.
 - `PathKey` is an index or key. `PathKey.TryCreate(object)` takes any integer, a `string` or a `bool`.
 - `StructValue` is a struct with its members by name, with value equality so `Changed` works.
-- A host creates watchers from an `IWatcherSource` or an `IWatcherSource<T>`.
+- A host creates watchers from any `IWatcherSource`, which every `IMemberPath` is.
 - `TickMemo<T>` keeps 1 value for 1 tick of 1 counter, so the watchers of a counter read the shared steps of paths once per tick.
 
 ### Profile documents

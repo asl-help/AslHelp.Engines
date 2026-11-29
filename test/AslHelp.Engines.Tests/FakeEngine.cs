@@ -111,6 +111,11 @@ file sealed class FakePath(
         return CreateWatcher(ticks);
     }
 
+    public Watcher<T> CreateWatcher<T>(ITickCounter ticks)
+    {
+        return new FakeWatcher<T>(ticks, this);
+    }
+
     public IMemberPath Item(PathKey key)
     {
         return Step(new ItemStep(key));
@@ -147,11 +152,6 @@ file sealed class FakePath(
     public override string ToString()
     {
         return node.ToString();
-    }
-
-    public IWatcherSource<T> Value<T>()
-    {
-        return new FakeSource<T>(this);
     }
 
     private static object? ToValue(object? value)
@@ -265,20 +265,6 @@ file sealed class FakeNode(
                 return new MismatchError(parent, step!);
             }
         }
-    }
-}
-
-file sealed class FakeSource<T>(
-    FakePath path) : IWatcherSource<T>
-{
-    public Watcher<T> CreateWatcher(ITickCounter ticks)
-    {
-        return new FakeWatcher<T>(ticks, path);
-    }
-
-    Watcher IWatcherSource.CreateWatcher(ITickCounter ticks)
-    {
-        return CreateWatcher(ticks);
     }
 }
 

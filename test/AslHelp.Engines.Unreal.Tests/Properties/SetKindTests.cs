@@ -113,7 +113,7 @@ public sealed class SetKindTests(
     public void CreateWatcher_SameSetTwice_KeepsTheSet()
     {
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").Value<HashSet<int>>().CreateWatcher(ticks);
+        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").CreateWatcher<HashSet<int>>(ticks);
         var first = watcher.Current;
         ticks.Value++;
 

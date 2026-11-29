@@ -6,7 +6,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathShareTests(
+public sealed class MemberPathShareTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -181,7 +181,7 @@ public sealed class UnrealPathShareTests(
 
     private IMemberPath GameModeHops(int hopCount)
     {
-        IMemberPath path = _game.GWorld.Path;
+        var path = _game.GWorld.Path;
 
         for (int hop = 0; hop < hopCount; hop++)
         {

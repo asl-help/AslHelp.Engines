@@ -75,7 +75,7 @@ public sealed class UnrealGameUdkLiveTests
         WithAttachedPlayer(game =>
         {
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
-            var watcher = data.Member("IntValue").Value<int>().CreateWatcher(new ManualTicks());
+            var watcher = data.Member("IntValue").CreateWatcher<int>(new ManualTicks());
 
             using (Assert.EnterMultipleScope())
             {

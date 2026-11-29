@@ -6,7 +6,7 @@ using static AslHelp.Engines.Unreal.Tests.JsonEdits;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathReadTests(
+public sealed class MemberPathReadTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -56,7 +56,7 @@ public sealed class UnrealPathReadTests(
     {
         var speed = Data.Member("Speed");
 
-        Assert.That(speed.Read<float>().Unwrap(), Is.EqualTo(speed.Value<float>().CreateWatcher(new ManualTicks()).Current));
+        Assert.That(speed.Read<float>().Unwrap(), Is.EqualTo(speed.CreateWatcher<float>(new ManualTicks()).Current));
     }
 
     // A direct read in the tick of a watcher reads every segment again, so it sees a write that the watcher doesn't see until the next tick.
@@ -69,7 +69,7 @@ public sealed class UnrealPathReadTests(
         _ = hp.Read<int>().Unwrap();
         coldReads = _fakeGame.Memory.Reads - coldReads;
 
-        var watcher = hp.Value<int>().CreateWatcher(new ManualTicks());
+        var watcher = hp.CreateWatcher<int>(new ManualTicks());
         _ = watcher.Current;
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.HpOffset, 7);
         int reads = _fakeGame.Memory.Reads;
@@ -88,8 +88,8 @@ public sealed class UnrealPathReadTests(
     public void Read_Between2WatchersOfATick_DoesNotChangeTheSharedSteps()
     {
         ManualTicks ticks = new();
-        var hp = Data.Member("Hp").Value<int>().CreateWatcher(ticks);
-        var speed = Data.Member("Speed").Value<float>().CreateWatcher(ticks);
+        var hp = Data.Member("Hp").CreateWatcher<int>(ticks);
+        var speed = Data.Member("Speed").CreateWatcher<float>(ticks);
         _ = hp.Current;
         int reads = _fakeGame.Memory.Reads;
         _ = speed.Current;

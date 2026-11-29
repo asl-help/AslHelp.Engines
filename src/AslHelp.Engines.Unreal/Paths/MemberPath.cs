@@ -10,13 +10,16 @@ using System.Text;
 namespace AslHelp.Engines.Unreal.Paths;
 
 /// <summary>
-///     Represents a path from a root object of a game, like a global, through members,
-///     read by the real class of each object on the way.
+///     Represents a path from a root object of a game, like a global, through members and items,
+///     read by the real class of each object on the way, like <c>GWorld.AuthorityGameMode.FixtureData.Items[1]</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         A path is immutable. Its segments are the root, then 1 per member, index or count hop.
-///         Each hop reads an object pointer or adds the offset of a struct, picked by the kind of its property.
+///         Each hop reads an object pointer or adds the offset of a struct, picked by the kind of its property,
+///         so both are written the same way. Each read looks the member up on the real class of the object it's read from again,
+///         so a member of a derived class works after a member declared as its base class and a class that changes later still reads.
+///         Names of members ignore case like the engine, but the exact name wins.
 ///         After an array, a set or a map, an index hop finds 1 element and a count hop or a member hop called <c>Count</c> in any case
 ///         reads the number of elements.
 ///     </para>
@@ -25,7 +28,9 @@ namespace AslHelp.Engines.Unreal.Paths;
 ///         so paths built apart from 1 root with equal steps are the same node.
 ///         The root keeps every child as long as it lives, so a script that steps to a new key on each tick keeps every key.
 ///         A read with a tick counter keeps the read of each segment and the class of the object it reaches in a <see cref="TickMemo{T}"/>,
-///         so every watcher of the counter reads the shared steps once per tick. A read without a counter reads every segment.
+///         so every watcher of the counter reads the shared steps once per tick. A watcher that reads again in the same tick,
+///         like after <see cref="Watcher.Enabled"/> turns back on, gets the shared steps of that tick and only reads its last step again.
+///         A read without a counter reads every segment.
 ///     </para>
 ///     <para>
 ///         A read that succeeds doesn't allocate once each hop resolved the class of its object.
@@ -33,7 +38,7 @@ namespace AslHelp.Engines.Unreal.Paths;
 ///         Isn't thread-safe.
 ///     </para>
 /// </remarks>
-internal sealed class MemberPath
+internal sealed class MemberPath : IMemberPath
 {
     private readonly ClassReader _classReader;
     private readonly MemberHop _hop;
@@ -85,6 +90,13 @@ internal sealed class MemberPath
         _nodes = parent is null ? [this] : [.. parent._nodes, this];
     }
 
+    /// <inheritdoc/>
+    /// <remarks>
+    ///     Doesn't read memory, so a read fails when the end of this path isn't a collection.
+    ///     Isn't the path of <see cref="Member"/> with <c>Count</c>, even though both print the same text.
+    /// </remarks>
+    public IMemberPath Count => _count ??= Child(MemberHop.Count());
+
     /// <summary>
     ///     Gets the memory of the game.
     /// </summary>
@@ -95,18 +107,63 @@ internal sealed class MemberPath
     /// </summary>
     public int SegmentCount => _nodes.Length;
 
-    /// <summary>
-    ///     Returns the path with the member <paramref name="name"/> after the last segment of this path.
-    /// </summary>
+    /// <inheritdoc/>
     /// <remarks>
-    ///     Doesn't read memory, so a member that the class doesn't have fails the 1st read that reaches it.
+    ///     <see cref="Watcher{T}.Current"/> is the value in the type of the kind that a read finds,
+    ///     like an <see cref="int"/> for an <c>IntProperty</c> or a <see cref="StructValue"/> for a <c>StructProperty</c>.
+    ///     The path of a root alone reads as the <see cref="Address"/> of its object.
+    ///     When the class changes to one whose member has another kind, <see cref="Watcher{T}.Old"/> keeps the value of the old type.
+    ///     A value that doesn't change keeps its box, so a steady read doesn't allocate.
     /// </remarks>
-    /// <param name="name">The name of the member. A name that only matches in another case finds the member too.</param>
-    /// <returns>
-    ///     The child, the same child for each call with an equal name.
-    /// </returns>
-    public MemberPath Append(string name)
+    public Watcher<object?> CreateWatcher(ITickCounter ticks)
     {
+        return new BoxedPathWatcher(ticks, this);
+    }
+
+    /// <inheritdoc/>
+    Watcher IWatcherSource.CreateWatcher(ITickCounter ticks)
+    {
+        return CreateWatcher(ticks);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    ///     A steady read doesn't allocate. A string watcher keeps its text while the characters stay the same.
+    /// </remarks>
+    public Watcher<T> CreateWatcher<T>(ITickCounter ticks)
+    {
+        return new ValuePathWatcher<T>(ticks, this);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    ///     An integer is the index of an array element or a key of a map, where it matches any integer or enum key it fits in.
+    ///     A string matches a name or string key. On a set, a <see cref="bool"/> read gives whether the set has the key.
+    ///     A missing key, an index past the count and a key of another type fail the read.
+    ///     Each call with an equal key returns the same path.
+    /// </remarks>
+    public IMemberPath Item(PathKey key)
+    {
+        _items ??= [];
+
+        if (!_items.TryGetValue(key, out var child))
+        {
+            child = Child(MemberHop.Index(key));
+            _items.Add(key, child);
+        }
+
+        return child;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    ///     A name that only matches in another case finds the member too. <c>Count</c> in any case after an array, a set or a map reads the number
+    ///     of its elements like <see cref="Count"/>. Each call with an equal name returns the same path.
+    /// </remarks>
+    public IMemberPath Member(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
         _members ??= [];
 
         if (!_members.TryGetValue(name, out var child))
@@ -118,42 +175,31 @@ internal sealed class MemberPath
         return child;
     }
 
-    /// <summary>
-    ///     Returns the path with the number of elements of the collection at the end of this path.
-    /// </summary>
-    /// <remarks>
-    ///     Doesn't read memory, so a read fails when the end of this path isn't a collection.
-    ///     Isn't the child of <see cref="Append(string)"/> with <c>Count</c>, even though both print the same text.
-    /// </remarks>
-    /// <returns>
-    ///     The child, the same child for each call.
-    /// </returns>
-    public MemberPath AppendCount()
+    /// <inheritdoc/>
+    public Result<object?> Read()
     {
-        return _count ??= Child(MemberHop.Count());
+        return ReadBoxed(null, null);
     }
 
-    /// <summary>
-    ///     Returns the path with the element of <paramref name="key"/> in the collection at the end of this path.
-    /// </summary>
+    /// <inheritdoc/>
     /// <remarks>
-    ///     Doesn't read memory, so a read fails when the end of this path isn't a collection or the key can't match its keys.
+    ///     <para>
+    ///         The number properties read as <see cref="sbyte"/>, <see cref="short"/>, <see cref="int"/>, <see cref="long"/>,
+    ///         <see cref="ushort"/>, <see cref="uint"/>, <see cref="ulong"/>, <see cref="float"/> and <see cref="double"/>,
+    ///         <c>ByteProperty</c> as <see cref="byte"/>, <c>BoolProperty</c> as <see cref="bool"/> and <c>EnumProperty</c> as the type of
+    ///         its underlying property. <c>NameProperty</c> and <c>StrProperty</c> read as <see cref="string"/>, the object properties and
+    ///         <c>WeakObjectProperty</c> as <see cref="Address"/>, <c>ArrayProperty</c> as an array of the element type,
+    ///         <c>SetProperty</c> as a <see cref="HashSet{T}"/> and <c>MapProperty</c> as a <see cref="Dictionary{TKey, TValue}"/>.
+    ///         <c>StructProperty</c> reads as <see cref="StructValue"/>, also as an array of the number type when its members are numbers
+    ///         of 1 class, and <c>FVector</c> and <c>FRotator</c> read as <see cref="Vector"/> and <see cref="Rotator"/> with doubles on every version.
+    ///     </para>
+    ///     <para>
+    ///         The path of a root alone reads as an <see cref="Address"/>.
+    ///     </para>
     /// </remarks>
-    /// <param name="key">The index or key.</param>
-    /// <returns>
-    ///     The child, the same child for each call with an equal key.
-    /// </returns>
-    public MemberPath AppendItem(PathKey key)
+    public Result<T> Read<T>()
     {
-        _items ??= [];
-
-        if (!_items.TryGetValue(key, out var child))
-        {
-            child = Child(MemberHop.Index(key));
-            _items.Add(key, child);
-        }
-
-        return child;
+        return ReadValue<T>(null, default);
     }
 
     /// <summary>
@@ -528,4 +574,66 @@ internal sealed class MemberPath
     private readonly record struct Target(
         PropertyAccess Access,
         Address Address);
+}
+
+file sealed class BoxedPathWatcher : Watcher<object?>
+{
+    private readonly MemberPath _memberPath;
+
+    // Keep the last value apart from Current, because Clear empties Current and a read returns the last box when the value is equal.
+    private object? _last;
+
+    public BoxedPathWatcher(ITickCounter ticks, MemberPath memberPath)
+        : base(ticks)
+    {
+        _memberPath = memberPath;
+    }
+
+    public override string ToString()
+    {
+        return _memberPath.ToString();
+    }
+
+    protected override Result<object?> Read()
+    {
+        var result = _memberPath.ReadBoxed(Ticks, _last);
+
+        if (result.IsOk)
+        {
+            _last = result.Value;
+        }
+
+        return result;
+    }
+}
+
+file sealed class ValuePathWatcher<T> : Watcher<T>
+{
+    private readonly MemberPath _memberPath;
+
+    // Keep the last value apart from Current, because Clear empties Current and a string read returns the last text when it's equal.
+    private T? _last;
+
+    public ValuePathWatcher(ITickCounter ticks, MemberPath memberPath)
+        : base(ticks)
+    {
+        _memberPath = memberPath;
+    }
+
+    public override string ToString()
+    {
+        return SR.FormatPathValueWatcher(typeof(T).Name, _memberPath);
+    }
+
+    protected override Result<T> Read()
+    {
+        var result = _memberPath.ReadValue(Ticks, _last);
+
+        if (result.IsOk)
+        {
+            _last = result.Value;
+        }
+
+        return result;
+    }
 }

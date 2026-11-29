@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathReadEdgeTests(
+public sealed class MemberPathReadEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)

@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathTests(
+public sealed class MemberPathTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -233,7 +233,7 @@ public sealed class UnrealPathTests(
     [Test]
     public void MemberOfInt_NullName_Throws()
     {
-        Assert.That(() => _game.GWorld.Path.Member(null!).Value<int>(), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("name"));
+        Assert.That(() => _game.GWorld.Path.Member(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("name"));
     }
 
     // A path prints its global and members joined by periods and a longer path doesn't change the path it starts from.

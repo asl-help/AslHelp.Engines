@@ -7,7 +7,7 @@ using System;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealValuePathEdgeTests(
+public sealed class TypedWatcherEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -26,7 +26,7 @@ public sealed class UnrealValuePathEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IWatcherSource<int> Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Value<int>();
+    private IMemberPath Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
 
     [SetUp]
     public void SetUp()
@@ -59,7 +59,7 @@ public sealed class UnrealValuePathEdgeTests(
     {
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Value<float>().CreateWatcher(ticks);
+        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").CreateWatcher<float>(ticks);
 
         _ = watcher.Current;
         string? nullObject = watcher.Error?.Message;
@@ -100,7 +100,7 @@ public sealed class UnrealValuePathEdgeTests(
     public void CreateWatcher_FailActionKeepOld_KeepsTheValues()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.CreateWatcher(ticks);
+        var watcher = Hp.CreateWatcher<int>(ticks);
         watcher.FailAction = FailAction.KeepOld;
 
         _ = watcher.Current;
@@ -118,7 +118,7 @@ public sealed class UnrealValuePathEdgeTests(
     public void CreateWatcher_SteadyTicks_DoesNotAllocate()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.CreateWatcher(ticks);
+        var watcher = Hp.CreateWatcher<int>(ticks);
         _ = watcher.Current;
 
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -137,7 +137,7 @@ public sealed class UnrealValuePathEdgeTests(
     public void CreateWatcher_NullObjectTicks_DoesNotAllocate()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.CreateWatcher(ticks);
+        var watcher = Hp.CreateWatcher<int>(ticks);
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
         _ = watcher.Current;
 

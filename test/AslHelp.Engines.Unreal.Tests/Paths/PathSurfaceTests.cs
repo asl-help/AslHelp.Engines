@@ -10,21 +10,21 @@ namespace AslHelp.Engines.Unreal.Tests.Paths;
 public sealed class PathSurfaceTests
 {
     // A path reads its value through a watcher or its 2 Read methods, never through a value property or a conversion.
-    // Value<T> only gives the source of a typed watcher, whose type isn't public.
+    // The path type of the library isn't public, so a caller only sees IMemberPath.
     [Test]
     public void PublicMembers_Paths_ReadOnlyThroughWatchersAndRead()
     {
         var flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-        string[] names = [.. typeof(UnrealPath).GetMembers(flags).Select(static member => member.Name)];
-        var reads = typeof(UnrealPath).GetMethods(flags).Where(static method => method.Name == "Read").ToArray();
+        string[] names = [.. typeof(IMemberPath).GetMembers(flags).Select(static member => member.Name)];
+        var reads = typeof(IMemberPath).GetMethods(flags).Where(static method => method.Name == "Read").ToArray();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(names, Has.None.AnyOf("Current", "Old", "op_Implicit", "op_Explicit"));
             Assert.That(reads, Has.Length.EqualTo(2));
             Assert.That(reads.Count(static method => method.IsGenericMethodDefinition), Is.EqualTo(1));
-            Assert.That(typeof(UnrealValuePath<int>).IsPublic, Is.False);
+            Assert.That(typeof(MemberPath).IsPublic, Is.False);
         }
     }
 
@@ -32,7 +32,7 @@ public sealed class PathSurfaceTests
     [Test]
     public void Assemblies_Libraries_DoNotUseDynamic()
     {
-        Assembly[] assemblies = [typeof(IMemberPath).Assembly, typeof(UnrealPath).Assembly];
+        Assembly[] assemblies = [typeof(IMemberPath).Assembly, typeof(UnrealGame).Assembly];
         var flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var types = assemblies.SelectMany(static assembly => assembly.GetTypes()).ToArray();
 

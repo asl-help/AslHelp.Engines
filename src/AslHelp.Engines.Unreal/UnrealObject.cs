@@ -54,7 +54,7 @@ public sealed class UnrealObject
     /// <remarks>
     ///     The text of the path starts with the name of the class.
     /// </remarks>
-    public UnrealPath Path => Root.Path;
+    public IMemberPath Path => Root.Path;
 
     /// <summary>
     ///     Gets the slot of the object in the object array.

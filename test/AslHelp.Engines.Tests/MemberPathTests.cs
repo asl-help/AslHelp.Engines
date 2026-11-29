@@ -118,20 +118,20 @@ public sealed class MemberPathTests
         }
     }
 
-    // Value<int> on an int member gives a typed watcher.
+    // CreateWatcher<int> on an int member gives a typed watcher.
     [Test]
-    public void Value_TheTypeOfTheMember_GivesATypedWatcher()
+    public void CreateWatcher_TheTypeOfTheMember_GivesATypedWatcher()
     {
-        var watcher = _player.Path.Member("Stats").Member("Health").Value<int>().CreateWatcher(new ManualTicks());
+        var watcher = _player.Path.Member("Stats").Member("Health").CreateWatcher<int>(new ManualTicks());
 
         Assert.That(watcher.Current, Is.EqualTo(100));
     }
 
     // Health is an int, so each read of a watcher of strings fails.
     [Test]
-    public void Value_AnotherTypeThanTheMember_FailsEachRead()
+    public void CreateWatcher_AnotherTypeThanTheMember_FailsEachRead()
     {
-        var watcher = _player.Path.Member("Stats").Member("Health").Value<string>().CreateWatcher(new ManualTicks());
+        var watcher = _player.Path.Member("Stats").Member("Health").CreateWatcher<string>(new ManualTicks());
 
         _ = watcher.Current;
 
@@ -162,9 +162,9 @@ public sealed class MemberPathTests
     [Test]
     public void Member_AStructMember_ReadsByName()
     {
-        var y = _player.Path.Member("Position").Member("Y").Value<float>();
+        var y = _player.Path.Member("Position").Member("Y");
 
-        Assert.That(y.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(2f));
+        Assert.That(y.CreateWatcher<float>(new ManualTicks()).Current, Is.EqualTo(2f));
     }
 
     // A struct reads as a StructValue with its members by name and changes when 1 member changes.
@@ -172,7 +172,7 @@ public sealed class MemberPathTests
     public void CreateWatcher_AStruct_GivesAStructValue()
     {
         ManualTicks ticks = new();
-        var watcher = _player.Path.Member("Position").Value<StructValue>().CreateWatcher(ticks);
+        var watcher = _player.Path.Member("Position").CreateWatcher<StructValue>(ticks);
 
         _ = watcher.Current;
         _position.Values[1] = 5f;

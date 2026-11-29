@@ -55,7 +55,7 @@ public sealed class ArrayKindTests(
     public void CreateWatcher_SameElementsTwice_KeepsTheArray()
     {
         ManualTicks ticks = new();
-        var watcher = IntArray.Value<int[]>().CreateWatcher(ticks);
+        var watcher = IntArray.CreateWatcher<int[]>(ticks);
         int[]? first = watcher.Current;
         ticks.Value++;
 
@@ -73,7 +73,7 @@ public sealed class ArrayKindTests(
         int[] old = [100, 200, 300];
         int[] current = [100, 250, 300];
         ManualTicks ticks = new();
-        var watcher = IntArray.Value<int[]>().CreateWatcher(ticks);
+        var watcher = IntArray.CreateWatcher<int[]>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.CollectionData + 4, 250);
@@ -221,7 +221,7 @@ public sealed class ArrayKindTests(
     {
         string[] expected = ["a", "b", "c"];
         ManualTicks ticks = new();
-        var watcher = Data.Member("StringArray").Value<string[]>().CreateWatcher(ticks);
+        var watcher = Data.Member("StringArray").CreateWatcher<string[]>(ticks);
         string[]? first = watcher.Current;
         ticks.Value++;
 

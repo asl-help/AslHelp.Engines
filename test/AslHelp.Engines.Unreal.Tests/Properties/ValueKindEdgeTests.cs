@@ -165,7 +165,7 @@ public sealed class ValueKindEdgeTests(
     public void CreateWatcher_ShortStringAfterLongOne_ReadsOnlyTheShortOne()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("StringValue").Value<string>().CreateWatcher(ticks);
+        var watcher = Data.Member("StringValue").CreateWatcher<string>(ticks);
         _fakeGame.WriteString(new string('x', 512));
         ticks.Value++;
         _ = watcher.Current;

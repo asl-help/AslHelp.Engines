@@ -11,12 +11,15 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.Versioning;
 using System.Threading;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
 // Starts each player once for all its tests, because a start takes up to a minute and every test only reads.
 [TestFixtureSource(typeof(UnrealLivePlayer), nameof(UnrealLivePlayer.Fixtures))]
+[Platform("Win")]
+[SupportedOSPlatform("windows")]
 public sealed class UnrealGameLiveTests(
     UnrealLivePlayer? player)
 {

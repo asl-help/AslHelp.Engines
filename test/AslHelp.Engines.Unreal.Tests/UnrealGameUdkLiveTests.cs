@@ -7,11 +7,14 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
 using System.Threading;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
+[Platform("Win")]
+[SupportedOSPlatform("windows")]
 public sealed class UnrealGameUdkLiveTests
 {
     private const string BinariesPath = @"Binaries\Win32";

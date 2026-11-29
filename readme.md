@@ -19,7 +19,7 @@ You need the .NET SDK version from `global.json` and [just](https://github.com/c
 just check
 ```
 
-The tools and the tests only run on Windows.
+The tools, the `net4.8.1` tests and the live tests only run on Windows. The other library tests also run on Linux.
 
 ## License
 

@@ -105,6 +105,12 @@ internal sealed class IndirectObjectArray(
             : ObjectSlots.ReadItem(_memory, _array, index, start + ((long)(index % PointersPerChunk) * _memory.Layout.PointerSize), _pointerItem);
     }
 
+    /// <inheritdoc/>
+    public Result<Address> ReadObject(int index)
+    {
+        return ReadItem(index).TryUnwrap(out var item, out var error) ? item.Address : error;
+    }
+
     // Read the number of chunks and fail it when it's outside the table or its chunks have less room than the count of the array,
     // so a sample fails on a wrong offset the same way a full read does.
     private Result CheckChunks(int arrayCount)

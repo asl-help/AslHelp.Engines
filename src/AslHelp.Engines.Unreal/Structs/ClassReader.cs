@@ -25,7 +25,6 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <param name="objectArray">The object array to search for classes, which weak pointers also read.</param>
 /// <param name="kindLayouts">The offsets that the value kinds read.</param>
 /// <param name="bounds">The largest string and collection that a read takes. The default is <see cref="ValueBounds.Default"/>.</param>
-/// <param name="serialNumberBlocks">The serial numbers apart from the object array, which weak pointers read on 4.0 to 4.10.</param>
 internal sealed class ClassReader(
     IMemoryReader memory,
     INameTable nameTable,
@@ -34,8 +33,7 @@ internal sealed class ClassReader(
     IPropertyReader propertyReader,
     IObjectItemArray objectArray,
     KindLayouts kindLayouts,
-    ValueBounds? bounds = null,
-    SerialNumberBlocks? serialNumberBlocks = null)
+    ValueBounds? bounds = null)
 {
     /// <summary>
     ///     The number of levels of a super chain after which a read fails, because a damaged chain can loop.
@@ -77,11 +75,6 @@ internal sealed class ClassReader(
     ///     Gets the reader of the names, the classes and the outer objects of objects.
     /// </summary>
     public ObjectReader ObjectReader { get; } = objectReader;
-
-    /// <summary>
-    ///     Gets the serial numbers apart from the object array or <see langword="null"/> when the object array has them or the game has none.
-    /// </summary>
-    public SerialNumberBlocks? SerialNumberBlocks { get; } = serialNumberBlocks;
 
     /// <summary>
     ///     Reads the class of <paramref name="obj"/>.

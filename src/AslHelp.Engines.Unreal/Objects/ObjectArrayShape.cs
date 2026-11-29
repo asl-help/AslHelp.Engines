@@ -1,4 +1,5 @@
 using AslHelp.Memory;
+using System.Collections.Generic;
 
 namespace AslHelp.Engines.Unreal.Objects;
 
@@ -59,12 +60,75 @@ internal abstract class ObjectArrayShape
     /// <summary>
     ///     Creates the object array of this shape.
     /// </summary>
+    /// <remarks>
+    ///     An array with <paramref name="serialNumberBlocks"/> gives the serial number of the blocks for an item that doesn't keep one,
+    ///     so <see cref="IObjectItemArray.ReadItem"/> has the serial number on every version or fails with the read of the blocks.
+    ///     <see cref="IObjectItemArray.ReadObject"/> doesn't read the blocks.
+    /// </remarks>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="array">The address of the array, which is <c>ObjObjects</c> in <c>FUObjectArray</c> or <c>GObjObjects</c> itself.</param>
+    /// <param name="serialNumberBlocks">The serial numbers that 4.0 to 4.10 keep apart from the array or <see langword="null"/>.</param>
     /// <returns>
     ///     The object array or a failure when the layout doesn't fit the pointer size of <paramref name="memory"/>.
     /// </returns>
-    public abstract Result<IObjectItemArray> Create(IMemoryReader memory, Address array);
+    public Result<IObjectItemArray> Create(IMemoryReader memory, Address array, SerialNumberBlocks? serialNumberBlocks = null)
+    {
+        if (!CreateArray(memory, array).TryUnwrap(out var objectArray, out var error))
+        {
+            return error;
+        }
+
+        return serialNumberBlocks is null
+            ? Result.Ok(objectArray)
+            : Result.Ok<IObjectItemArray>(new BlockSerialObjectArray(objectArray, serialNumberBlocks));
+    }
+
+    /// <summary>
+    ///     Creates the object array of this shape without serial number blocks.
+    /// </summary>
+    /// <param name="memory">The memory to read from.</param>
+    /// <param name="array">The address of the array.</param>
+    /// <returns>
+    ///     The object array or a failure when the layout doesn't fit the pointer size of <paramref name="memory"/>.
+    /// </returns>
+    protected abstract Result<IObjectItemArray> CreateArray(IMemoryReader memory, Address array);
+}
+
+// Take the serial number of an item from the blocks when the array doesn't keep one, so a weak pointer reads it the same way on every version.
+// Read the object of a slot check without the blocks, because a slot check only needs the object.
+file sealed class BlockSerialObjectArray(
+    IObjectItemArray array,
+    SerialNumberBlocks serialNumberBlocks) : IObjectItemArray
+{
+    public IEnumerable<Result<Address>> Read(int count)
+    {
+        return array.Read(count);
+    }
+
+    public Result<int> ReadCount()
+    {
+        return array.ReadCount();
+    }
+
+    public Result<ObjectItem> ReadItem(int index)
+    {
+        if (!array.ReadItem(index).TryUnwrap(out var item, out var error))
+        {
+            return error;
+        }
+
+        if (item.Address == Address.Zero || item.SerialNumber is not null)
+        {
+            return item;
+        }
+
+        return serialNumberBlocks.Read(index).TryUnwrap(out int serialNumber, out error) ? item with { SerialNumber = serialNumber } : error;
+    }
+
+    public Result<Address> ReadObject(int index)
+    {
+        return array.ReadObject(index);
+    }
 }
 
 file sealed class ChunkedObjectArrayShape(
@@ -74,7 +138,7 @@ file sealed class ChunkedObjectArrayShape(
     private readonly ObjectItemLayout _item = item;
     private readonly ChunkedObjectArrayLayout _layout = layout;
 
-    public override Result<IObjectItemArray> Create(IMemoryReader memory, Address array)
+    protected override Result<IObjectItemArray> CreateArray(IMemoryReader memory, Address array)
     {
         if (ObjectSlots.ValidateChunks(_layout).TryUnwrapErr(out var error)
             || ObjectSlots.ValidateItem(_item, memory.Layout.PointerSize).TryUnwrapErr(out error))
@@ -91,7 +155,7 @@ file sealed class IndirectObjectArrayShape(
 {
     private readonly IndirectObjectArrayLayout _layout = layout;
 
-    public override Result<IObjectItemArray> Create(IMemoryReader memory, Address array)
+    protected override Result<IObjectItemArray> CreateArray(IMemoryReader memory, Address array)
     {
         return Result.Ok<IObjectItemArray>(new IndirectObjectArray(memory, array, _layout));
     }
@@ -104,7 +168,7 @@ file sealed class ItemObjectArrayShape(
     private readonly ObjectItemLayout _item = item;
     private readonly ItemObjectArrayLayout _layout = layout;
 
-    public override Result<IObjectItemArray> Create(IMemoryReader memory, Address array)
+    protected override Result<IObjectItemArray> CreateArray(IMemoryReader memory, Address array)
     {
         return ObjectSlots.ValidateItem(_item, memory.Layout.PointerSize).TryUnwrapErr(out var error)
             ? error
@@ -114,7 +178,7 @@ file sealed class ItemObjectArrayShape(
 
 file sealed class PointerObjectArrayShape : ObjectArrayShape
 {
-    public override Result<IObjectItemArray> Create(IMemoryReader memory, Address array)
+    protected override Result<IObjectItemArray> CreateArray(IMemoryReader memory, Address array)
     {
         return Result.Ok<IObjectItemArray>(new PointerObjectArray(memory, array));
     }

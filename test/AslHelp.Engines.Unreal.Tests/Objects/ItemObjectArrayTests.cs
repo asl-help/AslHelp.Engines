@@ -72,6 +72,21 @@ internal sealed class ItemObjectArrayTests(
         }
     }
 
+    // ReadObject reads the object of the item without its serial number, because a slot check only compares the object.
+    [Test]
+    public void ReadObject_ItemWithSerialNumber_DoesNotReadTheSerialNumber()
+    {
+        var memory = MemoryWithItems(3);
+        var serialItem = item with { SerialNumber = item.ObjectPointer + memoryLayout.PointerSize };
+        var serialAddress = _data + (2 * item.Size) + serialItem.SerialNumber!.Value;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(new ItemObjectArray(memory, _array, layout, serialItem).ReadObject(2).Unwrap(), Is.EqualTo(ObjectAt(2)));
+            Assert.That(memory.ReadsAt(serialAddress), Is.Zero);
+        }
+    }
+
     // An empty item comes back as address 0, because the position of a pointer is the index of its object.
     [Test]
     public void Read_ZeroItem_KeepsItInPlace()

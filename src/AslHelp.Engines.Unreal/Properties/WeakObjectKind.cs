@@ -90,22 +90,11 @@ file sealed class WeakObjectAccess(
             return Address.Zero;
         }
 
-        if (item.SerialNumber is { } itemSerial)
-        {
-            return itemSerial == serial ? item.Address : Address.Zero;
-        }
-
-        // Read the serial number from the blocks apart from the object array, because 4.0 to 4.10 keep it there.
-        if (ClassReader.SerialNumberBlocks is not { } blocks)
+        if (item.SerialNumber is not { } itemSerial)
         {
             return _serialNumbersError ??= ValueError.WeakSerialNumbersMissing(Property.Name);
         }
 
-        if (!blocks.Read(index).TryUnwrap(out int blockSerial, out error))
-        {
-            return error;
-        }
-
-        return blockSerial == serial ? item.Address : Address.Zero;
+        return itemSerial == serial ? item.Address : Address.Zero;
     }
 }

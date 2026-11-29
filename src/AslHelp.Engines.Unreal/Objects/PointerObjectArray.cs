@@ -83,4 +83,10 @@ public sealed class PointerObjectArray(
             ? ObjectSlots.ReadItem(_memory, _array, index, data + ((long)index * _memory.Layout.PointerSize), _pointerItem)
             : ObjectArrayError.DataUnreadable(_array, _array, error);
     }
+
+    /// <inheritdoc/>
+    Result<Address> IObjectItemArray.ReadObject(int index)
+    {
+        return ((IObjectItemArray)this).ReadItem(index).TryUnwrap(out var item, out var error) ? item.Address : error;
+    }
 }

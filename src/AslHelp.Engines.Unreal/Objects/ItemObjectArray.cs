@@ -79,6 +79,28 @@ internal sealed class ItemObjectArray : IObjectItemArray
     /// <inheritdoc/>
     public Result<ObjectItem> ReadItem(int index)
     {
+        if (!FindItem(index).TryUnwrap(out var item, out var error))
+        {
+            return error;
+        }
+
+        return item is { } address ? ObjectSlots.ReadItem(_memory, _array, index, address, _item) : default(ObjectItem);
+    }
+
+    /// <inheritdoc/>
+    public Result<Address> ReadObject(int index)
+    {
+        if (!FindItem(index).TryUnwrap(out var item, out var error))
+        {
+            return error;
+        }
+
+        return item is { } address ? ObjectSlots.ReadObject(_memory, _array, index, address, _item) : Address.Zero;
+    }
+
+    // Find the address of the item at index, or null for a position past the count.
+    private Result<Address?> FindItem(int index)
+    {
         if (!ReadCount().TryUnwrap(out int count, out var error))
         {
             return error;
@@ -86,13 +108,13 @@ internal sealed class ItemObjectArray : IObjectItemArray
 
         if (index < 0 || index >= count)
         {
-            return default(ObjectItem);
+            return (Address?)null;
         }
 
         var dataAddress = _array + _layout.Objects;
 
         return _memory.ReadPointer(dataAddress).TryUnwrap(out var data, out error)
-            ? ObjectSlots.ReadItem(_memory, _array, index, data + ((long)index * _item.Size), _item)
+            ? data + ((long)index * _item.Size)
             : ObjectArrayError.DataUnreadable(_array, dataAddress, error);
     }
 }

@@ -78,11 +78,9 @@ internal static class ObjectSlots
     /// </returns>
     public static Result<ObjectItem> ReadItem(IMemoryReader memory, Address array, int index, Address address, ObjectItemLayout item)
     {
-        var objectAddress = address + item.ObjectPointer;
-
-        if (!memory.ReadPointer(objectAddress).TryUnwrap(out var obj, out var error))
+        if (!ReadObject(memory, array, index, address, item).TryUnwrap(out var obj, out var error))
         {
-            return ObjectArrayError.BlockUnreadable(array, index, 1, objectAddress, error);
+            return error;
         }
 
         if (item.SerialNumber is not { } serialOffset)
@@ -95,6 +93,26 @@ internal static class ObjectSlots
         return memory.Read<int>(serialAddress).TryUnwrap(out int serial, out error)
             ? new ObjectItem(obj, serial)
             : ObjectArrayError.BlockUnreadable(array, index, 1, serialAddress, error);
+    }
+
+    /// <summary>
+    ///     Reads the object pointer of the item at <paramref name="address"/> without its serial number.
+    /// </summary>
+    /// <param name="memory">The memory to read from.</param>
+    /// <param name="array">The address of the array, for the failure.</param>
+    /// <param name="index">The position of the item, for the failure.</param>
+    /// <param name="address">The address of the item.</param>
+    /// <param name="item">The offsets inside an item.</param>
+    /// <returns>
+    ///     The object pointer or a failure when the read fails.
+    /// </returns>
+    public static Result<Address> ReadObject(IMemoryReader memory, Address array, int index, Address address, ObjectItemLayout item)
+    {
+        var objectAddress = address + item.ObjectPointer;
+
+        return memory.ReadPointer(objectAddress).TryUnwrap(out var obj, out var error)
+            ? obj
+            : ObjectArrayError.BlockUnreadable(array, index, 1, objectAddress, error);
     }
 
     /// <summary>

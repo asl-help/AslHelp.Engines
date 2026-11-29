@@ -88,29 +88,7 @@ public sealed class ProfileReader
     /// </returns>
     public MemoryLocator? ReadGlobal(string name)
     {
-        _globals ??= FindSection("globals");
-
-        if (_globals is not { ValueKind: JsonValueKind.Object } globals)
-        {
-            return null;
-        }
-
-        if (!globals.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
-        {
-            _missing.Add($"globals.{name}");
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<MemoryLocator>(value);
-        }
-        catch (JsonException ex)
-        {
-            // Catch here, because the locator converter only throws.
-            _invalid ??= ProfileDocumentError.GlobalUnreadable(name, ex.Message);
-            return null;
-        }
+        return ReadLocator(name, isOptional: false);
     }
 
     /// <summary>
@@ -123,25 +101,7 @@ public sealed class ProfileReader
     /// </returns>
     public MemoryLocator? ReadGlobalOrNull(string name)
     {
-        _globals ??= FindSection("globals");
-
-        if (_globals is not { ValueKind: JsonValueKind.Object } globals
-            || !globals.TryGetProperty(name, out var value)
-            || value.ValueKind == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<MemoryLocator>(value);
-        }
-        catch (JsonException ex)
-        {
-            // Catch here, because the locator converter only throws.
-            _invalid ??= ProfileDocumentError.GlobalUnreadable(name, ex.Message);
-            return null;
-        }
+        return ReadLocator(name, isOptional: true);
     }
 
     /// <summary>
@@ -335,6 +295,38 @@ public sealed class ProfileReader
         ReadVersions();
 
         return engine is null ? ProfileDocumentError.Missing(_missing) : _invalid;
+    }
+
+    // Read a needed and an optional global the same way, because they only differ for a global that the document doesn't have.
+    private MemoryLocator? ReadLocator(string name, bool isOptional)
+    {
+        _globals ??= FindSection("globals");
+
+        if (_globals is not { ValueKind: JsonValueKind.Object } globals)
+        {
+            return null;
+        }
+
+        if (!globals.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            if (!isOptional)
+            {
+                _missing.Add($"globals.{name}");
+            }
+
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<MemoryLocator>(value);
+        }
+        catch (JsonException ex)
+        {
+            // Catch here, because the locator converter only throws.
+            _invalid ??= ProfileDocumentError.GlobalUnreadable(name, ex.Message);
+            return null;
+        }
     }
 
     private string? ReadString(string name)

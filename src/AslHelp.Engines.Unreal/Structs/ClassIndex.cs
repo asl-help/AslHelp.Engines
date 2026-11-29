@@ -365,8 +365,8 @@ internal sealed class ClassIndex(
     /// </returns>
     public Result<bool> IsInSlot(int slot, Address obj)
     {
-        return _objectArray.ReadItem(slot).TryUnwrap(out var item, out var error)
-            ? item.Address == obj
+        return _objectArray.ReadObject(slot).TryUnwrap(out var slotObject, out var error)
+            ? slotObject == obj
             : error;
     }
 

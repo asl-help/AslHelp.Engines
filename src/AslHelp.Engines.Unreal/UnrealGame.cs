@@ -150,16 +150,18 @@ public sealed class UnrealGame
         ObjectReader objectReader = new(memory, nameTable, profile.ObjectLayout);
         StructReader structReader = new(memory, objectReader, profile.StructLayout, profile.ChildLayout);
 
-        if (!profile.ObjectArrayShape.Create(memory, objectArrayGlobal + profile.ObjectArrayOffset).TryUnwrap(out var objectArray, out error))
+        SerialNumberBlocks? serialNumberBlocks = profile.SerialNumberBlocksLocator is { } serialNumberBlocksLocator
+            ? new(memory, new GlobalPointer(memory, module, serialNumberBlocksLocator, _globalRetryInterval))
+            : null;
+
+        var objectArrayAddress = objectArrayGlobal + profile.ObjectArrayOffset;
+
+        if (!profile.ObjectArrayShape.Create(memory, objectArrayAddress, serialNumberBlocks).TryUnwrap(out var objectArray, out error))
         {
             return error;
         }
 
         var propertyReader = profile.PropertyShape.Create(memory, nameTable, objectReader, structReader);
-
-        SerialNumberBlocks? serialNumberBlocks = profile.SerialNumberBlocksLocator is { } serialNumberBlocksLocator
-            ? new(memory, new GlobalPointer(memory, module, serialNumberBlocksLocator, _globalRetryInterval))
-            : null;
 
         ClassReader classReader = new(
             memory,
@@ -169,8 +171,7 @@ public sealed class UnrealGame
             propertyReader,
             objectArray,
             profile.KindLayouts,
-            bounds,
-            serialNumberBlocks);
+            bounds);
 
         return new UnrealGame(
             memory,

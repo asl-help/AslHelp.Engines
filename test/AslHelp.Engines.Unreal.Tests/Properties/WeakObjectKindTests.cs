@@ -117,14 +117,36 @@ public sealed class WeakObjectKindTests(
         Assert.That(game.GWorld.Path.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
     }
 
-    // The block of the index doesn't read, so the weak pointer fails and doesn't read as a stale pointer.
+    // The block of the index doesn't read, so the weak pointer fails with that read and doesn't read as a stale pointer.
     [Test]
-    public void Read_SerialNumberBlockUnreadable_Fails()
+    public void Read_SerialNumberBlockUnreadable_FailsWithTheReadOfTheBlock()
     {
         var game = AttachWithSerialNumberBlocks(out var block);
         _fakeGame.Memory.Fail(block + (1 * sizeof(int)));
 
-        Assert.That(game.GWorld.Path.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().IsErr, Is.True);
+        Assert.That(
+            game.GWorld.Path.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().UnwrapErr().Message,
+            Is.EqualTo($"Can't read GWorld.GameMode.Data.WeakItem. No block contains {block + (1 * sizeof(int))}."));
+    }
+
+    // An object root only reads its slot, so it reads on a 4.0 document whose blocks global isn't found and doesn't search for the global.
+    [Test]
+    public void Read_ObjectRootWithoutTheBlocksGlobal_ReadsWithoutTheBlocks()
+    {
+        string document = Set(
+            Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", "FUObjectItem", "SerialNumber"),
+            """{ "4.0": [{ "forward": "F1 F2 F3 ????????", "offset": 3 }, { "read": "global" }] }""",
+            "globals",
+            "GSerialNumberBlocksForDebugVisualizersRoot");
+        var game = _fakeGame.Attach(document);
+        var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap()[0];
+        int searches = _fakeGame.Memory.ReadsAt(_fakeGame.Module.Range.Start);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(data.Path.Member("Hp").Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
+            Assert.That(_fakeGame.Memory.ReadsAt(_fakeGame.Module.Range.Start), Is.EqualTo(searches));
+        }
     }
 
     // A block has the serial numbers of 16384 slots, so the slot 16385 reads the 2nd int of the block in the 2nd table entry.

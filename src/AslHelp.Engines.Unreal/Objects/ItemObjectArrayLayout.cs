@@ -5,6 +5,6 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// </summary>
 /// <param name="Objects">The offset of the pointer to the items.</param>
 /// <param name="NumElements">The offset of the 4-byte count of items.</param>
-public sealed record ItemObjectArrayLayout(
+internal sealed record ItemObjectArrayLayout(
     int Objects,
     int NumElements);

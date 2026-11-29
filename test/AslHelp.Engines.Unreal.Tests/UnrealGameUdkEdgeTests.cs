@@ -25,7 +25,7 @@ public sealed class UnrealGameUdkEdgeTests
         memory.Add(_fakeGame.Module.Range.Start, new byte[0x1000]);
 
         Assert.That(
-            UnrealGame.Attach(memory, _fakeGame.Module, UnrealProfile.Parse(Document).Unwrap()).UnwrapErr().Message,
+            UnrealGame.Attach(memory, _fakeGame.Module, SingleDocument.Read(Document).Unwrap()).UnwrapErr().Message,
             Does.StartWith($"Can't find GNames in {ModuleName}. "));
     }
 
@@ -35,7 +35,7 @@ public sealed class UnrealGameUdkEdgeTests
     {
         string json = Set(Document, $$"""{ "2010-09": {{MissingRoute}} }""", "globals", "GWorld");
 
-        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
@@ -50,7 +50,7 @@ public sealed class UnrealGameUdkEdgeTests
     {
         string json = Set(Document, """["2010-09", "2011-01"]""", "versions");
 
-        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap();
 
         var intValue = game.GWorld.Path.Member("Game").Member("FixtureData").Member("IntValue");
 

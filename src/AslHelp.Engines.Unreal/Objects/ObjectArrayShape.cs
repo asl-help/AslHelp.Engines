@@ -64,7 +64,7 @@ internal abstract class ObjectArrayShape
     /// <returns>
     ///     The object array or a failure when the layout doesn't fit the pointer size of <paramref name="memory"/>.
     /// </returns>
-    public abstract Result<IObjectArray> Create(IMemoryReader memory, Address array);
+    public abstract Result<IObjectItemArray> Create(IMemoryReader memory, Address array);
 }
 
 file sealed class ChunkedObjectArrayShape(
@@ -74,7 +74,7 @@ file sealed class ChunkedObjectArrayShape(
     private readonly ObjectItemLayout _item = item;
     private readonly ChunkedObjectArrayLayout _layout = layout;
 
-    public override Result<IObjectArray> Create(IMemoryReader memory, Address array)
+    public override Result<IObjectItemArray> Create(IMemoryReader memory, Address array)
     {
         if (ObjectSlots.ValidateChunks(_layout).TryUnwrapErr(out var error)
             || ObjectSlots.ValidateItem(_item, memory.Layout.PointerSize).TryUnwrapErr(out error))
@@ -82,7 +82,7 @@ file sealed class ChunkedObjectArrayShape(
             return error;
         }
 
-        return Result.Ok<IObjectArray>(new ChunkedObjectArray(memory, array, _layout, _item));
+        return Result.Ok<IObjectItemArray>(new ChunkedObjectArray(memory, array, _layout, _item));
     }
 }
 
@@ -91,9 +91,9 @@ file sealed class IndirectObjectArrayShape(
 {
     private readonly IndirectObjectArrayLayout _layout = layout;
 
-    public override Result<IObjectArray> Create(IMemoryReader memory, Address array)
+    public override Result<IObjectItemArray> Create(IMemoryReader memory, Address array)
     {
-        return Result.Ok<IObjectArray>(new IndirectObjectArray(memory, array, _layout));
+        return Result.Ok<IObjectItemArray>(new IndirectObjectArray(memory, array, _layout));
     }
 }
 
@@ -104,18 +104,18 @@ file sealed class ItemObjectArrayShape(
     private readonly ObjectItemLayout _item = item;
     private readonly ItemObjectArrayLayout _layout = layout;
 
-    public override Result<IObjectArray> Create(IMemoryReader memory, Address array)
+    public override Result<IObjectItemArray> Create(IMemoryReader memory, Address array)
     {
         return ObjectSlots.ValidateItem(_item, memory.Layout.PointerSize).TryUnwrapErr(out var error)
             ? error
-            : Result.Ok<IObjectArray>(new ItemObjectArray(memory, array, _layout, _item));
+            : Result.Ok<IObjectItemArray>(new ItemObjectArray(memory, array, _layout, _item));
     }
 }
 
 file sealed class PointerObjectArrayShape : ObjectArrayShape
 {
-    public override Result<IObjectArray> Create(IMemoryReader memory, Address array)
+    public override Result<IObjectItemArray> Create(IMemoryReader memory, Address array)
     {
-        return Result.Ok<IObjectArray>(new PointerObjectArray(memory, array));
+        return Result.Ok<IObjectItemArray>(new PointerObjectArray(memory, array));
     }
 }

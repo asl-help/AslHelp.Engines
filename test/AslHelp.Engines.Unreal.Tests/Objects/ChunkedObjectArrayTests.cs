@@ -8,7 +8,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Objects;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class ChunkedObjectArrayTests(
+internal sealed class ChunkedObjectArrayTests(
     MemoryLayout memoryLayout,
     Address start,
     ChunkedObjectArrayLayout layout,

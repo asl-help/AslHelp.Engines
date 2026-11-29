@@ -21,7 +21,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// </exception>
 public sealed class PointerObjectArray(
     IMemoryReader memory,
-    Address array) : IObjectArray
+    Address array) : IObjectArray, IObjectItemArray
 {
     private readonly Address _array = array;
     private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
@@ -67,7 +67,7 @@ public sealed class PointerObjectArray(
     /// <remarks>
     ///     Returns <see langword="null"/> as the serial number, because the array only keeps object pointers.
     /// </remarks>
-    public Result<ObjectItem> ReadItem(int index)
+    Result<ObjectItem> IObjectItemArray.ReadItem(int index)
     {
         if (!ReadCount().TryUnwrap(out int count, out var error))
         {

@@ -32,7 +32,7 @@ internal sealed class ClassReader(
     ObjectReader objectReader,
     StructReader structReader,
     IPropertyReader propertyReader,
-    IObjectArray objectArray,
+    IObjectItemArray objectArray,
     KindLayouts kindLayouts,
     ValueBounds? bounds = null,
     SerialNumberBlocks? serialNumberBlocks = null)
@@ -75,7 +75,7 @@ internal sealed class ClassReader(
     /// <summary>
     ///     Gets the object array of the game.
     /// </summary>
-    public IObjectArray ObjectArray { get; } = objectArray;
+    public IObjectItemArray ObjectArray { get; } = objectArray;
 
     /// <summary>
     ///     Gets the reader of the names, the classes and the outer objects of objects.

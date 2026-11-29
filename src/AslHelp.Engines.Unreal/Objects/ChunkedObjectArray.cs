@@ -12,7 +12,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 ///     Reads the memory on every call, because the engine adds objects and chunks while it runs.
 ///     Keeps <see cref="Address.Zero"/> for each position of a chunk pointer of 0, because the engine allocates a chunk late.
 /// </remarks>
-public sealed class ChunkedObjectArray : IObjectArray
+internal sealed class ChunkedObjectArray : IObjectItemArray
 {
     private readonly Address _array;
     private readonly ObjectItemLayout _item;

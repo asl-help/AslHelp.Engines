@@ -75,17 +75,16 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var world = game.GWorld.Path.Read<Address>().Unwrap();
-            var gameMode = game.Read<Address>(world, game.ClassOf(world).Unwrap().FindProperty("AuthorityGameMode").Unwrap()).Unwrap();
-            var gameModeClass = game.ClassOf(gameMode).Unwrap();
-            var data = game.Read<Address>(gameMode, gameModeClass.FindProperty("FixtureData").Unwrap()).Unwrap();
-            var dataClass = game.ClassOf(data).Unwrap();
+            var gameMode = game.GWorld.Path.Member("AuthorityGameMode");
+            var gameModeClass = game.ClassOf(gameMode.Read<Address>().Unwrap()).Unwrap();
+            var data = gameMode.Member("FixtureData");
+            var dataClass = game.ClassOf(data.Read<Address>().Unwrap()).Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(gameModeClass.Name, Is.EqualTo("FixtureGameMode"));
-                Assert.That(game.Read<int>(data, dataClass.FindProperty("IntValue").Unwrap()).Unwrap(), Is.EqualTo(1337));
-                Assert.That(game.Read<int>(data, dataClass.FindProperty("Hp").Unwrap()).Unwrap(), Is.InRange(1, 1000));
+                Assert.That(data.Member("IntValue").Read<int>().Unwrap(), Is.EqualTo(1337));
+                Assert.That(data.Member("Hp").Read<int>().Unwrap(), Is.InRange(1, 1000));
                 Assert.That(game.FindClass("FixtureData").Unwrap(), Is.SameAs(dataClass));
             }
         });
@@ -464,7 +463,7 @@ public sealed class UnrealGameLiveTests(
 
     // A shipping player from 4.8 on stamps its version and detection takes a name without a configuration as shipping, so detection and the shipped catalog pick a document that lists it.
     [Test]
-    public void Attach_RealShippingPlayerWithoutAProfile_DetectsTheVersionAndPicksADocumentThatListsIt()
+    public void Attach_RealShippingPlayerWithTheDetectedTarget_PicksAShippedDocumentThatListsIt()
     {
         var live = Player;
 
@@ -473,14 +472,16 @@ public sealed class UnrealGameLiveTests(
 
         WithPlayer((memory, module) =>
         {
-            var game = UnrealGame.Attach(memory, module, ProfileGuessHandling.Disallow).Unwrap();
+            var target = UnrealTarget.Detect(memory, module).Unwrap();
+            var selection = UnrealProfile.CreateCatalog().Select(target, ProfileGuessHandling.Disallow).Unwrap();
+            var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
             var world = game.GWorld.Path.Read<Address>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(game.Selection!.Target, Is.EqualTo(live.Target));
-                Assert.That(game.Selection.Entry.Versions, Does.Contain(live.Version));
-                Assert.That(game.Selection.Match, Is.EqualTo(ProfileMatch.Listed));
+                Assert.That(target, Is.EqualTo(live.Target));
+                Assert.That(selection.Version.Text, Is.EqualTo(live.Version.Text));
+                Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
                 Assert.That(game.ClassOf(world).Unwrap().Name, Is.EqualTo("World"));
             }
         });
@@ -510,14 +511,14 @@ public sealed class UnrealGameLiveTests(
         {
             var target = UnrealTarget.Detect(memory, module, live.VersionWithoutStamp, live.Configuration).Unwrap();
             var selection = UnrealProfile.CreateCatalog().Select(target, ProfileGuessHandling.Disallow).Unwrap();
-            var game = UnrealGame.Attach(memory, module, selection).Unwrap();
+            var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
             var world = game.GWorld.Path.Read<Address>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(target, Is.EqualTo(live.Target));
-                Assert.That(selection.Entry.Key, Is.EqualTo(live.Key));
-                Assert.That(selection.Entry.Versions, Does.Contain(live.Version));
+                Assert.That(selection.Source, Does.EndWith($"-{live.Key}.json"));
+                Assert.That(selection.Version.Text, Is.EqualTo(live.Version.Text));
                 Assert.That(game.ClassOf(world).Unwrap().Name, Is.EqualTo("World"));
             }
         });
@@ -577,7 +578,7 @@ public sealed class UnrealGameLiveTests(
                 profilePath is not null && File.Exists(profilePath),
                 $"Set {ProfilesVariable} to a profiles folder or {ProfileVariable} to the profile document of that player to run this test.");
 
-            return UnrealProfile.Parse(File.ReadAllText(profilePath!)).Unwrap();
+            return SingleDocument.Read(File.ReadAllText(profilePath!)).Unwrap();
         }
 
         Assume.That(Directory.Exists(profiles), $"Set {ProfilesVariable} to a profiles folder to run this test.");
@@ -586,7 +587,7 @@ public sealed class UnrealGameLiveTests(
 
         Assume.That(listed, $"{ProfilesVariable} doesn't have a document that lists {player.Id}.");
 
-        return selection!.Entry.Profile;
+        return selection!.Profile;
     }
 
     // Read the documents of FIXTURES_UNREAL_PROFILES once, because every test of every player picks from the same folder.
@@ -596,7 +597,7 @@ public sealed class UnrealGameLiveTests(
 
         foreach (string path in Directory.EnumerateFiles(Environment.GetEnvironmentVariable(ProfilesVariable)!, "*.json"))
         {
-            _ = catalog.AddFile(path).Unwrap();
+            catalog.AddFile(path).Unwrap();
         }
 
         return catalog;

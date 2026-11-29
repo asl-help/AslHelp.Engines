@@ -10,20 +10,22 @@ public sealed class ProfileCatalogSelectEdgeTests
     private const string Key = "x64";
 
     private ProfileCatalog<FakeProfile> _catalog = null!;
+    private DocumentFiles _files = null!;
     private string _folder = null!;
+    private string[] _paths = [];
 
     [SetUp]
     public void SetUp()
     {
         _catalog = new ProfileCatalog<FakeProfile>(Map, FakeVersion.Parse);
-        _folder = Path.Combine(Path.GetTempPath(), $"selection-{TestContext.CurrentContext.Test.ID}");
-        _ = Directory.CreateDirectory(_folder);
+        _files = new DocumentFiles();
+        _folder = _files.Folder;
     }
 
     [TearDown]
     public void TearDown()
     {
-        Directory.Delete(_folder, recursive: true);
+        _files.Dispose();
     }
 
     // A catalog without documents fails with the target and doesn't throw.
@@ -45,7 +47,7 @@ public sealed class ProfileCatalogSelectEdgeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry, Is.SameAs(_catalog.Entries[1]));
+            Assert.That(selection.Source, Is.EqualTo(_paths[1]));
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.LowerVersion));
         }
     }
@@ -60,7 +62,7 @@ public sealed class ProfileCatalogSelectEdgeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry, Is.SameAs(_catalog.Entries[1]));
+            Assert.That(selection.Source, Is.EqualTo(_paths[1]));
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.SameMinor));
         }
     }
@@ -105,7 +107,7 @@ public sealed class ProfileCatalogSelectEdgeTests
     {
         string failed = """{ "engine": "fake", "key": "x64", "versions": ["1.2.0"], "offsets": { "Thing": { "Speed": "0xZZ" } }, "globals": {} }""";
         Add(Document(Key, "1.0.0"));
-        _ = _catalog.Add("file.json", failed);
+        _ = _catalog.AddFile(_files.Write(failed));
 
         Assert.That(_catalog.Select(Target("1.2.0"), ProfileGuessHandling.Allow).Unwrap().Match, Is.EqualTo(ProfileMatch.LowerVersion));
     }
@@ -120,7 +122,7 @@ public sealed class ProfileCatalogSelectEdgeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry, Is.SameAs(_catalog.Entries[0]));
+            Assert.That(selection.Source, Is.EqualTo(_paths[0]));
             Assert.That(selection.Version.Text, Is.EqualTo("1.2.3"));
         }
     }
@@ -144,7 +146,7 @@ public sealed class ProfileCatalogSelectEdgeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry, Is.SameAs(_catalog.Entries[0]));
+            Assert.That(selection.Source, Is.EqualTo(_paths[0]));
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.SameMinor));
             Assert.That(selection.Warning, Is.EqualTo("No profile lists fake 5.8 x64. Using 5.8.4 of the same minor."));
         }
@@ -171,7 +173,7 @@ public sealed class ProfileCatalogSelectEdgeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry, Is.SameAs(_catalog.Entries[1]));
+            Assert.That(selection.Source, Is.EqualTo(_paths[1]));
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
         }
     }
@@ -265,7 +267,7 @@ public sealed class ProfileCatalogSelectEdgeTests
 
         _ = _catalog.AddEmbedded(typeof(FakeProfile).Assembly, "Broken/");
 
-        Assert.That(_catalog.Entries, Has.Count.EqualTo(1));
+        Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo(_paths[0]));
     }
 
     // A path with letters outside ASCII reads and stays the source as given.
@@ -276,7 +278,9 @@ public sealed class ProfileCatalogSelectEdgeTests
         _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, Document(Key, "1.0.0"));
 
-        Assert.That(_catalog.AddFile(path).Unwrap().Source, Is.EqualTo(path));
+        _catalog.AddFile(path).Unwrap();
+
+        Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo(path));
     }
 
     // A folder, an empty path or a path with a NUL fails with the path instead of throwing.
@@ -296,16 +300,13 @@ public sealed class ProfileCatalogSelectEdgeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_catalog.AddFile(path).UnwrapErr().Message, Does.StartWith($"Can't read the profile {path}. "));
-            Assert.That(_catalog.Entries, Is.Empty);
+            Assert.That(_catalog.Select(Target("1.0.0"), ProfileGuessHandling.Allow).IsErr, Is.True);
         }
     }
 
     private void Add(params string[] documents)
     {
-        foreach (string document in documents)
-        {
-            _ = _catalog.Add("file.json", document).Unwrap();
-        }
+        _paths = _files.Add(_catalog, documents);
     }
 
     private static ProfileTarget Target(string version)

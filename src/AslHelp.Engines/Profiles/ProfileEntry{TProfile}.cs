@@ -6,7 +6,7 @@ namespace AslHelp.Engines.Profiles;
 ///     Represents 1 document of a <see cref="ProfileCatalog{TProfile}"/> with the profile its mapper made of it.
 /// </summary>
 /// <typeparam name="TProfile">The profile type of the engine.</typeparam>
-public sealed class ProfileEntry<TProfile>
+internal sealed class ProfileEntry<TProfile>
 {
     /// <summary>
     ///     Initializes a new instance of the <see cref="ProfileEntry{TProfile}"/> class.
@@ -15,7 +15,7 @@ public sealed class ProfileEntry<TProfile>
     /// <param name="key">The value of <c>key</c> or <see langword="null"/> for a document without a key.</param>
     /// <param name="versions">The versions under <c>versions</c>.</param>
     /// <param name="profile">The profile.</param>
-    /// <param name="source">The file path, the resource name or the name passed with the text or stream of the document.</param>
+    /// <param name="source">The file path or the resource name of the document.</param>
     internal ProfileEntry(string engine, string? key, IReadOnlyList<ProfileVersion> versions, TProfile profile, string source)
     {
         Engine = engine;
@@ -41,7 +41,7 @@ public sealed class ProfileEntry<TProfile>
     public TProfile Profile { get; }
 
     /// <summary>
-    ///     Gets the file path, the resource name or the name passed with the text or stream of the document.
+    ///     Gets the file path or the resource name of the document.
     /// </summary>
     public string Source { get; }
 

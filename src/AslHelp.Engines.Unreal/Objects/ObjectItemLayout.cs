@@ -8,7 +8,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// <param name="SerialNumber">
 ///     The offset of the 4-byte serial number that a weak pointer compares or <see langword="null"/> when the items don't have one.
 /// </param>
-public sealed record ObjectItemLayout(
+internal sealed record ObjectItemLayout(
     int ObjectPointer,
     int Size,
     int? SerialNumber = null);

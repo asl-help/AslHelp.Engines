@@ -39,7 +39,7 @@ public sealed class BigEndianKindTests
         WriteBigEndian(_object + ValueOffset + 4, (uint)(text.Length + 1));
         WriteBytes(_data, Encoding.BigEndianUnicode.GetBytes(text));
 
-        Assert.That(Property("StrProperty").Read<string>(_memory, _object).Unwrap(), Is.EqualTo(text));
+        Assert.That(Property("StrProperty").Bind().Unwrap().ReadBoxed(_memory, _object, null).Unwrap(), Is.EqualTo(text));
     }
 
     // The id and the number of a name read high byte first, so the number 3 prints as _2.
@@ -49,7 +49,7 @@ public sealed class BigEndianKindTests
         WriteBigEndian(_object + ValueOffset, 7);
         WriteBigEndian(_object + ValueOffset + 4, 3);
 
-        Assert.That(Property("NameProperty").Read<string>(_memory, _object).Unwrap(), Is.EqualTo("name-7_2"));
+        Assert.That(Property("NameProperty").Bind().Unwrap().ReadBoxed(_memory, _object, null).Unwrap(), Is.EqualTo("name-7_2"));
     }
 
     // The 4-byte mask and bits read high byte first, so bit 2 of the value is set and bit 0 isn't.
@@ -60,7 +60,7 @@ public sealed class BigEndianKindTests
         WriteBigEndian(_property + BitMaskOffset, bitMask);
         WriteBigEndian(_object + ValueOffset, 0b110);
 
-        Assert.That(Property("BoolProperty").Read<bool>(_memory, _object).Unwrap(), Is.EqualTo(expected));
+        Assert.That(Property("BoolProperty").Bind().Unwrap().ReadBoxed(_memory, _object, null).Unwrap(), Is.EqualTo(expected));
     }
 
     // 3 ints right after each other read in 1 read, with each one high byte first.

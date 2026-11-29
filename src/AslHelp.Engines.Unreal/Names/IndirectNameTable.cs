@@ -19,7 +19,7 @@ namespace AslHelp.Engines.Unreal.Names;
 /// <exception cref="ArgumentNullException">
 ///     <paramref name="memory"/> or <paramref name="layout"/> is <see langword="null"/>.
 /// </exception>
-public sealed class IndirectNameTable(
+internal sealed class IndirectNameTable(
     IMemoryReader memory,
     Address table,
     NameEntryLayout layout) : INameTable

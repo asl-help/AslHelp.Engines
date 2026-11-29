@@ -68,7 +68,7 @@ public sealed class UnrealGameUdkTests
         {
             Assert.That(goalScore.Offset, Is.EqualTo(GoalScoreOffset));
             Assert.That(goalScore.ElementSize, Is.EqualTo(sizeof(int)));
-            Assert.That(game.Read<int>(_fakeGame.Game, goalScore).Unwrap(), Is.EqualTo(GoalScore));
+            Assert.That(goalScore.Bind().Unwrap().ReadBoxed(game.Memory, _fakeGame.Game, null).Unwrap(), Is.EqualTo(GoalScore));
         }
     }
 
@@ -145,7 +145,7 @@ public sealed class UnrealGameUdkTests
     public void Read_Unreal3WithoutBoolAndNameOffsets_FailsWithUnreal3Paths()
     {
         string json = Remove(Remove(Document, "offsets", "UBoolProperty"), "offsets", "FName", "Index");
-        var data = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).Unwrap()
+        var data = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap()
             .GWorld.Path.Member("Game").Member("FixtureData");
 
         using (Assert.EnterMultipleScope())
@@ -182,7 +182,7 @@ public sealed class UnrealGameUdkTests
         string json = Set(Document, $$"""{ "2010-09": {{MissingRoute}} }""", "globals", "GObjObjects");
 
         Assert.That(
-            UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).UnwrapErr().Message,
+            UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).UnwrapErr().Message,
             Does.StartWith($"Can't find GObjObjects in {ModuleName}. No route located the address. '2010-09': "));
     }
 
@@ -193,7 +193,7 @@ public sealed class UnrealGameUdkTests
         string routes = $$"""{ "2010-08": {{MissingRoute}}, "2010-09": {{GObjObjectsRoute}} }""";
         string json = Set(Document, routes, "globals", "GObjObjects");
 
-        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap();
 
         Assert.That(game.ObjectArray.ReadCount().Unwrap(), Is.EqualTo(ObjectCount));
     }

@@ -11,7 +11,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// <remarks>
 ///     Reads the memory on every call, because the engine adds objects while it runs.
 /// </remarks>
-public sealed class ItemObjectArray : IObjectArray
+internal sealed class ItemObjectArray : IObjectItemArray
 {
     private readonly Address _array;
     private readonly ObjectItemLayout _item;

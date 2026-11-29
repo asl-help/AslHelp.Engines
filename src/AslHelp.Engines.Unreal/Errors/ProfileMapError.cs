@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace AslHelp.Engines.Unreal.Errors;
 
 /// <summary>
-///     Represents a profile document that <see cref="UnrealProfile.Parse"/> can't use.
+///     Represents a profile document that <see cref="UnrealProfile.Map"/> can't use.
 /// </summary>
 /// <remarks>
 ///     The failures that the documents of every engine share come from <see cref="Profiles.ProfileReader"/>.

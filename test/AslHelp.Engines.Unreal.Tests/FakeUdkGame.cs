@@ -302,7 +302,7 @@ internal sealed class FakeUdkGame
     /// </returns>
     public UnrealGame Attach()
     {
-        return UnrealGame.Attach(Memory, Module, UnrealProfile.Parse(Document).Unwrap()).Unwrap();
+        return UnrealGame.Attach(Memory, Module, SingleDocument.Read(Document).Unwrap()).Unwrap();
     }
 
     // Adds the module with the instruction of each global that attach locates and the slots of GWorld and GEngine.

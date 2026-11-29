@@ -20,7 +20,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// <exception cref="ArgumentNullException">
 ///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structReader"/> or <paramref name="propertyLayout"/> is <see langword="null"/>.
 /// </exception>
-public sealed class ObjectPropertyReader(
+internal sealed class ObjectPropertyReader(
     IMemoryReader memory,
     ObjectReader objectReader,
     StructReader structReader,

@@ -3,6 +3,7 @@ using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Memory;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -17,12 +18,12 @@ public static class UnrealTarget
     /// <summary>
     ///     The value of <c>engine</c> in the documents of Unreal Engine 3.
     /// </summary>
-    public const string Unreal3 = "unreal3";
+    internal const string Unreal3 = "unreal3";
 
     /// <summary>
     ///     The value of <c>engine</c> in the documents of Unreal Engine 4 and 5.
     /// </summary>
-    public const string Unreal4 = "unreal4";
+    internal const string Unreal4 = "unreal4";
 
     private const string ReleaseMarker = "Release-";
 
@@ -101,7 +102,7 @@ public static class UnrealTarget
 
         ModuleFileVersion? fileVersion = null;
 
-        if (version is null && !module.FileVersion.TryUnwrap(out fileVersion, out var error))
+        if (version is null && !ReadVersionResource(module).TryUnwrap(out fileVersion, out var error))
         {
             return error;
         }
@@ -185,6 +186,30 @@ public static class UnrealTarget
         string key = $"win-{architecture}-{configurationName}";
 
         return version is null ? ReadFileVersion(fileVersion!, moduleName, key) : ReadVersion(version, key);
+    }
+
+    private static Result<ModuleFileVersion> ReadVersionResource(MemoryModule module)
+    {
+        if (module.Path is not { } path)
+        {
+            return TargetError.ModulePathUnknown(module.Name);
+        }
+
+        try
+        {
+            // Keep the file open while GetVersionInfo reads it, because GetVersionInfo returns an empty version for a file it can't open.
+            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+            var info = FileVersionInfo.GetVersionInfo(path);
+            string? text = string.IsNullOrEmpty(info.FileVersion) ? null : info.FileVersion;
+
+            return new ModuleFileVersion(text, new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart));
+        }
+        // Catch ArgumentException and NotSupportedException too, because an empty or malformed path throws them.
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException)
+        {
+            return TargetError.ModuleFileUnreadable(path, ex.Message);
+        }
     }
 
     // Reads every run of digits as 1 part.

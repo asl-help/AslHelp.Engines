@@ -5,6 +5,7 @@ using AslHelp.Engines.Unreal;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using static AslHelp.Engines.Measuring.Cli.Tests.Profiles.TestGroups;
@@ -148,10 +149,12 @@ public sealed class ProfileDocumentTests
         {
             Shapes = new Dictionary<string, string>(StringComparer.Ordinal) { ["Type"] = "flat" },
         };
-        string json = JsonSerializer.Serialize(ProfileDocument.Create("engine", group).Unwrap(), ProfileDocumentContext.Default.ProfileDocument);
+        TestFolder folder = new();
+        string path = Path.Combine(folder.Root, "engine.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(ProfileDocument.Create("engine", group).Unwrap(), ProfileDocumentContext.Default.ProfileDocument));
 
-        var read = ProfileReader.Read(
-            json,
+        // Read the document through a catalog with only that document, because a catalog is the only public way to read a document.
+        ProfileCatalog<string> catalog = new(
             static reader =>
             {
                 _ = reader.ReadObject("shapes");
@@ -159,7 +162,17 @@ public sealed class ProfileDocumentTests
             },
             UnrealTarget.ParseVersion);
 
-        Assert.That(read.Unwrap(), Is.EqualTo("engine"));
+        try
+        {
+            catalog.AddFile(path).Unwrap();
+            var selection = catalog.Select(new ProfileTarget("engine", UnrealTarget.ParseVersion("1.0")!, "win-x64"), ProfileGuessHandling.Disallow).Unwrap();
+
+            Assert.That(selection.Profile, Is.EqualTo("engine"));
+        }
+        finally
+        {
+            folder.Delete();
+        }
     }
 
     private static JsonElement Serialize(ProfileDocument document)

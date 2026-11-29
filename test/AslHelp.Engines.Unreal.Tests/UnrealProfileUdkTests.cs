@@ -12,19 +12,16 @@ namespace AslHelp.Engines.Unreal.Tests;
 
 public sealed class UnrealProfileUdkTests
 {
-    // The 2010-09 document reads its versions and layouts, its name table from GNames and its objects at offset 0 of GObjObjects.
+    // The 2010-09 document reads its layouts, its name table from GNames and its objects at offset 0 of GObjObjects.
     [Test]
     public void Parse_RealDocument_ReadsLayoutsAndReaders()
     {
-        var profile = UnrealProfile.Parse(Document).Unwrap();
+        var profile = SingleDocument.Read(Document).Unwrap();
 
-        string[] versions = ["2010-09"];
         Type[] readers = [typeof(FlatNameTable), typeof(PointerObjectArray), typeof(ObjectPropertyReader)];
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(profile.Versions, Is.EqualTo(versions));
-            Assert.That(profile.Key, Is.Null);
             Assert.That(profile.ObjectLayout, Is.EqualTo(new ObjectLayout(0x28, 0x2C, 0x34)));
             Assert.That(profile.StructLayout, Is.EqualTo(new StructLayout(0x48, 0x4C)));
             Assert.That(profile.ChildLayout, Is.EqualTo(new ChildLayout(0x3C)));
@@ -38,7 +35,7 @@ public sealed class UnrealProfileUdkTests
     [Test]
     public void Parse_Unreal3_ReadsArrayDimFromDocument()
     {
-        var profile = UnrealProfile.Parse(Set(Document, "\"0x3C\"", "offsets", "UProperty", "ArrayDim")).Unwrap();
+        var profile = SingleDocument.Read(Set(Document, "\"0x3C\"", "offsets", "UProperty", "ArrayDim")).Unwrap();
         FakeMemory memory = new();
         Address property = new(0x8000_0000);
         memory.Add(property, new byte[0x100]);
@@ -65,7 +62,7 @@ public sealed class UnrealProfileUdkTests
         json = Remove(Remove(json, "offsets", "UObject", "ObjectInternalInteger"), "offsets", "UProperty", "PropertyLinkNext");
         json = Remove(json, "offsets", "UStruct", "PropertySize");
 
-        Assert.That(UnrealProfile.Parse(json).Unwrap().ObjectLayout, Is.EqualTo(new ObjectLayout(0x28, 0x2C, 0x34)));
+        Assert.That(SingleDocument.Read(json).Unwrap().ObjectLayout, Is.EqualTo(new ObjectLayout(0x28, 0x2C, 0x34)));
     }
 
     // A document without engine lists engine with the other missing parts, because the parts it needs depend on the engine.
@@ -80,7 +77,7 @@ public sealed class UnrealProfileUdkTests
             json = Remove(json, "versions");
         }
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo($"The profile doesn't have {missing}."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo($"The profile doesn't have {missing}."));
     }
 
     // An engine that isn't a string counts as missing, like the other parts.
@@ -89,7 +86,7 @@ public sealed class UnrealProfileUdkTests
     [TestCase("[]")]
     public void Parse_EngineNotAString_FailsWithEngine(string value)
     {
-        Assert.That(UnrealProfile.Parse(Set(Document, value, "engine")).UnwrapErr().Message, Is.EqualTo("The profile doesn't have engine."));
+        Assert.That(SingleDocument.Read(Set(Document, value, "engine")).UnwrapErr().Message, Is.EqualTo("The profile doesn't have engine."));
     }
 
     // The engine match is case-sensitive, so Unreal3 fails like unity.
@@ -99,7 +96,7 @@ public sealed class UnrealProfileUdkTests
     public void Parse_UnknownEngine_FailsWithTheEngineAndTheKnownEngines(string engine)
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Document, $"\"{engine}\"", "engine")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Document, $"\"{engine}\"", "engine")).UnwrapErr().Message,
             Is.EqualTo($"The profile's engine '{engine}' isn't 1 of unreal3, unreal4."));
     }
 
@@ -109,7 +106,7 @@ public sealed class UnrealProfileUdkTests
     {
         string json = Remove(Remove(Set(Document, "\"unity\"", "engine"), "versions"), "offsets");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile's engine 'unity' isn't 1 of unreal3, unreal4."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile's engine 'unity' isn't 1 of unreal3, unreal4."));
     }
 
     // Every missing offset comes back in 1 message, so a person fixes the document in 1 go.
@@ -121,7 +118,7 @@ public sealed class UnrealProfileUdkTests
         json = Remove(Remove(json, "offsets", "UStruct", "SuperField"), "offsets", "UStruct", "Children");
 
         Assert.That(
-            UnrealProfile.Parse(json).UnwrapErr().Message,
+            SingleDocument.Read(json).UnwrapErr().Message,
             Is.EqualTo(
                 "The profile doesn't have offsets.UObject.Outer, offsets.UObject.Name, offsets.UObject.Class, offsets.UStruct.SuperField, "
                 + "offsets.UStruct.Children, offsets.UField.Next, offsets.FNameEntry.Index, offsets.FNameEntry.Name, offsets.UProperty.ElementSize, "
@@ -133,7 +130,7 @@ public sealed class UnrealProfileUdkTests
     public void Parse_Unreal3WithoutArrayDim_FailsWithMissingOffset()
     {
         Assert.That(
-            UnrealProfile.Parse(Remove(Document, "offsets", "UProperty", "ArrayDim")).UnwrapErr().Message,
+            SingleDocument.Read(Remove(Document, "offsets", "UProperty", "ArrayDim")).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have offsets.UProperty.ArrayDim."));
     }
 
@@ -144,7 +141,7 @@ public sealed class UnrealProfileUdkTests
         string json = Remove(Remove(Document, "offsets", "UBoolProperty"), "offsets", "UStructProperty");
         json = Remove(Remove(json, "offsets", "FScriptArray"), "offsets", "FName");
 
-        Assert.That(UnrealProfile.Parse(json).IsOk, Is.True);
+        Assert.That(SingleDocument.Read(json).IsOk, Is.True);
     }
 
     // Each global that attach needs fails with its own key.
@@ -155,7 +152,7 @@ public sealed class UnrealProfileUdkTests
     public void Parse_MissingGlobal_FailsWithTheGlobal(string global)
     {
         Assert.That(
-            UnrealProfile.Parse(Remove(Document, "globals", global)).UnwrapErr().Message,
+            SingleDocument.Read(Remove(Document, "globals", global)).UnwrapErr().Message,
             Is.EqualTo($"The profile doesn't have globals.{global}."));
     }
 
@@ -165,7 +162,7 @@ public sealed class UnrealProfileUdkTests
     {
         string json = Remove(Remove(Document, "offsets", "UField"), "globals", "GWorld");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have offsets.UField.Next, globals.GWorld."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have offsets.UField.Next, globals.GWorld."));
     }
 
     // The engine picks the parts a document needs, so an unreal4 document marked unreal3 fails with the unreal3 parts it doesn't have.
@@ -175,7 +172,7 @@ public sealed class UnrealProfileUdkTests
         string json = Set(FakeGame.Document("uproperty", "indirect", "flat"), "\"unreal3\"", "engine");
 
         Assert.That(
-            UnrealProfile.Parse(json).UnwrapErr().Message,
+            SingleDocument.Read(json).UnwrapErr().Message,
             Is.EqualTo(
                 "The profile doesn't have offsets.UObject.Outer, offsets.UObject.Name, offsets.UObject.Class, offsets.UStruct.SuperField, "
                 + "offsets.FNameEntry.Name, offsets.UProperty.Offset, globals.GNames, globals.GObjObjects."));
@@ -186,7 +183,7 @@ public sealed class UnrealProfileUdkTests
     public void Parse_Unreal3DocumentAsUnreal4_FailsWithShapes()
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Document, "\"unreal4\"", "engine")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Document, "\"unreal4\"", "engine")).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have shapes."));
     }
 
@@ -195,7 +192,7 @@ public sealed class UnrealProfileUdkTests
     [TestCase("globals", "\"GWorld\"")]
     public void Parse_PartNotAnObject_FailsWithThePart(string part, string value)
     {
-        Assert.That(UnrealProfile.Parse(Set(Document, value, part)).UnwrapErr().Message, Is.EqualTo($"The profile doesn't have {part}."));
+        Assert.That(SingleDocument.Read(Set(Document, value, part)).UnwrapErr().Message, Is.EqualTo($"The profile doesn't have {part}."));
     }
 
     // A negative offset fails with its path and value, like in an unreal4 document.
@@ -203,7 +200,7 @@ public sealed class UnrealProfileUdkTests
     public void Parse_NegativeOffset_FailsWithTheOffsetPath()
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Document, "-1", "offsets", "UObject", "Class")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Document, "-1", "offsets", "UObject", "Class")).UnwrapErr().Message,
             Is.EqualTo("The profile's offsets.UObject.Class is -1, which is below 0."));
     }
 
@@ -218,7 +215,7 @@ public sealed class UnrealProfileUdkTests
             }
             """;
 
-        var locator = UnrealProfile.Parse(Set(Document, routes, "globals", "GWorld")).Unwrap().WorldLocator;
+        var locator = SingleDocument.Read(Set(Document, routes, "globals", "GWorld")).Unwrap().WorldLocator;
 
         Assert.That(
             FakeGame.RouteFailures(locator),
@@ -231,7 +228,7 @@ public sealed class UnrealProfileUdkTests
     [Test]
     public void Parse_Unreal3Document_DoesNotHaveSubsystems()
     {
-        Assert.That(UnrealProfile.Parse(Document).Unwrap().SubsystemMapOffset, Is.Null);
+        Assert.That(SingleDocument.Read(Document).Unwrap().SubsystemMapOffset, Is.Null);
     }
 
     // Creates the property reader of the profile over the memory.

@@ -10,7 +10,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Properties;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class ObjectPropertyReaderTests(
+internal sealed class ObjectPropertyReaderTests(
     MemoryLayout memoryLayout,
     Address start,
     ObjectLayout objectLayout,

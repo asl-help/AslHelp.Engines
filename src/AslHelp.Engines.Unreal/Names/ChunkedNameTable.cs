@@ -20,7 +20,7 @@ namespace AslHelp.Engines.Unreal.Names;
 /// <exception cref="ArgumentNullException">
 ///     <paramref name="memory"/> is <see langword="null"/>.
 /// </exception>
-public sealed class ChunkedNameTable(
+internal sealed class ChunkedNameTable(
     IMemoryReader memory,
     Address pool) : INameTable
 {

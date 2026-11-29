@@ -902,7 +902,7 @@ internal sealed class FakeGame
     /// </returns>
     public UnrealGame Attach(string document)
     {
-        return UnrealGame.Attach(Memory, Module, UnrealProfile.Parse(document).Unwrap()).Unwrap();
+        return UnrealGame.Attach(Memory, Module, SingleDocument.Read(document).Unwrap()).Unwrap();
     }
 
     /// <summary>
@@ -945,7 +945,7 @@ internal sealed class FakeGame
     /// </returns>
     public UnrealGame Attach(ValueBounds bounds)
     {
-        return UnrealGame.Attach(Memory, Module, UnrealProfile.Parse(Document(_shape, "indirect", "flat")).Unwrap(), bounds).Unwrap();
+        return UnrealGame.Attach(Memory, Module, SingleDocument.Read(Document(_shape, "indirect", "flat")).Unwrap(), bounds).Unwrap();
     }
 
     /// <summary>

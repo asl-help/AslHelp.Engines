@@ -16,13 +16,10 @@
     <value>Can't find {0} in {1}. {2}</value>
   </data>
   <data name="AttachNameTableNotReady" xml:space="preserve">
-    <value>Name 0 of {0} doesn't read yet. {1} Attach again a little later. Check the version and the configuration if it keeps failing.</value>
-  </data>
-  <data name="AttachNameZeroMismatch" xml:space="preserve">
-    <value>Name 0 reads '{0}' and not None.</value>
+    <value>Name 0 doesn't read yet. {0} Attach again a little later. Check the version and the configuration if it keeps failing.</value>
   </data>
   <data name="AttachProfileMisfit" xml:space="preserve">
-    <value>The {0} profile doesn't fit the game ({1}). {2} Check the version and the configuration.</value>
+    <value>The profile doesn't fit the game. Name 0 reads '{0}' and not None. Check the version and the configuration.</value>
   </data>
   <data name="ClassMetaclassNotFound" xml:space="preserve">
     <value>The class chain of the object at {0} doesn't end at Class. Check ObjectLayout.Class (0x{1}).</value>

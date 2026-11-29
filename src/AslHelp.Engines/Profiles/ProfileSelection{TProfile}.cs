@@ -5,12 +5,14 @@ namespace AslHelp.Engines.Profiles;
 /// </summary>
 /// <typeparam name="TProfile">The profile type of the engine.</typeparam>
 /// <param name="Target">The target.</param>
-/// <param name="Entry">The picked document.</param>
-/// <param name="Version">The listed version of <paramref name="Entry"/> that the pick went by, which can be the line of the target.</param>
+/// <param name="Profile">The profile of the picked document.</param>
+/// <param name="Source">The file path or the resource name of the picked document.</param>
+/// <param name="Version">The listed version of the picked document that the pick went by, which can be the line of the target.</param>
 /// <param name="Match">How the catalog picked the document.</param>
 public sealed record ProfileSelection<TProfile>(
     ProfileTarget Target,
-    ProfileEntry<TProfile> Entry,
+    TProfile Profile,
+    string Source,
     ProfileVersion Version,
     ProfileMatch Match)
 {

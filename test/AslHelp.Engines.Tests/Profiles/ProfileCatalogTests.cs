@@ -8,6 +8,21 @@ public sealed class ProfileCatalogTests
 {
     private const string Key = "x64";
 
+    private DocumentFiles _files = null!;
+    private string[] _paths = [];
+
+    [SetUp]
+    public void SetUp()
+    {
+        _files = new DocumentFiles();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _files.Dispose();
+    }
+
     // A version in the middle of a list picks that document without a warning.
     [Test]
     public void Select_ListedVersion_ReturnsTheEntryWithoutAWarning()
@@ -18,7 +33,7 @@ public sealed class ProfileCatalogTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry, Is.SameAs(catalog.Entries[1]));
+            Assert.That(selection.Source, Is.EqualTo(_paths[1]));
             Assert.That(selection.Version.Text, Is.EqualTo("2.1.0"));
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
             Assert.That(selection.Warning, Is.Null);
@@ -33,7 +48,7 @@ public sealed class ProfileCatalogTests
 
         var selection = catalog.Select(Target("2.1.0"), ProfileGuessHandling.Disallow).Unwrap();
 
-        Assert.That(selection.Entry, Is.SameAs(catalog.Entries[0]));
+        Assert.That(selection.Source, Is.EqualTo(_paths[0]));
     }
 
     // The release type is a part of the version, so a document that lists the alpha doesn't list the final of that patch.
@@ -184,7 +199,7 @@ public sealed class ProfileCatalogTests
     {
         var catalog = Catalog(Document(Key, "1.0.0", "1.1.0"), Document(Key, "1.1.0"));
 
-        Assert.That(catalog.Select(Target("1.1.0"), ProfileGuessHandling.Disallow).Unwrap().Entry, Is.SameAs(catalog.Entries[1]));
+        Assert.That(catalog.Select(Target("1.1.0"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo(_paths[1]));
     }
 
     // A document that lists the version wins over a later document that only lists another patch of the minor.
@@ -197,19 +212,15 @@ public sealed class ProfileCatalogTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry, Is.SameAs(catalog.Entries[0]));
+            Assert.That(selection.Source, Is.EqualTo(_paths[0]));
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
         }
     }
 
-    private static ProfileCatalog<FakeProfile> Catalog(params string[] documents)
+    private ProfileCatalog<FakeProfile> Catalog(params string[] documents)
     {
         ProfileCatalog<FakeProfile> catalog = new(Map, FakeVersion.Parse);
-
-        foreach (string document in documents)
-        {
-            _ = catalog.Add("file.json", document).Unwrap();
-        }
+        _paths = _files.Add(catalog, documents);
 
         return catalog;
     }

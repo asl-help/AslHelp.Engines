@@ -18,10 +18,10 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// <exception cref="ArgumentNullException">
 ///     <paramref name="memory"/> or <paramref name="layout"/> is <see langword="null"/>.
 /// </exception>
-public sealed class IndirectObjectArray(
+internal sealed class IndirectObjectArray(
     IMemoryReader memory,
     Address array,
-    IndirectObjectArrayLayout layout) : IObjectArray
+    IndirectObjectArrayLayout layout) : IObjectItemArray
 {
     // Use the 512 chunk pointers of the table, because every 4.8 to 4.10 profile has its count that far behind the table on x86 and x64.
     private const int MaxChunks = 512;

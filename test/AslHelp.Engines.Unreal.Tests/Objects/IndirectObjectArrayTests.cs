@@ -7,7 +7,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Objects;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class IndirectObjectArrayTests(
+internal sealed class IndirectObjectArrayTests(
     MemoryLayout memoryLayout,
     Address start,
     IndirectObjectArrayLayout layout)

@@ -101,12 +101,11 @@ public sealed class UnrealGameUdkLiveTests
     {
         WithAttachedPlayer(game =>
         {
-            var dataClass = game.FindClass("FixtureData").Unwrap();
-            var data = dataClass.GetInstances().Unwrap().Single().Address;
+            var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
 
             T read<T>(string name)
             {
-                return game.Read<T>(data, dataClass.FindProperty(name).Unwrap()).Unwrap();
+                return data.Member(name).Read<T>().Unwrap();
             }
 
             using (Assert.EnterMultipleScope())
@@ -153,11 +152,9 @@ public sealed class UnrealGameUdkLiveTests
     {
         WithAttachedPlayer(game =>
         {
-            var dataClass = game.FindClass("FixtureData").Unwrap();
-            var data = dataClass.GetInstances().Unwrap().Single().Address;
-            var coord = dataClass.FindProperty("Coord").Unwrap().Bind().Unwrap().Step(game.Memory, data).Unwrap();
+            var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
 
-            Assert.That(game.Read<int>(coord.Address, coord.StructType!.FindProperty("X").Unwrap()).Unwrap(), Is.EqualTo(7));
+            Assert.That(data.Member("Coord").Member("X").Read<int>().Unwrap(), Is.EqualTo(7));
         });
     }
 
@@ -167,8 +164,7 @@ public sealed class UnrealGameUdkLiveTests
     {
         WithAttachedPlayer(game =>
         {
-            var dataClass = game.FindClass("FixtureData").Unwrap();
-            var data = dataClass.GetInstances().Unwrap().Single().Address;
+            var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
             int[] intArray = [100, 200, 300];
             string[] stringArray = ["a", "b", "c"];
             int[][] coordArray = [[1, 2], [3, 4]];
@@ -176,7 +172,7 @@ public sealed class UnrealGameUdkLiveTests
 
             T read<T>(string name)
             {
-                return game.Read<T>(data, dataClass.FindProperty(name).Unwrap()).Unwrap();
+                return data.Member(name).Read<T>().Unwrap();
             }
 
             using (Assert.EnterMultipleScope())
@@ -243,18 +239,24 @@ public sealed class UnrealGameUdkLiveTests
     // UDK.exe stamps its engine build, so detection reads a release that the document of the player's release lists too. Releases that
     // share a build read as the 1st of them, which the same document lists.
     [Test]
-    public void Attach_RealPlayerWithoutAProfile_DetectsTheVersionAndPicksTheDocument()
+    public void Attach_RealPlayerWithTheDetectedTarget_PicksTheDocumentOfItsRelease()
     {
         WithPlayer((memory, module) =>
         {
-            var game = UnrealGame.Attach(memory, module, ProfileGuessHandling.Disallow).Unwrap();
+            var target = UnrealTarget.Detect(memory, module).Unwrap();
+            var catalog = UnrealProfile.CreateCatalog();
+            var selection = catalog.Select(target, ProfileGuessHandling.Disallow).Unwrap();
+            var releaseTarget = target with { Version = UnrealTarget.ParseVersion(PlayerVersion())! };
+            var release = catalog.Select(releaseTarget, ProfileGuessHandling.Disallow).Unwrap();
+            var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single();
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(game.Selection!.Target.Engine, Is.EqualTo(UnrealTarget.Unreal3));
-                Assert.That(game.Selection.Entry.Profile.Versions, Does.Contain(PlayerVersion()).And.Contain(game.Selection.Target.Version.Text));
-                Assert.That(game.Selection.Match, Is.EqualTo(ProfileMatch.Listed));
+                Assert.That(target.Engine, Is.EqualTo(UnrealTarget.Unreal3));
+                Assert.That(selection.Version, Is.EqualTo(target.Version));
+                Assert.That((release.Source, release.Version.Text), Is.EqualTo((selection.Source, PlayerVersion())));
+                Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
                 Assert.That(data.Path.Member("IntValue").Read<int>().Unwrap(), Is.EqualTo(1337));
             }
         });
@@ -277,7 +279,7 @@ public sealed class UnrealGameUdkLiveTests
             profilePath is not null && File.Exists(profilePath),
             $"Set {ProfileVariable} to the profile document of that player to run this test.");
 
-        var profile = UnrealProfile.Parse(File.ReadAllText(profilePath!)).Unwrap();
+        var profile = SingleDocument.Read(File.ReadAllText(profilePath!)).Unwrap();
 
         WithPlayer((memory, module) => test(UnrealGame.Attach(memory, module, profile).Unwrap()));
     }

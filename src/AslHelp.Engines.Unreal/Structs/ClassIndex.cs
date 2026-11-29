@@ -22,7 +22,7 @@ namespace AslHelp.Engines.Unreal.Structs;
 internal sealed class ClassIndex(
     ObjectReader objectReader,
     StructReader structReader,
-    IObjectArray objectArray)
+    IObjectItemArray objectArray)
 {
     // Skip the class default objects, because the engine creates 1 per class and they aren't objects of the game.
     private const string DefaultObjectPrefix = "Default__";
@@ -53,7 +53,7 @@ internal sealed class ClassIndex(
     private readonly Dictionary<Address, bool> _derivesFromMetaclass = [];
 
     private Address _metaclass;
-    private readonly IObjectArray _objectArray = objectArray;
+    private readonly IObjectItemArray _objectArray = objectArray;
     private readonly ObjectReader _objectReader = objectReader;
     private Address _packageClass;
 

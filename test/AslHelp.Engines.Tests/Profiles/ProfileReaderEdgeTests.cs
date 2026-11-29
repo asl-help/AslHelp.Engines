@@ -13,7 +13,7 @@ public sealed class ProfileReaderEdgeTests
     public void Read_DocumentWithoutOffsetsAndGlobals_ListsEachSectionOnce()
     {
         Assert.That(
-            ProfileReader.Read("""{ "engine": "fake", "versions": ["1.0"] }""", Map, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read("""{ "engine": "fake", "versions": ["1.0"] }""", Map).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have offsets, globals."));
     }
 
@@ -21,7 +21,7 @@ public sealed class ProfileReaderEdgeTests
     [Test]
     public void Read_MapperReadsTheGlobalFirst_MapsBoth()
     {
-        var profile = ProfileReader.Read(
+        var profile = SingleDocument.Read(
             Document("x64", "1.0"),
             Result<FakeProfile> (reader) =>
             {
@@ -29,8 +29,7 @@ public sealed class ProfileReaderEdgeTests
                 int speedOffset = reader.ReadOffset("Thing", "Speed");
 
                 return new FakeProfile(speedOffset, thingsLocator!);
-            },
-            FakeVersion.Parse).Unwrap();
+            }).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
@@ -47,14 +46,13 @@ public sealed class ProfileReaderEdgeTests
     {
         MemoryLocator? extra = null;
 
-        _ = ProfileReader.Read(
+        _ = SingleDocument.Read(
             Document("x64", "1.0"),
             reader =>
             {
                 extra = reader.ReadGlobalOrNull("Extra");
                 return Map(reader);
-            },
-            FakeVersion.Parse).Unwrap();
+            }).Unwrap();
 
         Assert.That(extra, Is.Null);
     }
@@ -75,14 +73,13 @@ public sealed class ProfileReaderEdgeTests
             }
             """;
 
-        var result = ProfileReader.Read(
+        var result = SingleDocument.Read(
             Document,
             reader =>
             {
                 _ = reader.ReadGlobalOrNull("Extra");
                 return Map(reader);
-            },
-            FakeVersion.Parse);
+            });
 
         Assert.That(result.UnwrapErr().Message, Does.Contain("Extra"));
     }
@@ -93,14 +90,13 @@ public sealed class ProfileReaderEdgeTests
     {
         JsonElement? offsets = null;
 
-        _ = ProfileReader.Read(
+        _ = SingleDocument.Read(
             Document("x64", "1.0"),
             reader =>
             {
                 offsets = reader.ReadObject("offsets");
                 return Map(reader);
-            },
-            FakeVersion.Parse).Unwrap();
+            }).Unwrap();
 
         Assert.That(offsets!.Value.GetProperty("Thing").GetProperty("Speed").GetString(), Is.EqualTo("0x10"));
     }
@@ -112,7 +108,7 @@ public sealed class ProfileReaderEdgeTests
     [TestCase("null")]
     public void Read_RootThatIsNotAnObject_ListsEngineAndVersions(string json)
     {
-        Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message, Is.EqualTo("The profile doesn't have engine, versions."));
+        Assert.That(SingleDocument.Read(json, Map).UnwrapErr().Message, Is.EqualTo("The profile doesn't have engine, versions."));
     }
 
     // versions counts as missing when 1 of its versions isn't a string.
@@ -122,7 +118,7 @@ public sealed class ProfileReaderEdgeTests
         string json = """{ "engine": "fake", "versions": ["1.0", 2], "offsets": { "Thing": { "Speed": 4 } }, "globals": { "Things": null } }""";
 
         Assert.That(
-            ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read(json, Map).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have versions, globals.Things."));
     }
 
@@ -132,14 +128,13 @@ public sealed class ProfileReaderEdgeTests
     {
         bool mapped = false;
 
-        string message = ProfileReader.Read(
+        string message = SingleDocument.Read(
             Document("x64", "1.0", "v1.2"),
             reader =>
             {
                 mapped = true;
                 return Map(reader);
-            },
-            FakeVersion.Parse).UnwrapErr().Message;
+            }).UnwrapErr().Message;
 
         using (Assert.EnterMultipleScope())
         {
@@ -155,7 +150,7 @@ public sealed class ProfileReaderEdgeTests
         string json = DocumentWith("\"zeta\": 1, \"alpha\": 2,");
 
         Assert.That(
-            ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read(json, Map).UnwrapErr().Message,
             Is.EqualTo("The profile has the unknown keys zeta, alpha."));
     }
 
@@ -165,19 +160,18 @@ public sealed class ProfileReaderEdgeTests
     {
         string json = DocumentWith("\"shapes\": { \"Thing\": \"flat\" },");
 
-        var withRead = ProfileReader.Read(
+        var withRead = SingleDocument.Read(
             json,
             reader =>
             {
                 _ = reader.ReadObject("shapes");
                 return Map(reader);
-            },
-            FakeVersion.Parse);
+            });
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(withRead.IsOk, Is.True);
-            Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys shapes."));
+            Assert.That(SingleDocument.Read(json, Map).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys shapes."));
         }
     }
 
@@ -187,7 +181,7 @@ public sealed class ProfileReaderEdgeTests
     {
         string json = """{ "engine": "fake", "versions": ["1.0"], "offsets": { "Thing": { "Speed": 4 } }, "global": {} }""";
 
-        Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message, Is.EqualTo("The profile doesn't have globals."));
+        Assert.That(SingleDocument.Read(json, Map).UnwrapErr().Message, Is.EqualTo("The profile doesn't have globals."));
     }
 
     // A typo of an optional offset reads as unknown, because its type misses an optional offset and has a member that nobody read.
@@ -197,7 +191,7 @@ public sealed class ProfileReaderEdgeTests
         string json = Offsets("\"Speed\": \"0x10\", \"Sise\": \"0x8\"");
 
         Assert.That(
-            ProfileReader.Read(json, MapWithSize, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read(json, MapWithSize).UnwrapErr().Message,
             Is.EqualTo("The profile has the unknown keys offsets.Thing.Sise."));
     }
 
@@ -207,7 +201,7 @@ public sealed class ProfileReaderEdgeTests
     {
         string json = Offsets("\"Speed\": \"0x10\", \"Size\": \"0x8\", \"Extra\": \"0x4\"");
 
-        Assert.That(ProfileReader.Read(json, MapWithSize, FakeVersion.Parse).Unwrap().SpeedOffset, Is.EqualTo(0x10));
+        Assert.That(SingleDocument.Read(json, MapWithSize).Unwrap().SpeedOffset, Is.EqualTo(0x10));
     }
 
     // Only a type with a missing optional offset gets checked, so an unread offset passes for a mapper that reads every offset as needed.
@@ -216,7 +210,7 @@ public sealed class ProfileReaderEdgeTests
     {
         string json = Offsets("\"Speed\": \"0x10\", \"Extra\": \"0x4\"");
 
-        Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).Unwrap().SpeedOffset, Is.EqualTo(0x10));
+        Assert.That(SingleDocument.Read(json, Map).Unwrap().SpeedOffset, Is.EqualTo(0x10));
     }
 
     // Keys compare by case like JSON does, so Key isn't key.
@@ -225,7 +219,7 @@ public sealed class ProfileReaderEdgeTests
     {
         string json = DocumentWith("\"Key\": \"x64\",");
 
-        Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys Key."));
+        Assert.That(SingleDocument.Read(json, Map).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys Key."));
     }
 
     // An offset reads from a JSON integer or from a 0x hex string with digits in either case, also with leading zeros.
@@ -245,7 +239,7 @@ public sealed class ProfileReaderEdgeTests
             }
             """;
 
-        Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).Unwrap().SpeedOffset, Is.EqualTo(expected));
+        Assert.That(SingleDocument.Read(json, Map).Unwrap().SpeedOffset, Is.EqualTo(expected));
     }
 
     // An offset that isn't an integer or a 0x hex string up to 0x7FFFFFFF fails with its path and its value and doesn't throw.
@@ -267,7 +261,7 @@ public sealed class ProfileReaderEdgeTests
         string json = $$"""{ "engine": "fake", "versions": ["1.0"], "offsets": { "Thing": { "Speed": {{offset}} } }, "globals": {} }""";
 
         Assert.That(
-            ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read(json, Map).UnwrapErr().Message,
             Is.EqualTo($"The profile's offsets.Thing.Speed is {offset}, which isn't an integer or a 0x hex string up to 0x7FFFFFFF."));
     }
 
@@ -276,7 +270,7 @@ public sealed class ProfileReaderEdgeTests
     public void Read_EmptyVersionList_ListsVersionsAsMissing()
     {
         Assert.That(
-            ProfileReader.Read(Document("x64"), Map, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read(Document("x64"), Map).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have versions."));
     }
 
@@ -292,14 +286,13 @@ public sealed class ProfileReaderEdgeTests
         }
 
         ProfileReader? seen = null;
-        _ = ProfileReader.Read(
+        _ = SingleDocument.Read(
             Document("x64", versions),
             reader =>
             {
                 seen = reader;
                 return Map(reader);
-            },
-            FakeVersion.Parse).Unwrap();
+            }).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {

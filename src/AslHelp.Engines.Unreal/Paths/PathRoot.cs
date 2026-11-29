@@ -1,4 +1,3 @@
-using AslHelp.Engines.Profiles;
 using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
@@ -41,7 +40,6 @@ internal abstract class PathRoot
     /// <param name="className">The name of the class that the global is declared as, like <c>World</c>.</param>
     /// <param name="globalName">The name of the global, like <c>GWorld</c>, for the error when the slot isn't found.</param>
     /// <param name="moduleName">The name of the module that the slot is searched in.</param>
-    /// <param name="selection">The pick that the profile came from, so a slot that isn't found fails with the target and the picked version.</param>
     /// <returns>
     ///     The root.
     /// </returns>
@@ -50,10 +48,9 @@ internal abstract class PathRoot
         GlobalPointer globalSlot,
         string className,
         string globalName,
-        string moduleName,
-        ProfileSelection<UnrealProfile>? selection)
+        string moduleName)
     {
-        return new GlobalRoot(classReader, globalSlot, className, globalName, moduleName, selection);
+        return new GlobalRoot(classReader, globalSlot, className, globalName, moduleName);
     }
 
     /// <summary>
@@ -105,8 +102,7 @@ file sealed class GlobalRoot(
     GlobalPointer globalSlot,
     string className,
     string globalName,
-    string moduleName,
-    ProfileSelection<UnrealProfile>? selection) : PathRoot
+    string moduleName) : PathRoot
 {
     private ResultError? _cause;
     private ResultError? _error;
@@ -118,8 +114,7 @@ file sealed class GlobalRoot(
             // Keep the error until the next search, because the slot returns the same cause until then.
             if (!ReferenceEquals(cause, _cause))
             {
-                ResultError notLocated = AttachError.GlobalNotLocated(globalName, moduleName, cause);
-                _error = selection is null ? notLocated : AttachError.ProfileMisfit(selection.Target, selection.Version, notLocated);
+                _error = AttachError.GlobalNotLocated(globalName, moduleName, cause);
                 _cause = cause;
             }
 

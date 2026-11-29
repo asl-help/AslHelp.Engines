@@ -9,6 +9,6 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// <param name="SerialNumber">
 ///     The serial number or <see langword="null"/> when the array doesn't keep one. It stays 0 until the engine creates a weak pointer to the object.
 /// </param>
-public readonly record struct ObjectItem(
+internal readonly record struct ObjectItem(
     Address Address,
     int? SerialNumber);

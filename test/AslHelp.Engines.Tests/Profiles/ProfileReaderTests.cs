@@ -10,7 +10,7 @@ public sealed class ProfileReaderTests
     [Test]
     public void Read_FakeEngineDocument_MapsOffsetsAndGlobals()
     {
-        var profile = ProfileReader.Read(Document("x64", "1.0"), Map, FakeVersion.Parse).Unwrap();
+        var profile = SingleDocument.Read(Document("x64", "1.0"), Map).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
@@ -27,14 +27,13 @@ public sealed class ProfileReaderTests
     {
         ProfileReader? seen = null;
 
-        _ = ProfileReader.Read(
+        _ = SingleDocument.Read(
             Document("x64", "1.0", "1.1"),
             reader =>
             {
                 seen = reader;
                 return Map(reader);
-            },
-            FakeVersion.Parse);
+            });
 
         using (Assert.EnterMultipleScope())
         {
@@ -51,7 +50,7 @@ public sealed class ProfileReaderTests
         string json = """{ "engine": "fake", "versions": ["1.0"], "offsets": { "Thing": {} }, "globals": {} }""";
 
         Assert.That(
-            ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read(json, Map).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have offsets.Thing.Speed, globals.Things."));
     }
 
@@ -62,7 +61,7 @@ public sealed class ProfileReaderTests
         string json = """{ "engine": "fake", "versions": ["1.0"], "offsets": { "Thing": { "Speed": -4 } }, "globals": {} }""";
 
         Assert.That(
-            ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read(json, Map).UnwrapErr().Message,
             Is.EqualTo("The profile's offsets.Thing.Speed is -4, which is below 0."));
     }
 
@@ -73,7 +72,7 @@ public sealed class ProfileReaderTests
         string json = """{ "engine": "fake", "versions": ["1.0"], "offsets": { "Thing": { "Speed": 4 } }, "globals": { "Things": 5 } }""";
 
         Assert.That(
-            ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message,
+            SingleDocument.Read(json, Map).UnwrapErr().Message,
             Does.StartWith("The profile's globals.Things isn't a locator. "));
     }
 
@@ -83,6 +82,6 @@ public sealed class ProfileReaderTests
     {
         string json = DocumentWith("\"kee\": \"x64\",");
 
-        Assert.That(ProfileReader.Read(json, Map, FakeVersion.Parse).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys kee."));
+        Assert.That(SingleDocument.Read(json, Map).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys kee."));
     }
 }

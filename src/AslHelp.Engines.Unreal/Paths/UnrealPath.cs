@@ -154,7 +154,7 @@ public sealed class UnrealPath : IMemberPath
     ///     Creates the source of a watcher for the value of type <typeparamref name="T"/> at the end of this path.
     /// </summary>
     /// <typeparam name="T">
-    ///     The type of the value, like <see cref="int"/> for an <c>IntProperty</c>. <see cref="UnrealGame.Read{T}"/> lists the types.
+    ///     The type of the value, like <see cref="int"/> for an <c>IntProperty</c>. <see cref="Read{T}"/> lists the types.
     ///     The path of a root alone reads as an <see cref="Address"/>.
     /// </typeparam>
     /// <returns>
@@ -191,7 +191,16 @@ public sealed class UnrealPath : IMemberPath
     ///     Reads like <see cref="Read()"/>.
     /// </remarks>
     /// <typeparam name="T">
-    ///     The type of the value, like <see cref="int"/> for an <c>IntProperty</c>. <see cref="UnrealGame.Read{T}"/> lists the types.
+    ///     The type that the kind at the end reads: <see cref="sbyte"/>, <see cref="short"/>, <see cref="int"/>,
+    ///     <see cref="long"/>, <see cref="ushort"/>, <see cref="uint"/>, <see cref="ulong"/>, <see cref="float"/> and <see cref="double"/>
+    ///     for the number properties, <see cref="byte"/> for <c>ByteProperty</c>, <see cref="bool"/> for <c>BoolProperty</c>,
+    ///     the type of the underlying property for <c>EnumProperty</c>, <see cref="string"/> for <c>NameProperty</c> and <c>StrProperty</c>,
+    ///     <see cref="Address"/> for the object properties and <c>WeakObjectProperty</c>, an array of the element type for <c>ArrayProperty</c>,
+    ///     a <see cref="System.Collections.Generic.HashSet{T}"/> for <c>SetProperty</c>,
+    ///     a <see cref="System.Collections.Generic.Dictionary{TKey, TValue}"/> for <c>MapProperty</c>,
+    ///     <see cref="StructValue"/> for <c>StructProperty</c>
+    ///     and also an array of the number type for a <c>StructProperty</c> whose members are numbers of 1 class,
+    ///     and <see cref="Vector"/> or <see cref="Rotator"/> for an <c>FVector</c> or <c>FRotator</c>, with doubles on every version.
     ///     The path of a root alone reads as an <see cref="Address"/>.
     /// </typeparam>
     /// <returns>

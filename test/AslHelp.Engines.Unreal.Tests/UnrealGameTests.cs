@@ -1,3 +1,4 @@
+using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
@@ -176,8 +177,44 @@ public sealed class UnrealGameTests(
         string json = Set(Document("uproperty", "indirect", "flat"), MissingLocator, "globals", global);
 
         Assert.That(
-            UnrealGame.Attach(MemoryWithGame(), Module, UnrealProfile.Parse(json).Unwrap()).UnwrapErr().Message,
+            UnrealGame.Attach(MemoryWithGame(), Module, SingleDocument.Read(json).Unwrap()).UnwrapErr().Message,
             Does.StartWith($"Can't find {global} in {ModuleName}. No route located the address. '4.0': "));
+    }
+
+    // Routes that find every global still fail when name 0 doesn't read None, because the names of another build are somewhere else.
+    [Test]
+    public void Attach_NameZeroIsNotNone_FailsWithTheMisfit()
+    {
+        string json = Set(Document("uproperty", "indirect", "flat"), "\"0x11\"", "offsets", "FNameEntry", "AnsiName");
+
+        var error = UnrealGame.Attach(MemoryWithGame(), Module, SingleDocument.Read(json).Unwrap()).UnwrapErr();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                error.Message,
+                Is.EqualTo("The profile doesn't fit the game. Name 0 reads 'one' and not None. Check the version and the configuration."));
+            Assert.That(error, Is.InstanceOf<AttachError>().With.Property(nameof(AttachError.IsNotReady)).False);
+        }
+    }
+
+    // A name table that's still a null pointer fails without the misfit, so a plugin can attach again after the game starts.
+    [Test]
+    public void Attach_NameTableStillNull_FailsWithTheRetryHint()
+    {
+        var memory = MemoryWithGame();
+        memory.WritePointer(_names, Address.Zero);
+
+        var error = UnrealGame.Attach(memory, Module, SingleDocument.Read(Document("uproperty", "indirect", "flat")).Unwrap()).UnwrapErr();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                error.Message,
+                Does.StartWith("Name 0 doesn't read yet. ")
+                    .And.EndWith("Attach again a little later. Check the version and the configuration if it keeps failing."));
+            Assert.That(error, Is.InstanceOf<AttachError>().With.Property(nameof(AttachError.IsNotReady)).True);
+        }
     }
 
     // A GWorld or GEngine signature that isn't in the module still attaches, so the paths from the other global read.
@@ -188,7 +225,7 @@ public sealed class UnrealGameTests(
     {
         string json = Set(Document("uproperty", "indirect", "flat"), MissingLocator, "globals", global);
 
-        var game = UnrealGame.Attach(MemoryWithGame(), Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(MemoryWithGame(), Module, SingleDocument.Read(json).Unwrap()).Unwrap();
         var (missing, other) = global == "GWorld" ? (game.GWorld, game.GEngine) : (game.GEngine, game.GWorld);
 
         using (Assert.EnterMultipleScope())
@@ -204,7 +241,7 @@ public sealed class UnrealGameTests(
     {
         var memory = MemoryWithGame();
         string json = Set(Document("uproperty", "indirect", "flat"), MissingLocator, "globals", "GWorld");
-        var game = UnrealGame.Attach(memory, Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(memory, Module, SingleDocument.Read(json).Unwrap()).Unwrap();
         _ = game.GWorld.Path.Read<Address>();
         int searches = memory.ReadsAt(_module);
 
@@ -229,7 +266,7 @@ public sealed class UnrealGameTests(
     {
         var memory = MemoryWithGame();
         memory.WriteGlobalReference(_module + 0x500, GWorldCode, _gWorld + 0x100);
-        var game = UnrealGame.Attach(memory, Module, UnrealProfile.Parse(Document("uproperty", "indirect", "flat")).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(memory, Module, SingleDocument.Read(Document("uproperty", "indirect", "flat")).Unwrap()).Unwrap();
 
         Assert.That(
             game.GWorld.Path.Read<Address>().UnwrapErr().Message,
@@ -243,7 +280,7 @@ public sealed class UnrealGameTests(
         string json = Set(Document("uproperty", "indirect", "flat"), "\"0x8\"", "offsets", "FUObjectItem", "sizeof");
 
         Assert.That(
-            UnrealGame.Attach(MemoryWithGame(), Module, UnrealProfile.Parse(json).Unwrap()).UnwrapErr().Message,
+            UnrealGame.Attach(MemoryWithGame(), Module, SingleDocument.Read(json).Unwrap()).UnwrapErr().Message,
             Is.EqualTo($"An item of 8 bytes doesn't fit a {memoryLayout.PointerSize}-byte pointer at offset 8."));
     }
 
@@ -254,7 +291,7 @@ public sealed class UnrealGameTests(
         string json = Set(Document("uproperty", "indirect", "chunked"), "\"0x0\"", "offsets", "FChunkedFixedUObjectArray", "NumElementsPerChunk");
 
         Assert.That(
-            UnrealGame.Attach(MemoryWithGame(), Module, UnrealProfile.Parse(json).Unwrap()).UnwrapErr().Message,
+            UnrealGame.Attach(MemoryWithGame(), Module, SingleDocument.Read(json).Unwrap()).UnwrapErr().Message,
             Is.EqualTo("ElementsPerChunk is 0, which is below 1."));
     }
 
@@ -267,13 +304,12 @@ public sealed class UnrealGameTests(
             ? Attach(MemoryWithChunkedData(), Document(field, "chunked", "chunked"))
             : Attach(MemoryWithData(), Document(field, "indirect", "flat"));
 
-        var world = game.GWorld.Path.Read<Address>().Unwrap();
-        var data = game.Read<Address>(world, game.ClassOf(world).Unwrap().FindProperty("Data").Unwrap()).Unwrap();
+        var data = game.GWorld.Path.Member("Data");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(data, Is.EqualTo(_data));
-            Assert.That(game.Read<int>(data, game.ClassOf(data).Unwrap().FindProperty("Hp").Unwrap()).Unwrap(), Is.EqualTo(995));
+            Assert.That(data.Read<Address>().Unwrap(), Is.EqualTo(_data));
+            Assert.That(data.Member("Hp").Read<int>().Unwrap(), Is.EqualTo(995));
         }
     }
 
@@ -299,7 +335,7 @@ public sealed class UnrealGameTests(
 
     private UnrealGame Attach(FakeMemory memory, string json)
     {
-        return UnrealGame.Attach(memory, Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        return UnrealGame.Attach(memory, Module, SingleDocument.Read(json).Unwrap()).Unwrap();
     }
 
     // Adds the module with 1 instruction per global, the GWorld slot that points at the world and a GEngine slot of 0.
@@ -365,11 +401,12 @@ public sealed class UnrealGameTests(
         return memory;
     }
 
-    // Adds the names World and Hp in a pool, the world with its class and a chunked array of the world class and the world.
+    // Adds the names None, World and Hp in a pool, the world with its class and a chunked array of the world class and the world.
     private FakeMemory MemoryWithChunkedGame()
     {
         var memory = MemoryWithModule();
         memory.AddNamePool(_names, _poolBlock);
+        memory.AddPoolEntry(_poolBlock, wide: false, "None");
         memory.AddPoolEntry(_poolBlock + (WorldPoolId * 2), wide: false, "World");
         memory.AddPoolEntry(_poolBlock + (HpPoolId * 2), wide: false, "Hp");
         memory.AddObject(_world, _objectLayout, WorldPoolId, klass: _worldClass);

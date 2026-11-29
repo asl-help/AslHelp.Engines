@@ -45,9 +45,7 @@ public sealed class ProfileCatalog<TProfile>
     /// <summary>
     ///     Initializes a new instance of the <see cref="ProfileCatalog{TProfile}"/> class.
     /// </summary>
-    /// <param name="mapper">
-    ///     The mapper that turns a document into a profile, like the one an engine library passes to <see cref="ProfileReader.Read{TProfile}"/>.
-    /// </param>
+    /// <param name="mapper">The mapper of the engine, which gets the <see cref="ProfileReader"/> of each document and returns its profile.</param>
     /// <param name="versionParser">
     ///     The version parser of the engine, which returns <see langword="null"/> for text that isn't a version.
     ///     The catalog reads the versions of every document with it, so create the version of a <see cref="ProfileTarget"/> with it too.
@@ -65,54 +63,10 @@ public sealed class ProfileCatalog<TProfile>
     }
 
     /// <summary>
-    ///     Gets the documents in the order they were added.
-    /// </summary>
-    public IReadOnlyList<ProfileEntry<TProfile>> Entries => _entries;
-
-    /// <summary>
-    ///     Adds the document <paramref name="json"/>.
-    /// </summary>
-    /// <param name="source">The name of the document for messages, like a file name. It becomes <see cref="ProfileEntry{TProfile}.Source"/>.</param>
-    /// <param name="json">The text of the document.</param>
-    /// <returns>
-    ///     The new entry or a failure with <paramref name="source"/> when the document doesn't read. A failed document isn't added.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     <paramref name="source"/> or <paramref name="json"/> is <see langword="null"/>.
-    /// </exception>
-    public Result<ProfileEntry<TProfile>> Add(string source, string json)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(json);
-
-        return AddEntry(source, ProfileReader.ReadEntry(source, () => JsonDocument.Parse(json), _mapper, _versionParser));
-    }
-
-    /// <summary>
-    ///     Adds the document read from <paramref name="utf8Json"/>.
-    /// </summary>
-    /// <param name="source">The name of the document for messages, like a file name. It becomes <see cref="ProfileEntry{TProfile}.Source"/>.</param>
-    /// <param name="utf8Json">The stream with the UTF-8 text of the document. The caller disposes it.</param>
-    /// <returns>
-    ///     The new entry or a failure with <paramref name="source"/> when the document doesn't read. A failed document isn't added.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     <paramref name="source"/> or <paramref name="utf8Json"/> is <see langword="null"/>.
-    /// </exception>
-    /// <exception cref="IOException">The stream fails.</exception>
-    public Result<ProfileEntry<TProfile>> Add(string source, Stream utf8Json)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(utf8Json);
-
-        return AddEntry(source, ProfileReader.ReadEntry(source, () => JsonDocument.Parse(utf8Json), _mapper, _versionParser));
-    }
-
-    /// <summary>
     ///     Adds every embedded resource of <paramref name="assembly"/> whose name starts with <paramref name="prefix"/>, like <c>Profiles/</c>.
     /// </summary>
     /// <remarks>
-    ///     Adds the documents in ordinal order of their names. <see cref="ProfileEntry{TProfile}.Source"/> is the resource name.
+    ///     Adds the documents in ordinal order of their names. The source of a document is its resource name.
     /// </remarks>
     /// <param name="assembly">The assembly.</param>
     /// <param name="prefix">The start of the resource names.</param>
@@ -137,9 +91,9 @@ public sealed class ProfileCatalog<TProfile>
         {
             using var stream = assembly.GetManifestResourceStream(name)!;
 
-            if (!ProfileReader.ReadEntry(name, () => JsonDocument.Parse(stream), _mapper, _versionParser).TryUnwrap(out var entry, out var error))
+            if (!Read(name, stream).TryUnwrap(out var entry, out var error))
             {
-                return ProfileDocumentError.SourceUnreadable(name, error.Message);
+                return error;
             }
 
             entries.Add(entry);
@@ -153,16 +107,16 @@ public sealed class ProfileCatalog<TProfile>
     ///     Adds the document in the file at <paramref name="path"/>.
     /// </summary>
     /// <remarks>
-    ///     <see cref="ProfileEntry{TProfile}.Source"/> is <paramref name="path"/>.
+    ///     The source of the document is <paramref name="path"/>.
     /// </remarks>
     /// <param name="path">The path of the file.</param>
     /// <returns>
-    ///     The new entry or a failure with the path when the file doesn't open or its document doesn't read. A failed document isn't added.
+    ///     A success or a failure with the path when the file doesn't open or its document doesn't read. A failed document isn't added.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="path"/> is <see langword="null"/>.
     /// </exception>
-    public Result<ProfileEntry<TProfile>> AddFile(string path)
+    public Result AddFile(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
 
@@ -171,7 +125,7 @@ public sealed class ProfileCatalog<TProfile>
         try
         {
             using var stream = File.OpenRead(path);
-            result = ProfileReader.ReadEntry(path, () => JsonDocument.Parse(stream), _mapper, _versionParser);
+            result = Read(path, stream);
         }
         // Catch ArgumentException and NotSupportedException too, because an empty or malformed path throws them.
         catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException)
@@ -179,7 +133,13 @@ public sealed class ProfileCatalog<TProfile>
             return ProfileDocumentError.SourceUnreadable(path, ex.Message);
         }
 
-        return AddEntry(path, result);
+        if (!result.TryUnwrap(out var entry, out var error))
+        {
+            return error;
+        }
+
+        _entries.Add(entry);
+        return Result.Ok();
     }
 
     /// <summary>
@@ -213,6 +173,15 @@ public sealed class ProfileCatalog<TProfile>
         return selection.Match == ProfileMatch.Listed || guessHandling == ProfileGuessHandling.Allow
             ? selection
             : CatalogError.NotListed(target, selection.Version);
+    }
+
+    private static ProfileSelection<TProfile> Selection(
+        ProfileTarget target,
+        ProfileEntry<TProfile> entry,
+        ProfileVersion version,
+        ProfileMatch match)
+    {
+        return new ProfileSelection<TProfile>(target, entry.Profile, entry.Source, version, match);
     }
 
     private static bool Fits(ProfileEntry<TProfile> entry, ProfileTarget target)
@@ -265,7 +234,7 @@ public sealed class ProfileCatalog<TProfile>
             {
                 if (version == target.Version)
                 {
-                    return new ProfileSelection<TProfile>(target, entry, version, ProfileMatch.Listed);
+                    return Selection(target, entry, version, ProfileMatch.Listed);
                 }
 
                 if (version.IsLineOf(target.Version))
@@ -285,10 +254,10 @@ public sealed class ProfileCatalog<TProfile>
         if (inLine is { } highestInLine)
         {
             var match = IsOnlyEntryOfLine(target, highestInLine.Entry, highestInLine.Version) ? ProfileMatch.Listed : ProfileMatch.SameMinor;
-            return new ProfileSelection<TProfile>(target, highestInLine.Entry, highestInLine.Version, match);
+            return Selection(target, highestInLine.Entry, highestInLine.Version, match);
         }
 
-        return line is { } longestLine ? new ProfileSelection<TProfile>(target, longestLine.Entry, longestLine.Version, ProfileMatch.Listed) : null;
+        return line is { } longestLine ? Selection(target, longestLine.Entry, longestLine.Version, ProfileMatch.Listed) : null;
     }
 
     // Check the other documents, because their versions of the line of the target can have other layouts than the picked version.
@@ -352,25 +321,22 @@ public sealed class ProfileCatalog<TProfile>
 
         if (sameMinor is { } nearestSameMinor)
         {
-            return new ProfileSelection<TProfile>(target, nearestSameMinor.Entry, nearestSameMinor.Version, ProfileMatch.SameMinor);
+            return Selection(target, nearestSameMinor.Entry, nearestSameMinor.Version, ProfileMatch.SameMinor);
         }
 
         if (lower is { } highestLower)
         {
-            return new ProfileSelection<TProfile>(target, highestLower.Entry, highestLower.Version, ProfileMatch.LowerVersion);
+            return Selection(target, highestLower.Entry, highestLower.Version, ProfileMatch.LowerVersion);
         }
 
         return null;
     }
 
-    private Result<ProfileEntry<TProfile>> AddEntry(string source, Result<ProfileEntry<TProfile>> result)
+    // Put the source in front of a failure, so the message shows the file or the resource to fix.
+    private Result<ProfileEntry<TProfile>> Read(string source, Stream utf8Json)
     {
-        if (!result.TryUnwrap(out var entry, out var error))
-        {
-            return ProfileDocumentError.SourceUnreadable(source, error.Message);
-        }
-
-        _entries.Add(entry);
-        return entry;
+        return ProfileReader.ReadEntry(source, () => JsonDocument.Parse(utf8Json), _mapper, _versionParser).TryUnwrap(out var entry, out var error)
+            ? entry
+            : ProfileDocumentError.SourceUnreadable(source, error.Message);
     }
 }

@@ -67,7 +67,7 @@ public abstract class PropertyVisitor<TResult>
     public abstract TResult VisitUnsupported(UnrealProperty prop);
 
     /// <summary>
-    ///     Visits a property whose value <see cref="UnrealGame.Read{T}"/> reads as <typeparamref name="T"/>.
+    ///     Visits a property whose value a path reads as <typeparamref name="T"/>.
     /// </summary>
     /// <typeparam name="T">
     ///     The type of the value: <see cref="sbyte"/>, <see cref="short"/>, <see cref="int"/>, <see cref="long"/>, <see cref="byte"/>,

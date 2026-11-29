@@ -12,7 +12,7 @@ public sealed class UnrealProfileUdkEdgeTests
     public void Parse_GEngineNotALocator_FailsWithTheGlobal(string value)
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Document, value, "globals", "GEngine")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Document, value, "globals", "GEngine")).UnwrapErr().Message,
             Does.StartWith("The profile's globals.GEngine isn't a locator. "));
     }
 
@@ -22,7 +22,7 @@ public sealed class UnrealProfileUdkEdgeTests
     {
         string shapes = """{ "FField": "ffield", "FNameEntry": "chunked", "FUObjectArray": "chunked" }""";
 
-        Assert.That(UnrealProfile.Parse(Set(Document, shapes, "shapes")).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys shapes."));
+        Assert.That(SingleDocument.Read(Set(Document, shapes, "shapes")).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys shapes."));
     }
 
     // GNames or GObjObjects that isn't a locator fails with its key and doesn't throw.
@@ -31,7 +31,7 @@ public sealed class UnrealProfileUdkEdgeTests
     public void Parse_GlobalNotALocator_FailsWithTheGlobal(string global)
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Document, "5", "globals", global)).UnwrapErr().Message,
+            SingleDocument.Read(Set(Document, "5", "globals", global)).UnwrapErr().Message,
             Does.StartWith($"The profile's globals.{global} isn't a locator. "));
     }
 
@@ -39,7 +39,7 @@ public sealed class UnrealProfileUdkEdgeTests
     [Test]
     public void Parse_ElementSizeNotHex_FailsWithTheElementSizePath()
     {
-        string message = UnrealProfile.Parse(Set(Document, "\"0xZZ\"", "offsets", "UProperty", "ElementSize")).UnwrapErr().Message;
+        string message = SingleDocument.Read(Set(Document, "\"0xZZ\"", "offsets", "UProperty", "ElementSize")).UnwrapErr().Message;
 
         Assert.That(message, Is.EqualTo("The profile's offsets.UProperty.ElementSize is \"0xZZ\", which isn't an integer or a 0x hex string up to 0x7FFFFFFF."));
     }
@@ -50,7 +50,7 @@ public sealed class UnrealProfileUdkEdgeTests
     {
         string json = Remove(Remove(Remove(Document, "versions"), "offsets"), "globals");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have versions, offsets, globals."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have versions, offsets, globals."));
     }
 
     // A bad value fails before missing parts and the message only has the value.
@@ -59,6 +59,6 @@ public sealed class UnrealProfileUdkEdgeTests
     {
         string json = Remove(Set(Document, "-4", "offsets", "UField", "Next"), "globals", "GNames");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile's offsets.UField.Next is -4, which is below 0."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile's offsets.UField.Next is -4, which is below 0."));
     }
 }

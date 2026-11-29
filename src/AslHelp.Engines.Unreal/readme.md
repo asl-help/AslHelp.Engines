@@ -14,21 +14,24 @@ dotnet add package AslHelp.Engines.Unreal
 
 ### Attaching
 
-`UnrealGame.Attach` reads the engine version from the file version of the executable, picks the shipped document for that version and finds the globals of the document in the game:
+`UnrealTarget.Detect` reads the engine version from the file version of the executable. The catalog of `UnrealProfile.CreateCatalog` picks the shipped document for that version and `UnrealGame.Attach` finds the globals of the document in the game:
 
 ```cs
-var game = UnrealGame.Attach(memory, module, ProfileGuessHandling.Allow).Unwrap();
+var target = UnrealTarget.Detect(memory, module).Unwrap();
+var selection = UnrealProfile.CreateCatalog().Select(target, ProfileGuessHandling.Allow).Unwrap();
 
-if (game.Selection!.Warning is { } warning)
+if (selection.Warning is { } warning)
 {
     log(warning);
 }
+
+var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
 ```
 
-- With `ProfileGuessHandling.Allow`, a version that no document lists falls back to the nearest listed version of the same major, with both versions in `Selection.Warning`. `Disallow` fails instead.
+- With `ProfileGuessHandling.Allow`, a version that no document lists falls back to the nearest listed version of the same major, with both versions in `selection.Warning`. `Disallow` fails instead.
 - The executables of 4.0 to 4.7 don't have a version stamp, so pass the version as shown below.
 - A development build doesn't have its configuration in the name of its executable, so pass `UnrealConfiguration.Development` for it as shown below.
-- A game that's still starting can fail because its name table doesn't read yet. Attach again a little later.
+- `Attach` reads name 0, which is `None` in every build, and fails when it isn't, because the document of another build can still find the globals. A game that's still starting fails with an `AttachError` whose `IsNotReady` is true until its names read, so attach again a little later then. A read through `GWorld` or `GEngine` fails until the game sets them.
 
 To pass the version or the configuration, or to add your own documents:
 
@@ -38,7 +41,7 @@ catalog.AddFile("my-game.json").Unwrap();
 
 var target = UnrealTarget.Detect(memory, module, version: "4.27.2", configuration: UnrealConfiguration.Development).Unwrap();
 var selection = catalog.Select(target, ProfileGuessHandling.Disallow).Unwrap();
-var game = UnrealGame.Attach(memory, module, selection).Unwrap();
+var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
 ```
 
 A document you add wins over a shipped document for the versions it lists.

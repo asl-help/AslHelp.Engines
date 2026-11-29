@@ -105,7 +105,7 @@ public sealed class UnrealTargetEdgeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
-            Assert.That(selection.Entry.Source, Is.EqualTo("Profiles/unreal4-4.18.3-win-x64-shipping.json"));
+            Assert.That(selection.Source, Is.EqualTo("Profiles/unreal4-4.18.3-win-x64-shipping.json"));
         }
     }
 

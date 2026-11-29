@@ -11,7 +11,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Properties;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class FieldPropertyReaderEdgeTests(
+internal sealed class FieldPropertyReaderEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     int superStruct,

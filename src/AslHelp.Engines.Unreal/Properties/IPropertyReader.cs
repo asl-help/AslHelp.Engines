@@ -7,7 +7,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// <summary>
 ///     Provides reads of the properties of a struct from 1 storage shape.
 /// </summary>
-public interface IPropertyReader
+internal interface IPropertyReader
 {
     /// <summary>
     ///     Enumerates the properties that <paramref name="type"/> declares itself in chain order.

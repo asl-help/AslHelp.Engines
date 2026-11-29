@@ -8,7 +8,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Objects;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class ItemObjectArrayTests(
+internal sealed class ItemObjectArrayTests(
     MemoryLayout memoryLayout,
     Address start,
     ItemObjectArrayLayout layout,

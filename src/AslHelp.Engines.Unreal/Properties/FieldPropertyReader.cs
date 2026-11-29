@@ -23,7 +23,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     <paramref name="memory"/>, <paramref name="nameTable"/>, <paramref name="structLayout"/>, <paramref name="fieldLayout"/>,
 ///     <paramref name="classLayout"/> or <paramref name="propertyLayout"/> is <see langword="null"/>.
 /// </exception>
-public sealed class FieldPropertyReader(
+internal sealed class FieldPropertyReader(
     IMemoryReader memory,
     INameTable nameTable,
     FieldStructLayout structLayout,

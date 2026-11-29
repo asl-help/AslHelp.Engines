@@ -1,9 +1,11 @@
 using AslHelp.Engines.Profiles;
 using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using static AslHelp.Engines.Unreal.Tests.JsonEdits;
 
 namespace AslHelp.Engines.Unreal.Tests;
@@ -14,16 +16,18 @@ public sealed class UnrealProfileCatalogTests
     [Test]
     public void CreateCatalog_ShippedDocuments_LoadsAll60ThroughTheirMapper()
     {
+        // Create the catalog, which maps every shipped document and throws when 1 of them doesn't map.
         var clock = Stopwatch.StartNew();
-        var entries = UnrealProfile.CreateCatalog().Entries;
+        _ = UnrealProfile.CreateCatalog();
         TestContext.Out.WriteLine($"catalog: {clock.ElapsedMilliseconds} ms");
+
+        var engines = ShippedDocuments().Select(static document => HeaderOf(document.Text).Engine).ToArray();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(entries.Count(static entry => entry.Engine == UnrealTarget.Unreal4), Is.EqualTo(56));
-            Assert.That(entries.Count(static entry => entry.Engine == UnrealTarget.Unreal3), Is.EqualTo(4));
-            Assert.That(entries.Select(static entry => entry.Source), Has.All.StartWith("Profiles/").And.All.EndWith(".json"));
-            Assert.That(entries.Select(static entry => entry.Profile.Engine), Is.EqualTo(entries.Select(static entry => entry.Engine)));
+            Assert.That(engines.Count(static engine => engine == UnrealTarget.Unreal4), Is.EqualTo(56));
+            Assert.That(engines.Count(static engine => engine == UnrealTarget.Unreal3), Is.EqualTo(4));
+            Assert.That(ShippedDocuments().Select(static document => document.Name), Has.All.EndWith(".json"));
         }
     }
 
@@ -31,8 +35,9 @@ public sealed class UnrealProfileCatalogTests
     [Test]
     public void CreateCatalog_ShippedDocuments_ListEachEngineKeyAndVersionOnce()
     {
-        var listings = UnrealProfile.CreateCatalog().Entries
-            .SelectMany(static entry => entry.Versions.Select(version => (entry.Engine, entry.Key, version)));
+        var listings = ShippedDocuments()
+            .Select(static document => HeaderOf(document.Text))
+            .SelectMany(static header => header.Versions.Select(version => (header.Engine, header.Key, UnrealTarget.ParseVersion(version))));
 
         Assert.That(listings, Is.Unique);
     }
@@ -41,13 +46,8 @@ public sealed class UnrealProfileCatalogTests
     [Test]
     public void CreateCatalog_ShippedDocuments_EmbedTheMeasuredCrlfBytes()
     {
-        var assembly = typeof(UnrealProfile).Assembly;
-
-        foreach (string name in assembly.GetManifestResourceNames().Where(static name => name.StartsWith("Profiles/", StringComparison.Ordinal)))
+        foreach (var (name, text) in ShippedDocuments())
         {
-            using StreamReader reader = new(assembly.GetManifestResourceStream(name)!);
-            string text = reader.ReadToEnd();
-
             int pairs = text.Split(["\r\n"], StringSplitOptions.None).Length - 1;
 
             Assert.That((text.Count(static c => c == '\r'), text.Count(static c => c == '\n')), Is.EqualTo((pairs, pairs)), name);
@@ -62,7 +62,7 @@ public sealed class UnrealProfileCatalogTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry.Source, Is.EqualTo("Profiles/unreal4-4.18.3-win-x64-shipping.json"));
+            Assert.That(selection.Source, Is.EqualTo("Profiles/unreal4-4.18.3-win-x64-shipping.json"));
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
         }
     }
@@ -135,7 +135,7 @@ public sealed class UnrealProfileCatalogTests
             .Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion(release)!, "win-x86-shipping"), ProfileGuessHandling.Disallow)
             .Unwrap();
 
-        Assert.That(selection.Entry.Source, Is.EqualTo($"Profiles/{document}.json"));
+        Assert.That(selection.Source, Is.EqualTo($"Profiles/{document}.json"));
     }
 
     // A build without a measured release takes the nearest lower UDK document when guessing is allowed, across the years of the releases.
@@ -149,7 +149,7 @@ public sealed class UnrealProfileCatalogTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Entry.Source, Is.EqualTo($"Profiles/{document}.json"));
+            Assert.That(selection.Source, Is.EqualTo($"Profiles/{document}.json"));
             Assert.That(selection.Match, Is.EqualTo(ProfileMatch.LowerVersion));
         }
     }
@@ -160,9 +160,43 @@ public sealed class UnrealProfileCatalogTests
     {
         var catalog = UnrealProfile.CreateCatalog();
         string json = Set(Set(FakeGame.Document("uproperty", "indirect", "flat"), "\"win-x64-shipping\"", "key"), """["4.19.2"]""", "versions");
-        var entry = catalog.Add("file.json", json).Unwrap();
+        string path = Path.Combine(Path.GetTempPath(), $"unreal4-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, json);
 
-        Assert.That(catalog.Select(Target("4.19.2", "win-x64-shipping"), ProfileGuessHandling.Disallow).Unwrap().Entry, Is.SameAs(entry));
+        try
+        {
+            catalog.AddFile(path).Unwrap();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        Assert.That(catalog.Select(Target("4.19.2", "win-x64-shipping"), ProfileGuessHandling.Disallow).Unwrap().Source, Is.EqualTo(path));
+    }
+
+    // Read engine, key and versions from the text of a document, because a profile doesn't keep them.
+    private static (string Engine, string? Key, string[] Versions) HeaderOf(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        var root = document.RootElement;
+        string? key = root.TryGetProperty("key", out var value) ? value.GetString() : null;
+        string[] versions = [.. root.GetProperty("versions").EnumerateArray().Select(static version => version.GetString()!)];
+
+        return (root.GetProperty("engine").GetString()!, key, versions);
+    }
+
+    // Read the documents in the Profiles folder of the assembly with their resource names.
+    private static IEnumerable<(string Name, string Text)> ShippedDocuments()
+    {
+        var assembly = typeof(UnrealProfile).Assembly;
+
+        foreach (string name in assembly.GetManifestResourceNames().Where(static name => name.StartsWith("Profiles/", StringComparison.Ordinal)))
+        {
+            using StreamReader reader = new(assembly.GetManifestResourceStream(name)!);
+
+            yield return (name, reader.ReadToEnd());
+        }
     }
 
     private static ProfileTarget Target(string version, string key)

@@ -117,19 +117,16 @@ public sealed class UnrealProfileTests
         }
         """;
 
-    // The 4.18.3 document reads its versions, key and layouts and each shape creates its own reader.
+    // The 4.18.3 document reads its layouts and each shape creates its own reader.
     [Test]
     public void Parse_ItemArrayAndIndirectNames_ReadsLayoutsAndShapes()
     {
-        var profile = UnrealProfile.Parse(Item).Unwrap();
+        var profile = SingleDocument.Read(Item).Unwrap();
 
-        string[] versions = ["4.18.3", "4.19.2"];
         Type[] readers = [typeof(IndirectNameTable), typeof(ItemObjectArray), typeof(ObjectPropertyReader)];
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(profile.Versions, Is.EqualTo(versions));
-            Assert.That(profile.Key, Is.EqualTo("win-x64-shipping"));
             Assert.That(profile.ObjectLayout, Is.EqualTo(new ObjectLayout(0x20, 0x18, 0x10)));
             Assert.That(profile.StructLayout, Is.EqualTo(new StructLayout(0x30, 0x38)));
             Assert.That(profile.ChildLayout, Is.EqualTo(new ChildLayout(0x28)));
@@ -143,7 +140,7 @@ public sealed class UnrealProfileTests
     [Test]
     public void Parse_ChunkedArrayChunkedNamesAndFields_ReadsLayoutsAndShapes()
     {
-        var profile = UnrealProfile.Parse(Chunked).Unwrap();
+        var profile = SingleDocument.Read(Chunked).Unwrap();
 
         Type[] readers = [typeof(ChunkedNameTable), typeof(ChunkedObjectArray), typeof(FieldPropertyReader)];
 
@@ -166,7 +163,7 @@ public sealed class UnrealProfileTests
     {
         string json = Set(FakeGame.Document(field, "indirect", "flat"), "\"0x10\"", "offsets", "FString", "Data");
 
-        var layouts = UnrealProfile.Parse(json).Unwrap().KindLayouts;
+        var layouts = SingleDocument.Read(json).Unwrap().KindLayouts;
 
         using (Assert.EnterMultipleScope())
         {
@@ -182,7 +179,7 @@ public sealed class UnrealProfileTests
     [Test]
     public void Parse_DocumentWithoutKindOffsets_FailsOnlyTheKindParts()
     {
-        var layouts = UnrealProfile.Parse(Item).Unwrap().KindLayouts;
+        var layouts = SingleDocument.Read(Item).Unwrap().KindLayouts;
 
         Assert.That(
             layouts.Find(Kind<int>("StructProperty")).UnwrapErr().Message,
@@ -193,7 +190,7 @@ public sealed class UnrealProfileTests
     [Test]
     public void Parse_DocumentWithoutCollectionOffsets_FailsOnlyTheCollectionKinds()
     {
-        var layouts = UnrealProfile.Parse(Item).Unwrap().KindLayouts;
+        var layouts = SingleDocument.Read(Item).Unwrap().KindLayouts;
 
         Assert.That(
             layouts.Find(Kind<ArrayPropertyLayout>("ArrayProperty")).UnwrapErr().Message,
@@ -208,7 +205,7 @@ public sealed class UnrealProfileTests
     {
         string json = Set(FakeGame.Document("ffield", "indirect", "flat"), """{ "Inner": "0x78" }""", "offsets", "FArrayProperty");
 
-        Assert.That(UnrealProfile.Parse(json).Unwrap().KindLayouts.Find(Kind<ArrayPropertyLayout>("ArrayProperty")).Unwrap().Inner, Is.EqualTo(0x78));
+        Assert.That(SingleDocument.Read(json).Unwrap().KindLayouts.Find(Kind<ArrayPropertyLayout>("ArrayProperty")).Unwrap().Inner, Is.EqualTo(0x78));
     }
 
     // A 5.7 document has the set offsets under FScriptSparseSetLayout and TScriptSparseSet, which read like FScriptSetLayout and FScriptSet.
@@ -220,7 +217,7 @@ public sealed class UnrealProfileTests
         json = Set(json, """{ "Size": "0x1C" }""", "offsets", "FScriptSparseSetLayout");
         json = Set(json, """{ "Elements": "0x8" }""", "offsets", "TScriptSparseSet<FDefaultSetAllocator>");
 
-        var set = UnrealProfile.Parse(json).Unwrap().KindLayouts.Find(Kind<SetPropertyLayout>("SetProperty")).Unwrap().Set;
+        var set = SingleDocument.Read(json).Unwrap().KindLayouts.Find(Kind<SetPropertyLayout>("SetProperty")).Unwrap().Set;
 
         using (Assert.EnterMultipleScope())
         {
@@ -232,7 +229,7 @@ public sealed class UnrealProfileTests
     [Test]
     public void Parse_PointerArray_ParsesWithoutItemOffsets()
     {
-        var profile = UnrealProfile.Parse(Pointers).Unwrap();
+        var profile = SingleDocument.Read(Pointers).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
@@ -245,7 +242,7 @@ public sealed class UnrealProfileTests
     [Test]
     public void Parse_IndirectArray_ReadsTheTemplateTypeOffsets()
     {
-        var profile = UnrealProfile.Parse(Indirect).Unwrap();
+        var profile = SingleDocument.Read(Indirect).Unwrap();
 
         Assert.That(ReaderTypes(profile)[1], Is.EqualTo(typeof(IndirectObjectArray)));
     }
@@ -254,7 +251,7 @@ public sealed class UnrealProfileTests
     [Test]
     public void Parse_GlobalWithTwoRoutes_KeepsBothRoutesInOrder()
     {
-        var profile = UnrealProfile.Parse(Indirect).Unwrap();
+        var profile = SingleDocument.Read(Indirect).Unwrap();
 
         Assert.That(
             FakeGame.RouteFailures(profile.ObjectArrayLocator),
@@ -263,11 +260,11 @@ public sealed class UnrealProfileTests
                 + "'4.10.4': Step 1 failed. '33 D2 89 1D ?? ?? ?? ??' isn't in 'game.exe'."));
     }
 
-    // A document without a key parses, because a group of an engine without keys doesn't have one.
+    // A document without a key parses and fits every key, because a group of an engine without keys doesn't have one.
     [Test]
-    public void Parse_MissingKey_ParsesWithKeyNull()
+    public void Parse_MissingKey_ParsesWithoutAKey()
     {
-        Assert.That(UnrealProfile.Parse(Remove(Item, "key")).Unwrap().Key, Is.Null);
+        Assert.That(SingleDocument.Read(Remove(Item, "key")).IsOk, Is.True);
     }
 
     // Text that isn't JSON fails with the reason of the JSON reader and doesn't throw.
@@ -276,7 +273,7 @@ public sealed class UnrealProfileTests
     [TestCase("""{ "versions": ["4.18.3"] """)]
     public void Parse_NotJson_FailsWithTheJsonReason(string json)
     {
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Does.StartWith("The profile isn't valid. ").And.Length.GreaterThan(30));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Does.StartWith("The profile isn't valid. ").And.Length.GreaterThan(30));
     }
 
     // A root that isn't an object lists engine and versions and doesn't throw from the JSON element.
@@ -285,7 +282,7 @@ public sealed class UnrealProfileTests
     [TestCase("null")]
     public void Parse_RootNotAnObject_FailsWithEngineAndVersions(string json)
     {
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have engine, versions."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have engine, versions."));
     }
 
     // Every missing offset comes back in 1 message, so a person fixes the document in 1 go.
@@ -295,7 +292,7 @@ public sealed class UnrealProfileTests
         string json = Remove(Remove(Item, "offsets", "UObjectBase", "OuterPrivate"), "offsets", "UStruct");
 
         Assert.That(
-            UnrealProfile.Parse(json).UnwrapErr().Message,
+            SingleDocument.Read(json).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have offsets.UObjectBase.OuterPrivate, offsets.UStruct.SuperStruct, offsets.UStruct.Children."));
     }
 
@@ -309,7 +306,7 @@ public sealed class UnrealProfileTests
     public void Parse_MissingShapeOffset_FailsWithThatOffset(string json, string type, string member)
     {
         Assert.That(
-            UnrealProfile.Parse(Remove(json, "offsets", type, member)).UnwrapErr().Message,
+            SingleDocument.Read(Remove(json, "offsets", type, member)).UnwrapErr().Message,
             Is.EqualTo($"The profile doesn't have offsets.{type}.{member}."));
     }
 
@@ -322,7 +319,7 @@ public sealed class UnrealProfileTests
     public void Parse_MissingGlobal_FailsWithTheGlobal(string json, string global)
     {
         Assert.That(
-            UnrealProfile.Parse(Remove(json, "globals", global)).UnwrapErr().Message,
+            SingleDocument.Read(Remove(json, "globals", global)).UnwrapErr().Message,
             Is.EqualTo($"The profile doesn't have globals.{global}."));
     }
 
@@ -332,7 +329,7 @@ public sealed class UnrealProfileTests
     {
         string json = Remove(Remove(Item, "offsets", "UField"), "globals", "GWorld");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have offsets.UField.Next, globals.GWorld."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have offsets.UField.Next, globals.GWorld."));
     }
 
     // A global of JSON null counts as missing.
@@ -340,7 +337,7 @@ public sealed class UnrealProfileTests
     public void Parse_GlobalNull_FailsWithTheGlobal()
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Item, "null", "globals", "GWorld")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Item, "null", "globals", "GWorld")).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have globals.GWorld."));
     }
 
@@ -352,14 +349,14 @@ public sealed class UnrealProfileTests
     {
         string json = Remove(Remove(Item, "shapes", key), "offsets", "UField");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo($"The profile doesn't have shapes.{key}."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo($"The profile doesn't have shapes.{key}."));
     }
 
     // A document without the shapes object lists only shapes and not each key.
     [Test]
     public void Parse_NoShapes_FailsWithShapes()
     {
-        Assert.That(UnrealProfile.Parse(Remove(Item, "shapes")).UnwrapErr().Message, Is.EqualTo("The profile doesn't have shapes."));
+        Assert.That(SingleDocument.Read(Remove(Item, "shapes")).UnwrapErr().Message, Is.EqualTo("The profile doesn't have shapes."));
     }
 
     // A shape value matches case-sensitive, so Flat fails like sparse.
@@ -370,7 +367,7 @@ public sealed class UnrealProfileTests
     public void Parse_UnknownShape_FailsWithTheValueAndTheKnownValues(string key, string value, string known)
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Item, $"\"{value}\"", "shapes", key)).UnwrapErr().Message,
+            SingleDocument.Read(Set(Item, $"\"{value}\"", "shapes", key)).UnwrapErr().Message,
             Is.EqualTo($"The profile's {key} shape '{value}' isn't 1 of {known}."));
     }
 
@@ -379,7 +376,7 @@ public sealed class UnrealProfileTests
     public void Parse_ShapeNotAString_FailsWithTheShape()
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Item, "1", "shapes", "FField")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Item, "1", "shapes", "FField")).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have shapes.FField."));
     }
 
@@ -392,7 +389,7 @@ public sealed class UnrealProfileTests
     {
         string json = versions is null ? Remove(Item, "versions") : Set(Item, versions, "versions");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have versions."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have versions."));
     }
 
     // An offset that isn't an integer or a 0x hex string up to 0x7FFFFFFF fails with its path and its value.
@@ -403,7 +400,7 @@ public sealed class UnrealProfileTests
     [TestCase("4294967296")]
     public void Parse_OffsetNotHex_FailsWithTheOffsetPath(string value)
     {
-        string message = UnrealProfile.Parse(Set(Item, value, "offsets", "UField", "Next")).UnwrapErr().Message;
+        string message = SingleDocument.Read(Set(Item, value, "offsets", "UField", "Next")).UnwrapErr().Message;
 
         Assert.That(message, Is.EqualTo($"The profile's offsets.UField.Next is {value}, which isn't an integer or a 0x hex string up to 0x7FFFFFFF."));
     }
@@ -412,7 +409,7 @@ public sealed class UnrealProfileTests
     [Test]
     public void Parse_OffsetAsJsonNumber_Reads()
     {
-        Assert.That(UnrealProfile.Parse(Set(Item, "40", "offsets", "UField", "Next")).Unwrap().ChildLayout, Is.EqualTo(new ChildLayout(0x28)));
+        Assert.That(SingleDocument.Read(Set(Item, "40", "offsets", "UField", "Next")).Unwrap().ChildLayout, Is.EqualTo(new ChildLayout(0x28)));
     }
 
     // A route with an unknown step or a bad signature fails with the global and the reason of the locator.
@@ -423,7 +420,7 @@ public sealed class UnrealProfileTests
         string json = Set(Item, $$"""{ "4.18.3": [{{step}}, { "read": "global" }] }""", "globals", "GWorld");
 
         Assert.That(
-            UnrealProfile.Parse(json).UnwrapErr().Message,
+            SingleDocument.Read(json).UnwrapErr().Message,
             Does.StartWith("The profile's globals.GWorld isn't a locator. The route '4.18.3' is invalid. ").And.Contain(reason));
     }
 
@@ -437,7 +434,7 @@ public sealed class UnrealProfileTests
         string json = collection ? Set(Item, """{ "SubsystemCollection": "0x1A0" }""", "offsets", "UGameInstance") : Item;
         json = map ? Set(json, """{ "SubsystemMap": "0x8" }""", "offsets", "FSubsystemCollectionBase") : json;
 
-        Assert.That(UnrealProfile.Parse(json).Unwrap().SubsystemMapOffset, Is.EqualTo(offset));
+        Assert.That(SingleDocument.Read(json).Unwrap().SubsystemMapOffset, Is.EqualTo(offset));
     }
 
     // Gets a kind of the library as the kind of its layout type.

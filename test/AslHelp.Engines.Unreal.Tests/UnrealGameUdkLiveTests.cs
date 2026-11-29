@@ -157,7 +157,7 @@ public sealed class UnrealGameUdkLiveTests
         });
     }
 
-    // The arrays read through FScriptArray with the measured UArrayProperty.Inner. Position reads as its 3 floats.
+    // The arrays read through FScriptArray with the measured UArrayProperty.Inner. Position reads as a struct value of 3 floats.
     [Test]
     public void Read_RealPlayer_ReadsArraysAndPositionOfFixtureData()
     {
@@ -166,8 +166,7 @@ public sealed class UnrealGameUdkLiveTests
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
             int[] intArray = [100, 200, 300];
             string[] stringArray = ["a", "b", "c"];
-            int[][] coordArray = [[1, 2], [3, 4]];
-            float[] position = [1f, 2f, 3f];
+            object[][] coordArray = [[1, 2], [3, 4]];
 
             T read<T>(string name)
             {
@@ -178,9 +177,9 @@ public sealed class UnrealGameUdkLiveTests
             {
                 Assert.That(read<int[]>("IntArray"), Is.EqualTo(intArray));
                 Assert.That(read<string[]>("StringArray"), Is.EqualTo(stringArray));
-                Assert.That(read<int[][]>("CoordArray"), Is.EqualTo(coordArray));
+                Assert.That(read<StructValue[]>("CoordArray").Select(static coord => coord.Values), Is.EqualTo(coordArray));
                 Assert.That(read<Address[]>("Items"), Has.Length.EqualTo(2).And.None.EqualTo(Address.Zero));
-                Assert.That(read<float[]>("Position"), Is.EqualTo(position));
+                Assert.That(read<StructValue>("Position").Values, Is.EqualTo([1f, 2f, 3f]));
             }
         });
     }

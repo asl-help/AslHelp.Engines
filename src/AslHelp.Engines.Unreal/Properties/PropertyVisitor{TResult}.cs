@@ -43,7 +43,7 @@ public abstract class PropertyVisitor<TResult>
     }
 
     /// <summary>
-    ///     Visits a property of a struct, which a path goes into and which reads as an array when its members are numbers of 1 class.
+    ///     Visits a property of a struct, which a path goes into and which reads as a <see cref="StructValue"/>.
     /// </summary>
     /// <remarks>
     ///     Calls <see cref="VisitUnsupported"/> unless a visitor overrides it.

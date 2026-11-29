@@ -181,13 +181,13 @@ public sealed class ArrayKindTests(
         Assert.That(Data.Member("CoordArray").Item(1).Member("X").Read<int>().Unwrap(), Is.EqualTo(3));
     }
 
-    // FixtureCoord has 2 int members, so an array of it reads as an array of int arrays.
+    // A struct reads as a StructValue, so an array of FixtureCoord reads as an array of struct values.
     [Test]
-    public void Read_ArrayOfNumberStructs_ReadsAnArrayPerElement()
+    public void Read_ArrayOfStructs_ReadsAStructValuePerElement()
     {
-        int[][] expected = [[1, 2], [3, 4]];
+        StructValue[] expected = [new("FixtureCoord", ["X", "Y"], [1, 2]), new("FixtureCoord", ["X", "Y"], [3, 4])];
 
-        Assert.That(Data.Member("CoordArray").Read<int[][]>().Unwrap(), Is.EqualTo(expected));
+        Assert.That(Data.Member("CoordArray").Read<StructValue[]>().Unwrap(), Is.EqualTo(expected));
     }
 
     // Items has object elements, so an index reads the pointer and Items[1].Hp reads the Hp of the other data object.

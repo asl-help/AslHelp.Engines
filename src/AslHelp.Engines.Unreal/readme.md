@@ -75,9 +75,8 @@ var anyHp = data.Member("Hp").CreateWatcher(ticks);
 | `NameProperty`, `StrProperty` | `string`, a name with its number like `Actor_4` |
 | `ObjectProperty`, `ClassProperty`, `ComponentProperty`, `ObjectPtrProperty`, `ClassPtrProperty` | `Address`, a path goes on through it |
 | `WeakObjectProperty` | `Address` or 0 when the object is gone. A path goes on through it |
-| `StructProperty` | `StructValue` with each member by name, like `pos["X"]`. A path also goes on into it, like `Member("X")` |
-| `FVector` and `FRotator` | `CreateWatcher<Vector>(ticks)` and `CreateWatcher<Rotator>(ticks)` read them with doubles on every version, like `pos.X` |
-| `ArrayProperty` | an array of the element type, like `int[]` |
+| `StructProperty` | `StructValue` with each member by name, like `pos["X"]`. A path also goes on into it, like `Member("X")`. For a value that changes every frame, `Member("X")` with `CreateWatcher<float>` reads 1 member without allocating |
+| `ArrayProperty` | an array of the element type, like `int[]` or `StructValue[]` |
 | `SetProperty` | `HashSet<T>` of the element type |
 | `MapProperty` | `Dictionary<TKey, TValue>` |
 

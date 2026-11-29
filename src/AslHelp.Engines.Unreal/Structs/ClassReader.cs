@@ -84,18 +84,6 @@ internal sealed class ClassReader(
     public SerialNumberBlocks? SerialNumberBlocks { get; } = serialNumberBlocks;
 
     /// <summary>
-    ///     Reads the number of elements of the property at <paramref name="prop"/>, like 3 for <c>float V[3]</c>.
-    /// </summary>
-    /// <param name="prop">The address of the property.</param>
-    /// <returns>
-    ///     The number or a failure when the read fails.
-    /// </returns>
-    public Result<int> ArrayDimOf(Address prop)
-    {
-        return _propertyReader.ArrayDimOf(prop);
-    }
-
-    /// <summary>
     ///     Reads the class of <paramref name="obj"/>.
     /// </summary>
     /// <param name="obj">The address of the object.</param>

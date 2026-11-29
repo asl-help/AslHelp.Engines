@@ -128,15 +128,13 @@ public sealed class MapKindTests(
         }
     }
 
-    // A map of mixed struct values doesn't read as 1 value, so the read fails with a hint to index it.
+    // A struct reads as a StructValue, so a map of mixed struct values reads a struct value per key.
     [Test]
-    public void Read_StructValues_FailsWithElementsNotValue()
+    public void Read_StructValues_ReadsAStructValuePerKey()
     {
         Assert.That(
-            Data.Member("MixedDict").Read<Dictionary<int, int>>().UnwrapErr().Message,
-            Is.EqualTo(
-                "Can't read GWorld.GameMode.Data.MixedDict. MixedDict is MapProperty of StructProperty, which doesn't read as 1 value. "
-                + "Index it or read Count."));
+            Data.Member("MixedDict").Read<Dictionary<int, StructValue>>().Unwrap(),
+            Is.EqualTo(new Dictionary<int, StructValue> { [5] = new("FixtureMixed", ["A", "B"], [5, 6f]) }));
     }
 
     // ObjectDict has object values, so a key steps into the object and the whole map boxes its values as addresses.
@@ -175,20 +173,18 @@ public sealed class MapKindTests(
         Assert.That(Data.Member("IntDict").Count.Read<int>().Unwrap(), Is.EqualTo(3));
     }
 
-    // 2 paths to MixedDict with FixtureCoord values share 1 read, so another value read between 2 ticks still gives the watcher its dictionary.
+    // 2 paths to MixedDict share 1 read, so another value read between 2 ticks still gives the watcher its dictionary.
     [Test]
     public void CreateWatcher_OtherReadBetweenTicks_KeepsTheDictionary()
     {
-        var coordType = _fakeGame.Memory.ReadPointer(_fakeGame.PropertyAddress("Coord") + FakeGame.StructTypeOffset).Unwrap();
-        _fakeGame.Memory.WritePointer(_fakeGame.PropertyAddress("MixedDictValue") + FakeGame.StructTypeOffset, coordType);
-        var y = _fakeGame.CollectionData + 0x4900 + 0x8;
+        var b = _fakeGame.CollectionData + 0x4900 + 0x8;
         ManualTicks ticks = new();
-        var watcher = Data.Member("MixedDict").CreateWatcher<Dictionary<int, int[]>>(ticks);
+        var watcher = Data.Member("MixedDict").CreateWatcher<Dictionary<int, StructValue>>(ticks);
         var first = watcher.Current;
 
-        _fakeGame.Memory.WriteInt32(y, 1);
-        _ = Data.Member("MixedDict").Read<Dictionary<int, int[]>>().Unwrap();
-        _fakeGame.Memory.Write(y, 6f);
+        _fakeGame.Memory.WriteInt32(b, 1);
+        _ = Data.Member("MixedDict").Read<Dictionary<int, StructValue>>().Unwrap();
+        _fakeGame.Memory.Write(b, 6f);
         ticks.Value++;
 
         using (Assert.EnterMultipleScope())

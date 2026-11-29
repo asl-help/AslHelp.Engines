@@ -70,66 +70,45 @@ public sealed class StructKindTests(
             Is.EqualTo("Can't read GWorld.GameMode.Data.Mixed. Mixed is StructProperty, which reads as StructValue, not Int32."));
     }
 
-    // Position has 3 FloatProperty members right after each other, so it reads as 1 float array and still steps into Y.
+    // Position has 3 FloatProperty members, so it reads as a StructValue of floats and still steps into Y.
     [Test]
-    public void Read_ThreeFloatMembers_ReturnsFloatArray()
+    public void Read_ThreeFloatMembers_ReturnsAStructValueOfFloats()
     {
-        float[] expected = [1f, 2f, 3f];
-
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Data.Member("Position").Read<float[]>().Unwrap(), Is.EqualTo(expected));
+            Assert.That(Data.Member("Position").Read<StructValue>().Unwrap(), Is.EqualTo(new StructValue("Vector", ["X", "Y", "Z"], [1f, 2f, 3f])));
             Assert.That(Data.Member("Position").Member("Y").Read<float>().Unwrap(), Is.EqualTo(2f));
         }
     }
 
-    // DoublePosition is a Rotator of 3 DoubleProperty members, so the element type comes from the members.
+    // DoublePosition is a Rotator of 3 DoubleProperty members, so each member of its value is a double.
     [Test]
-    public void Read_ThreeDoubleMembers_ReturnsDoubleArray()
+    public void Read_ThreeDoubleMembers_ReturnsAStructValueOfDoubles()
     {
-        double[] expected = [1.5, 2.5, 3.5];
-
-        Assert.That(Data.Member("DoublePosition").Read<double[]>().Unwrap(), Is.EqualTo(expected));
+        Assert.That(
+            Data.Member("DoublePosition").Read<StructValue>().Unwrap(),
+            Is.EqualTo(new StructValue("Rotator", ["Pitch", "Yaw", "Roll"], [1.5, 2.5, 3.5])));
     }
 
-    // Coord has 2 IntProperty members, so it reads as an int array and a float array read fails with both types.
+    // Coord has 2 IntProperty members, so it reads as a StructValue and an array read fails with both types.
     [Test]
-    public void Read_IntStructAsFloatArray_FailsWithBothTypes()
+    public void Read_IntStructAsArray_FailsWithBothTypes()
     {
-        int[] expected = [FakeGame.CoordX, FakeGame.CoordY];
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(Data.Member("Coord").Read<int[]>().Unwrap(), Is.EqualTo(expected));
-            Assert.That(
-                Data.Member("Coord").Read<float[]>().UnwrapErr().Message,
-                Is.EqualTo("Can't read GWorld.GameMode.Data.Coord. Coord is StructProperty, which reads as Int32[], not Single[]."));
-        }
+        Assert.That(
+            Data.Member("Coord").Read<int[]>().UnwrapErr().Message,
+            Is.EqualTo("Can't read GWorld.GameMode.Data.Coord. Coord is StructProperty, which reads as StructValue, not Int32[]."));
     }
 
-    // Position is a Vector of 3 floats, so it also reads as a Vector with the floats widened to doubles.
+    // A struct watcher keeps its value while the struct doesn't change and reports the new value when a member changes.
     [Test]
-    public void Read_FloatVectorAsVector_WidensToDoubles()
-    {
-        Assert.That(Data.Member("Position").Read<Vector>().Unwrap(), Is.EqualTo(new Vector(1, 2, 3)));
-    }
-
-    // A Vector prints its components with the invariant culture, so a log line reads the same in every culture.
-    [Test]
-    public void ToString_Vector_UsesTheInvariantCulture()
-    {
-        Assert.That(new Vector(1.25, -2.5, 3.75).ToString(), Is.EqualTo("(1.25, -2.5, 3.75)"));
-    }
-
-    // A Vector watcher keeps its value while the struct doesn't change and reports the new value when a member changes.
-    [Test]
-    public void CreateWatcher_Vector_ChangesWithAMember()
+    public void CreateWatcher_StructValue_ChangesWithAMember()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("Position").CreateWatcher<Vector>(ticks);
-        _ = watcher.Current;
+        var watcher = Data.Member("Position").CreateWatcher<StructValue>(ticks);
+        var first = watcher.Current;
         ticks.Value++;
         bool changedWhileSteady = watcher.Changed;
+        var steady = watcher.Current;
 
         _fakeGame.Memory.Write(_fakeGame.Data + FakeGame.PositionOffset + 4, 5f);
         ticks.Value++;
@@ -137,52 +116,11 @@ public sealed class StructKindTests(
         using (Assert.EnterMultipleScope())
         {
             Assert.That(changedWhileSteady, Is.False);
+            Assert.That(steady, Is.SameAs(first));
             Assert.That(watcher.Changed, Is.True);
-            Assert.That(watcher.Current, Is.EqualTo(new Vector(1, 5, 3)));
+            Assert.That(watcher.Current!["Y"], Is.EqualTo(5f));
         }
     }
-
-    // DoublePosition is a Rotator of doubles, so it reads as a Rotator with its members in order.
-    [Test]
-    public void Read_DoubleRotatorAsRotator_ReadsTheDoubles()
-    {
-        Assert.That(Data.Member("DoublePosition").Read<Rotator>().Unwrap(), Is.EqualTo(new Rotator(1.5, 2.5, 3.5)));
-    }
-
-    // A Rotator isn't a Vector, Coord has ints and Position is a Vector, so none of them reads as the other type.
-    [Test]
-    public void Read_OtherNumberStructsAsVector_FailWithTheirTypes()
-    {
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(
-                Data.Member("DoublePosition").Read<Vector>().UnwrapErr().Message,
-                Is.EqualTo("Can't read GWorld.GameMode.Data.DoublePosition. DoublePosition is StructProperty, which reads as Double[], not Vector."));
-            Assert.That(
-                Data.Member("Coord").Read<Vector>().UnwrapErr().Message,
-                Is.EqualTo("Can't read GWorld.GameMode.Data.Coord. Coord is StructProperty, which reads as Int32[], not Vector."));
-            Assert.That(
-                Data.Member("Position").Read<Rotator>().UnwrapErr().Message,
-                Is.EqualTo("Can't read GWorld.GameMode.Data.Position. Position is StructProperty, which reads as Single[], not Rotator."));
-        }
-    }
-
-    // A struct that doesn't change returns the array of the watcher before, so the watcher doesn't change or allocate a new array.
-    [Test]
-    public void CreateWatcher_SameVectorTwice_KeepsTheArray()
-    {
-        ManualTicks ticks = new();
-        var watcher = Data.Member("Position").CreateWatcher<float[]>(ticks);
-        float[]? first = watcher.Current;
-        ticks.Value++;
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(watcher.Current, Is.SameAs(first));
-            Assert.That(watcher.Changed, Is.False);
-        }
-    }
-
     // Position is a number struct, so its boxed value is a StructValue with the member names in offset order and not a float array.
     [Test]
     public void ReadBoxed_NumberStruct_GivesAStructValueWithTheMemberNames()
@@ -259,46 +197,14 @@ public sealed class StructKindTests(
         }
     }
 
-    // A number struct reads as a StructValue and as an array. An int can't read as a StructValue.
+    // An int can't read as a StructValue.
     [Test]
-    public void Value_StructValueAndArray_BothReadANumberStruct()
+    public void Read_IntAsStructValue_FailsWithBothTypes()
     {
-        float[] expected = [1f, 2f, 3f];
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(
-                Data.Member("Position").Read<StructValue>().Unwrap(),
-                Is.EqualTo(new StructValue("Vector", ["X", "Y", "Z"], [1f, 2f, 3f])));
-            Assert.That(Data.Member("Position").Read<float[]>().Unwrap(), Is.EqualTo(expected));
-            Assert.That(
-                Data.Member("Hp").Read<StructValue>().UnwrapErr().Message,
-                Is.EqualTo("Can't read GWorld.GameMode.Data.Hp. Hp is IntProperty, which reads as Int32, not StructValue."));
-        }
-    }
-
-    // Z sits 4 bytes past the end of Y, so the struct doesn't read as an array, only as a StructValue.
-    [Test]
-    public void Value_PaddingBetweenMembers_DoesNotReadAsArray()
-    {
-        _fakeGame.Memory.WriteInt32(_fakeGame.PropertyAddress("VectorZ") + FakeGame.PropertyOffsetOffset, 0xC);
-
         Assert.That(
-            _fakeGame.Attach().GWorld.Path.Member("GameMode").Member("Data").Member("Position").Read<float[]>().UnwrapErr().Message,
-            Does.EndWith("Position is StructProperty, which reads as StructValue, not Single[]."));
+            Data.Member("Hp").Read<StructValue>().UnwrapErr().Message,
+            Is.EqualTo("Can't read GWorld.GameMode.Data.Hp. Hp is IntProperty, which reads as Int32, not StructValue."));
     }
-
-    // Z is a static array of 2 floats, so the struct doesn't read as an array that would drop the 2nd one, only as a StructValue.
-    [Test]
-    public void Value_StaticArrayMember_DoesNotReadAsArray()
-    {
-        _fakeGame.Memory.WriteInt32(_fakeGame.PropertyAddress("VectorZ") + FakeGame.PropertyArrayDimOffset, 2);
-
-        Assert.That(
-            Data.Member("Position").Read<float[]>().UnwrapErr().Message,
-            Does.EndWith("Position is StructProperty, which reads as StructValue, not Single[]."));
-    }
-
     // Hp is an IntProperty, so a member after it fails at Hp with its class.
     [Test]
     public void Read_MemberAfterValue_FailsWithNotContainer()

@@ -190,8 +190,7 @@ internal sealed class MemberPath : IMemberPath
     ///         its underlying property. <c>NameProperty</c> and <c>StrProperty</c> read as <see cref="string"/>, the object properties and
     ///         <c>WeakObjectProperty</c> as <see cref="Address"/>, <c>ArrayProperty</c> as an array of the element type,
     ///         <c>SetProperty</c> as a <see cref="HashSet{T}"/> and <c>MapProperty</c> as a <see cref="Dictionary{TKey, TValue}"/>.
-    ///         <c>StructProperty</c> reads as <see cref="StructValue"/>, also as an array of the number type when its members are numbers
-    ///         of 1 class, and <c>FVector</c> and <c>FRotator</c> read as <see cref="Vector"/> and <see cref="Rotator"/> with doubles on every version.
+    ///         <c>StructProperty</c> reads as <see cref="StructValue"/>.
     ///     </para>
     ///     <para>
     ///         The path of a root alone reads as an <see cref="Address"/>.
@@ -269,14 +268,12 @@ internal sealed class MemberPath : IMemberPath
             return error;
         }
 
-        if (!Fits<T>(target.Access))
+        if (target.Access is not ValueAccess<T> valueAccess)
         {
             return SegmentFailed(SegmentCount - 1, target.Access.NotValueOf(typeof(T)), isShapeMismatch: true);
         }
 
-        var value = target.Access is ValueAccess<T> valueAccess
-            ? valueAccess.Read(Memory, target.Address, last)
-            : target.Access.ReadAs(Memory, target.Address, last);
+        var value = valueAccess.Read(Memory, target.Address, last);
 
         return value.TryUnwrapErr(out var readError) ? SegmentFailed(SegmentCount - 1, readError, target.Access.AlwaysFails) : value;
     }
@@ -515,11 +512,6 @@ internal sealed class MemberPath : IMemberPath
     private MemberPath Child(MemberHop hop)
     {
         return new MemberPath(_classReader, _root, this, hop);
-    }
-
-    private static bool Fits<T>(PropertyAccess access)
-    {
-        return access is ValueAccess<T> || access.AlsoReadsAs<T>();
     }
 
     private PathError RootTypeError(Type type)

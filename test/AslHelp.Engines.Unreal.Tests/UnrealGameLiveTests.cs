@@ -260,7 +260,7 @@ public sealed class UnrealGameLiveTests(
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
             int[] intArray = [100, 200, 300];
             string[] stringArray = ["a", "b", "c"];
-            int[][] coordArray = [[1, 2], [3, 4]];
+            object[][] coordArray = [[1, 2], [3, 4]];
             HashSet<int> intSet = [11, 22, 33];
             Dictionary<string, int> dict = new() { ["one"] = 1, ["two"] = 2, ["three"] = 3 };
             var shield = data.Member("Items").Item(1).Read<Address>().Unwrap();
@@ -269,7 +269,7 @@ public sealed class UnrealGameLiveTests(
             {
                 Assert.That(data.Member("IntArray").Read<int[]>().Unwrap(), Is.EqualTo(intArray));
                 Assert.That(data.Member("StringArray").Read<string[]>().Unwrap(), Is.EqualTo(stringArray));
-                Assert.That(data.Member("CoordArray").Read<int[][]>().Unwrap(), Is.EqualTo(coordArray));
+                Assert.That(data.Member("CoordArray").Read<StructValue[]>().Unwrap().Select(static coord => coord.Values), Is.EqualTo(coordArray));
                 Assert.That(data.Member("CoordArray").Item(1).Member("X").Read<int>().Unwrap(), Is.EqualTo(3));
                 Assert.That(data.Member("Items").Item(1).Member("Count").Read<int>().Unwrap(), Is.EqualTo(3));
                 Assert.That(data.Member("Items").Item(1).Count.Read().IsErr, Is.True);
@@ -324,18 +324,20 @@ public sealed class UnrealGameLiveTests(
         });
     }
 
-    // Position and Rotation read as Vector and Rotator on every version, with the floats before 5.0 widened to doubles.
+    // Position and Rotation read as struct values on every version, with floats before 5.0 and doubles from 5.0.
     [Test]
-    public void Read_RealPlayer_ReadsVectorAndRotator()
+    public void Read_RealPlayer_ReadsVectorAndRotatorAsStructValues()
     {
         WithAttachedPlayer(game =>
         {
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var rotation = data.Member("Rotation").Read<StructValue>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(data.Member("Position").Read<Vector>().Unwrap(), Is.EqualTo(new Vector(1, 2, 3)));
-                Assert.That(data.Member("Rotation").Read<Rotator>().Unwrap(), Is.EqualTo(new Rotator(10, 20, 30)));
+                Assert.That(Numbers(data.Member("Position").Read<StructValue>().Unwrap()), Is.EqualTo([1d, 2d, 3d]));
+                Assert.That(rotation.Names, Is.EqualTo(["Pitch", "Yaw", "Roll"]));
+                Assert.That(Numbers(rotation), Is.EqualTo([10d, 20d, 30d]));
             }
         });
     }
@@ -529,15 +531,13 @@ public sealed class UnrealGameLiveTests(
         return Convert.ToDouble(path.CreateWatcher(new ManualTicks()).Current, CultureInfo.InvariantCulture);
     }
 
-    // Turn the members of a struct value or a float or double array into doubles, so a vector compares the same on both sides of 5.0.
+    // Turn the members of a struct value into doubles, so a vector compares the same on both sides of 5.0.
     private static double[] Numbers(object? value)
     {
         return value switch
         {
             StructValue members => Numbers(members.Values),
             IEnumerable<object?> members => [.. members.Select(static number => Convert.ToDouble(number, CultureInfo.InvariantCulture))],
-            float[] floats => [.. floats.Select(static number => (double)number)],
-            double[] doubles => doubles,
             _ => [],
         };
     }

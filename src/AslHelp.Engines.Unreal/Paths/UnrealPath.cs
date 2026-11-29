@@ -1,5 +1,4 @@
 using AslHelp.Engines.Errors;
-using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Memory;
 using AslHelp.Memory.Watching;
 using System;
@@ -12,13 +11,9 @@ namespace AslHelp.Engines.Unreal.Paths;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Each step reads the path once with the classes the game has now. A member that the class doesn't have, a member after a value
-///         or after a collection, an index or <c>Count</c> after a member that isn't a collection and a key of the wrong type fail on the step.
-///         When the path doesn't read yet, like on a null object or a root that isn't there, the step checks the same rules against the class
-///         that each property declares, starting at the 1st segment that doesn't read. The step fails when neither the declared class
-///         nor a loaded class derived from it has the member. It can pass once the game loads a derived class with the member.
-///         A step that the declared classes can't confirm succeeds with <see cref="IsChecked"/> <see langword="false"/>
-///         and the 1st read that reaches it fails with a shape mismatch when it doesn't fit.
+///         A step doesn't read memory. The 1st read that reaches a step that doesn't fit the game fails with a shape mismatch,
+///         like a member that the class doesn't have, a member after a value or after a collection, an index or <c>Count</c>
+///         after a member that isn't a collection or a key of the wrong type.
 ///         Names of members ignore case like the engine, but the exact name wins.
 ///     </para>
 ///     <para>
@@ -31,7 +26,7 @@ namespace AslHelp.Engines.Unreal.Paths;
 ///         The watchers of 1 tick counter read the steps their paths share and the class of the object each step reaches once per tick,
 ///         also when each path is built again from the same root. A watcher that reads again in the same tick,
 ///         like after <see cref="Watcher.Enabled"/> turns back on, gets the shared steps of that tick and only reads its last step again.
-///         A read without a watcher, like a step, reads the whole path.
+///         A read without a watcher reads the whole path.
 ///     </para>
 ///     <para>
 ///         The root keeps every path a step returned, so build a path once and not on each tick.
@@ -54,21 +49,12 @@ public sealed class UnrealPath : IMemberPath
     }
 
     /// <summary>
-    ///     Gets the path to the number of elements of the array, set or map at the end of this path, an <see cref="int"/>,
-    ///     or a failure when the end of this path isn't a collection, even when it has a member <c>Count</c>.
-    /// </summary>
-    public Result<IMemberPath> Count => Step(_memberPath.AppendCount());
-
-    /// <summary>
-    ///     Gets a value indicating whether a step or a read checked the last step of the path against the classes of the game.
+    ///     Gets the path to the number of elements of the array, set or map at the end of this path, an <see cref="int"/>.
     /// </summary>
     /// <remarks>
-    ///     A step on a live object checks the real class of the object. When an object on the way is null,
-    ///     the step checks the class that each property declares instead, starting at the class of the root.
-    ///     It stays unchecked when only a loaded derived class has a member or a declared class doesn't read,
-    ///     until a read of the path reaches the step.
+    ///     A read fails when the end of this path isn't a collection, even when it has a member <c>Count</c>.
     /// </remarks>
-    public bool IsChecked => _memberPath.IsChecked;
+    public IMemberPath Count => new UnrealPath(_memberPath.AppendCount());
 
     /// <summary>
     ///     Creates a new watcher for the value at the end of the path in the type of the kind of its property.
@@ -115,28 +101,31 @@ public sealed class UnrealPath : IMemberPath
     /// </remarks>
     /// <param name="key">The index or key.</param>
     /// <returns>
-    ///     The longer path like <c>Items[1]</c> or a failure when the end of this path isn't a collection or the key can't match its keys.
+    ///     The longer path like <c>Items[1]</c>.
     /// </returns>
-    public Result<IMemberPath> Item(PathKey key)
+    public IMemberPath Item(PathKey key)
     {
-        return Step(_memberPath.AppendItem(key));
+        return new UnrealPath(_memberPath.AppendItem(key));
     }
 
     /// <summary>
     ///     Creates the path to the member <paramref name="name"/> of the object or struct at the end of this path.
     /// </summary>
+    /// <remarks>
+    ///     <c>Count</c> in any case after an array, a set or a map reads the number of its elements like <see cref="Count"/>.
+    /// </remarks>
     /// <param name="name">The name of the property like <c>AuthorityGameMode</c> or of a struct member like <c>X</c>.</param>
     /// <returns>
-    ///     The longer path or a failure when the class or struct doesn't have the member or the end of this path doesn't have members.
+    ///     The longer path.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="name"/> is <see langword="null"/>.
     /// </exception>
-    public Result<IMemberPath> Member(string name)
+    public IMemberPath Member(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        return Step(_memberPath.Append(name));
+        return new UnrealPath(_memberPath.Append(name));
     }
 
     /// <summary>
@@ -153,20 +142,19 @@ public sealed class UnrealPath : IMemberPath
     /// <summary>
     ///     Creates the source of a watcher for the value of type <typeparamref name="T"/> at the end of this path.
     /// </summary>
+    /// <remarks>
+    ///     Each read of the watcher fails with a shape mismatch when the kind at the end doesn't read as <typeparamref name="T"/>.
+    /// </remarks>
     /// <typeparam name="T">
     ///     The type of the value, like <see cref="int"/> for an <c>IntProperty</c>. <see cref="Read{T}"/> lists the types.
     ///     The path of a root alone reads as an <see cref="Address"/>.
     /// </typeparam>
     /// <returns>
-    ///     The source or a failure when the kind at the end doesn't read as <typeparamref name="T"/>.
-    ///     When <see cref="IsChecked"/> is <see langword="false"/>, <typeparamref name="T"/> isn't checked either
-    ///     and each read of the watcher fails with a shape mismatch when it doesn't fit.
+    ///     The source.
     /// </returns>
-    public Result<IWatcherSource<T>> Value<T>()
+    public IWatcherSource<T> Value<T>()
     {
-        return _memberPath.CheckValue<T>().TryUnwrapErr(out var error)
-            ? error
-            : Result.Ok<IWatcherSource<T>>(new UnrealValuePath<T>(_memberPath));
+        return new UnrealValuePath<T>(_memberPath);
     }
 
     /// <summary>
@@ -209,11 +197,6 @@ public sealed class UnrealPath : IMemberPath
     public Result<T> Read<T>()
     {
         return _memberPath.ReadValue<T>(null, default);
-    }
-
-    private static Result<IMemberPath> Step(Result<MemberPath> memberPath)
-    {
-        return memberPath.TryUnwrap(out var child, out var error) ? Result.Ok<IMemberPath>(new UnrealPath(child)) : error;
     }
 }
 

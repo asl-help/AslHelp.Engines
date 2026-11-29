@@ -102,7 +102,7 @@ public sealed class BoolKindTests(
         }
     }
 
-    private static Result<IMemberPath> Data(UnrealGame game)
+    private static IMemberPath Data(UnrealGame game)
     {
         return game.GWorld.Path.Member("GameMode").Member("Data");
     }

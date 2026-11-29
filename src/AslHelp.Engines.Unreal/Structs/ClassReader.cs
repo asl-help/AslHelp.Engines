@@ -48,10 +48,6 @@ internal sealed class ClassReader(
     private readonly IPropertyReader _propertyReader = propertyReader;
     private readonly StructReader _structReader = structReader;
 
-    // Keep the version of the loaded classes at which no derived class declared a member, because a failed step isn't kept
-    // and a script that tries it again would list and read every derived class again.
-    private readonly Dictionary<(Address Class, string Member), int> _undeclaredAt = [];
-
     /// <summary>
     ///     Gets the largest string and collection that a read takes.
     /// </summary>
@@ -204,57 +200,6 @@ internal sealed class ClassReader(
     }
 
     /// <summary>
-    ///     Checks whether a loaded class that derives from <paramref name="klass"/> declares <paramref name="member"/> itself.
-    /// </summary>
-    /// <remarks>
-    ///     Keeps a <see langword="false"/> until the loaded classes change.
-    /// </remarks>
-    /// <param name="klass">The class.</param>
-    /// <param name="member">The name of the property, compared without case.</param>
-    /// <returns>
-    ///     Whether a derived class declares the member or <see langword="null"/> when a read fails.
-    /// </returns>
-    public bool? DerivedDeclares(UnrealClass klass, string member)
-    {
-        if (!_classIndex.ReadVersion().TryUnwrap(out int version, out _))
-        {
-            return null;
-        }
-
-        var key = (klass.Address, member);
-
-        if (_undeclaredAt.TryGetValue(key, out int undeclaredAt) && undeclaredAt == version)
-        {
-            return false;
-        }
-
-        if (!DerivedFrom(klass.Address).TryUnwrap(out var derived, out _))
-        {
-            return null;
-        }
-
-        foreach (var derivedClass in derived)
-        {
-            if (!derivedClass.Properties.TryUnwrap(out var properties, out _))
-            {
-                return null;
-            }
-
-            foreach (var property in properties)
-            {
-                if (string.Equals(property.Name, member, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-
-        _undeclaredAt[key] = version;
-
-        return false;
-    }
-
-    /// <summary>
     ///     Lists the live objects of exactly <paramref name="klass"/> in array order.
     /// </summary>
     /// <param name="klass">The class.</param>
@@ -367,23 +312,6 @@ internal sealed class ClassReader(
         {
             yield return StructError.ChainPastLimit(type, MaxSuperDepth, _structReader.SuperOffset);
         }
-    }
-
-    /// <summary>
-    ///     Reads the class that the object property <paramref name="property"/> declares, like <c>GameModeBase</c> for <c>AuthorityGameMode</c>.
-    /// </summary>
-    /// <param name="property">The object or weak object property.</param>
-    /// <param name="offset">The offset of the pointer to the declared class in the property.</param>
-    /// <returns>
-    ///     The class or <see langword="null"/> when the pointer is 0 or a read fails.
-    /// </returns>
-    public UnrealClass? PropertyClassOf(UnrealProperty property, int offset)
-    {
-        return Memory.ReadPointer(property.Address + offset).TryUnwrap(out var klass, out _)
-            && klass != Address.Zero
-            && StructAt(klass).TryUnwrap(out var declared, out _)
-                ? declared
-                : null;
     }
 
     /// <summary>

@@ -23,7 +23,7 @@ public sealed class StringKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> StringValue => _game.GWorld.Path.Member("GameMode").Member("Data").Member("StringValue");
+    private IMemberPath StringValue => _game.GWorld.Path.Member("GameMode").Member("Data").Member("StringValue");
 
     [SetUp]
     public void SetUp()
@@ -123,7 +123,7 @@ public sealed class StringKindTests(
     public void CreateWatcher_SameCharactersInNewBuffer_KeepsTheText()
     {
         ManualTicks ticks = new();
-        var watcher = StringValue.Value<string>().Unwrap().CreateWatcher(ticks);
+        var watcher = StringValue.Value<string>().CreateWatcher(ticks);
         string? first = watcher.Current;
         var otherBuffer = _fakeGame.StringData + 0x800;
 

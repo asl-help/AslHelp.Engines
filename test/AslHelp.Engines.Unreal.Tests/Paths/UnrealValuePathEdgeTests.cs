@@ -26,7 +26,7 @@ public sealed class UnrealValuePathEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IWatcherSource<int>> Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Value<int>();
+    private IWatcherSource<int> Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Value<int>();
 
     [SetUp]
     public void SetUp()
@@ -44,22 +44,22 @@ public sealed class UnrealValuePathEdgeTests(
             Is.EqualTo("Can't read GWorld.GameMode.Data.Hp.Speed at GWorld.GameMode.Data.Hp. Hp is IntProperty, which doesn't have members."));
     }
 
-    // Hp is an IntProperty, so a float read fails on the step with both types.
+    // Hp is an IntProperty, so a float read fails with both types.
     [Test]
-    public void Value_WrongTypeOnALiveObject_FailsOnTheStep()
+    public void Read_WrongTypeOnALiveObject_FailsWithBothTypes()
     {
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Value<float>().UnwrapErr().Message,
+            _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Read<float>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode.Data.Hp. Hp is IntProperty, which reads as Int32, not Single."));
     }
 
-    // A typed step after a null game mode can't check the kind, so the watcher fails with both types once the game mode is there.
+    // A typed watcher after a null game mode fails with both types once the game mode is there.
     [Test]
     public void Value_WrongTypeAfterANullObject_FailsWhenTheWatcherReads()
     {
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Value<float>().Unwrap().CreateWatcher(ticks);
+        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Value<float>().CreateWatcher(ticks);
 
         _ = watcher.Current;
         string? nullObject = watcher.Error?.Message;
@@ -100,7 +100,7 @@ public sealed class UnrealValuePathEdgeTests(
     public void CreateWatcher_FailActionKeepOld_KeepsTheValues()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.Unwrap().CreateWatcher(ticks);
+        var watcher = Hp.CreateWatcher(ticks);
         watcher.FailAction = FailAction.KeepOld;
 
         _ = watcher.Current;
@@ -118,7 +118,7 @@ public sealed class UnrealValuePathEdgeTests(
     public void CreateWatcher_SteadyTicks_DoesNotAllocate()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.Unwrap().CreateWatcher(ticks);
+        var watcher = Hp.CreateWatcher(ticks);
         _ = watcher.Current;
 
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -137,7 +137,7 @@ public sealed class UnrealValuePathEdgeTests(
     public void CreateWatcher_NullObjectTicks_DoesNotAllocate()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.Unwrap().CreateWatcher(ticks);
+        var watcher = Hp.CreateWatcher(ticks);
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
         _ = watcher.Current;
 

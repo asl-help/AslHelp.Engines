@@ -98,8 +98,8 @@ public sealed class UnrealGameLiveTests(
         {
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
-            var hp = data.Member("Hp").Value<int>().Unwrap().CreateWatcher(ticks);
-            var intValue = data.Member("IntValue").Value<int>().Unwrap().CreateWatcher(ticks);
+            var hp = data.Member("Hp").Value<int>().CreateWatcher(ticks);
+            var intValue = data.Member("IntValue").Value<int>().CreateWatcher(ticks);
 
             int firstHp = hp.Current;
             _ = intValue.Current;
@@ -124,23 +124,22 @@ public sealed class UnrealGameLiveTests(
         WithAttachedPlayer(game =>
         {
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
-            var watcher = data.Member("IntValue").Value<int>().Unwrap().CreateWatcher(new ManualTicks());
+            var watcher = data.Member("IntValue").Value<int>().CreateWatcher(new ManualTicks());
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(data.Member("IntValue").Read().Unwrap(), Is.EqualTo(watcher.Current));
                 Assert.That(data.Member("intvalue").Read<int>().Unwrap(), Is.EqualTo(1337));
-                Assert.That(data.Member("IntValue").Unwrap().IsChecked, Is.True);
             }
         });
     }
 
-    // Neither FixtureData nor a derived class has Hpp, so the typo fails on the step as a shape mismatch.
+    // FixtureData doesn't have Hpp, so a read of the typo fails as a shape mismatch.
     [Test]
-    public void Member_RealPlayerTypo_FailsWithAShapeMismatch()
+    public void Read_RealPlayerTypo_FailsWithAShapeMismatch()
     {
         WithAttachedPlayer(game => Assert.That(
-            game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData").Member("Hpp").UnwrapErr(),
+            game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData").Member("Hpp").Read().UnwrapErr(),
             Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True));
     }
 
@@ -181,9 +180,9 @@ public sealed class UnrealGameLiveTests(
         {
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
-            Watcher<object?> watch(Result<IMemberPath> path)
+            Watcher<object?> watch(IMemberPath path)
             {
-                return path.Unwrap().CreateWatcher(ticks);
+                return path.CreateWatcher(ticks);
             }
 
             var hp = watch(data.Member("Hp"));
@@ -221,12 +220,12 @@ public sealed class UnrealGameLiveTests(
             string[] names = ["IntValue", "LongValue", "FloatValue", "DoubleValue", "BoolValue", "Kind", "StringValue", "NameValue"];
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
-            var watchers = Enumerable.Range(0, 30).Select(index => data.Member(names[index % names.Length]).Unwrap().CreateWatcher(ticks)).ToArray();
+            var watchers = Enumerable.Range(0, 30).Select(index => data.Member(names[index % names.Length]).CreateWatcher(ticks)).ToArray();
 
             object?[] first = [.. watchers.Select(static watcher => watcher.Current)];
             ticks.Value++;
             object?[] single = [.. Enumerable.Range(0, 30).Select(index =>
-                data.Member(names[index % names.Length]).Unwrap().CreateWatcher(new ManualTicks()).Current)];
+                data.Member(names[index % names.Length]).CreateWatcher(new ManualTicks()).Current)];
 
             using (Assert.EnterMultipleScope())
             {
@@ -273,7 +272,7 @@ public sealed class UnrealGameLiveTests(
                 Assert.That(data.Member("CoordArray").Read<int[][]>().Unwrap(), Is.EqualTo(coordArray));
                 Assert.That(data.Member("CoordArray").Item(1).Member("X").Read<int>().Unwrap(), Is.EqualTo(3));
                 Assert.That(data.Member("Items").Item(1).Member("Count").Read<int>().Unwrap(), Is.EqualTo(3));
-                Assert.That(data.Member("Items").Item(1).Count.IsErr, Is.True);
+                Assert.That(data.Member("Items").Item(1).Count.Read().IsErr, Is.True);
                 Assert.That(data.Member("Items").Count.Read<int>().Unwrap(), Is.EqualTo(2));
                 Assert.That(data.Member("Dict").Read<Dictionary<string, int>>().Unwrap(), Is.EquivalentTo(dict));
                 Assert.That(data.Member("Dict").Item("two").Read<int>().Unwrap(), Is.EqualTo(2));
@@ -298,9 +297,9 @@ public sealed class UnrealGameLiveTests(
             double[] firstVector = [1.25, -2.5, 3.75];
             double[] secondVector = [4.5, 5.25, -6.75];
             ManualTicks ticks = new();
-            Watcher<object?> watch(Result<IMemberPath> path)
+            Watcher<object?> watch(IMemberPath path)
             {
-                return path.Unwrap().CreateWatcher(ticks);
+                return path.CreateWatcher(ticks);
             }
 
             var intArray = watch(data.Member("IntArray"));
@@ -349,9 +348,9 @@ public sealed class UnrealGameLiveTests(
         {
             var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
-            var position = data.Member("Position").Value<StructValue>().Unwrap().CreateWatcher(ticks).Current;
+            var position = data.Member("Position").Value<StructValue>().CreateWatcher(ticks).Current;
 
-            var firstVector = data.Member("VecArray").Item(0).Unwrap().CreateWatcher(ticks).Current as StructValue;
+            var firstVector = data.Member("VecArray").Item(0).CreateWatcher(ticks).Current as StructValue;
 
             using (Assert.EnterMultipleScope())
             {
@@ -525,9 +524,9 @@ public sealed class UnrealGameLiveTests(
     }
 
     // Read a float or double member as a double, so a vector compares the same on both sides of 5.0.
-    private static double Number(Result<IMemberPath> path)
+    private static double Number(IMemberPath path)
     {
-        return Convert.ToDouble(path.Unwrap().CreateWatcher(new ManualTicks()).Current, CultureInfo.InvariantCulture);
+        return Convert.ToDouble(path.CreateWatcher(new ManualTicks()).Current, CultureInfo.InvariantCulture);
     }
 
     // Turn the members of a struct value or a float or double array into doubles, so a vector compares the same on both sides of 5.0.

@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
-// Runs on 1 layout only, because each step checks the whole path and 1000 steps take seconds on fake memory.
+// Runs on 1 layout only, because 1000 steps take seconds on fake memory.
 public sealed class UnrealPathDepthTests
 {
     private const int HopCount = 1000;
@@ -24,7 +24,7 @@ public sealed class UnrealPathDepthTests
     {
         var gameModeSlot = _fakeGame.World + FakeGame.GameModeOffset;
         _fakeGame.Memory.WritePointer(gameModeSlot, _fakeGame.World);
-        var path = Result.Ok<IMemberPath>(_game.GWorld.Path);
+        IMemberPath path = _game.GWorld.Path;
 
         for (int hop = 0; hop < HopCount; hop++)
         {
@@ -32,7 +32,7 @@ public sealed class UnrealPathDepthTests
         }
 
         ManualTicks ticks = new();
-        var watcher = path.Unwrap().CreateWatcher(ticks);
+        var watcher = path.CreateWatcher(ticks);
         object? world = watcher.Current;
         _fakeGame.Memory.WritePointer(gameModeSlot, Address.Zero);
         ticks.Value++;

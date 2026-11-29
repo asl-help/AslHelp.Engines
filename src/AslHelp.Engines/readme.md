@@ -17,13 +17,13 @@ dotnet add package AslHelp.Engines
 An engine library gives its paths as `IMemberPath`. A path starts at a root of the game and goes into a member with each step:
 
 ```cs
-Result<IMemberPath> health = root.Path.Member("Player").Member("Health");
-Watcher<object?> watcher = health.Unwrap().CreateWatcher(ticks);
+IMemberPath health = root.Path.Member("Player").Member("Health");
+Watcher<object?> watcher = health.CreateWatcher(ticks);
 ```
 
-- `Member(name)`, `Item(key)`, `Count` and `Value<T>()` return a `Result`. The steps after the 1st one come from extension members on `Result<IMemberPath>`, which pass the 1st failure on.
+- `Member(name)`, `Item(key)` and `Count` don't read the game, so a typo fails the first read and not the step. A `Count` member after a collection reads the number of its items like `Count`.
 - `Read()` and `Read<T>()` read the value once without a watcher.
-- A failed step or read is a `MemberPathError`. Its `IsShapeMismatch` is true for a path that doesn't fit the classes of the game, like a typo, and false for a read that can work later.
+- A failed read is a `MemberPathError`. Its `IsShapeMismatch` is true for a path that doesn't fit the classes of the game, like a typo. It's false for a read that can work later, like one through a null object.
 - `PathKey` is an index or key. `PathKey.TryCreate(object)` takes any integer, a `string` or a `bool`.
 - `StructValue` is a struct with its members by name, with value equality so `Changed` works.
 - A host creates watchers from an `IWatcherSource` or an `IWatcherSource<T>`.

@@ -51,7 +51,7 @@ internal sealed class WeakObjectKind : LayoutKind<WeakObjectLayout>
 file sealed class WeakObjectAccess(
     UnrealProperty property,
     WeakObjectLayout layout,
-    ClassReader classReader) : PointerAccess(property, classReader, layout.PropertyClass)
+    ClassReader classReader) : PointerAccess(property, classReader)
 {
     private readonly WeakObjectLayout _layout = layout;
 

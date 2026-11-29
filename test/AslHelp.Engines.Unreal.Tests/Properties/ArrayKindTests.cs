@@ -23,9 +23,9 @@ public sealed class ArrayKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
 
-    private Result<IMemberPath> IntArray => Data.Member("IntArray");
+    private IMemberPath IntArray => Data.Member("IntArray");
 
     [SetUp]
     public void SetUp()
@@ -55,7 +55,7 @@ public sealed class ArrayKindTests(
     public void CreateWatcher_SameElementsTwice_KeepsTheArray()
     {
         ManualTicks ticks = new();
-        var watcher = IntArray.Value<int[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = IntArray.Value<int[]>().CreateWatcher(ticks);
         int[]? first = watcher.Current;
         ticks.Value++;
 
@@ -73,7 +73,7 @@ public sealed class ArrayKindTests(
         int[] old = [100, 200, 300];
         int[] current = [100, 250, 300];
         ManualTicks ticks = new();
-        var watcher = IntArray.Value<int[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = IntArray.Value<int[]>().CreateWatcher(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.CollectionData + 4, 250);
@@ -221,7 +221,7 @@ public sealed class ArrayKindTests(
     {
         string[] expected = ["a", "b", "c"];
         ManualTicks ticks = new();
-        var watcher = Data.Member("StringArray").Value<string[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("StringArray").Value<string[]>().CreateWatcher(ticks);
         string[]? first = watcher.Current;
         ticks.Value++;
 
@@ -277,7 +277,7 @@ public sealed class ArrayKindTests(
                 Data.Member("Items").Item(1).Item(0).Read<int>().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data.Items[1][0]. Items[1] isn't a collection, so it can't take the index 0."));
             Assert.That(
-                Data.Member("Items").Item(1).Unwrap().Count.UnwrapErr().Message,
+                Data.Member("Items").Item(1).Count.Read().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data.Items[1].Count. Items[1] isn't a collection, so it doesn't have a Count."));
         }
     }

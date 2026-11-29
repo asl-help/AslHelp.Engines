@@ -79,8 +79,6 @@ internal sealed class ClassIndex(
 
     private bool _slotsOutdated;
 
-    // Count each change of the kept classes, so a caller can keep what it found on them until they change.
-    private int _version;
     private readonly StructReader _structReader = structReader;
 
     /// <summary>
@@ -254,22 +252,6 @@ internal sealed class ClassIndex(
     }
 
     /// <summary>
-    ///     Searches like <see cref="FindClass"/> and reads a number that changes each time the loaded classes change.
-    /// </summary>
-    /// <returns>
-    ///     The number or a failure when the array doesn't read.
-    /// </returns>
-    public Result<int> ReadVersion()
-    {
-        if (Search(out _) is { } error)
-        {
-            return error;
-        }
-
-        return _version;
-    }
-
-    /// <summary>
     ///     Lists the loaded classes that derive from <paramref name="klass"/> directly or over other classes, in array order.
     /// </summary>
     /// <param name="klass">The address of the class, which the list leaves out.</param>
@@ -426,7 +408,6 @@ internal sealed class ClassIndex(
             _classesByName.Clear();
             _classLinks.Clear();
             _classNamesBySlot.Clear();
-            _version++;
             _derivesFromMetaclass.Clear();
             _packagesByName.Clear();
             _packageNamesBySlot.Clear();
@@ -571,7 +552,6 @@ internal sealed class ClassIndex(
             _slotObjects[slot] = obj;
 
             _classNamesBySlot[slot] = name;
-            _version++;
 
             if (klass != _metaclass)
             {
@@ -783,7 +763,6 @@ internal sealed class ClassIndex(
         {
             _blueprintSlots.Remove(slot);
             _classNamesBySlot.Remove(slot);
-            _version++;
 
             if (_classesByName.TryGetValue(className, out var kept) && kept.Slot == slot)
             {

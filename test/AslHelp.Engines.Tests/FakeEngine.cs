@@ -15,6 +15,7 @@ namespace AslHelp.Engines.Tests;
 ///     <see cref="IMemberPath"/>. A member is an <see cref="int"/>, a <see cref="float"/>, a <see cref="string"/>,
 ///     another object or <see langword="null"/> for an object that isn't there, a <see cref="List{T}"/> of items,
 ///     a <see cref="Dictionary{TKey, TValue}"/> of items by key or a <see cref="FakeStruct"/>.
+///     A member called <c>Count</c> after a list or a dictionary reads the number of its items, like the path contract asks.
 /// </remarks>
 /// <param name="name">The name of the object, which starts the text of its path.</param>
 /// <param name="className">The name of the class of the object.</param>
@@ -93,9 +94,7 @@ internal sealed class FakeStruct(
 file sealed class FakePath(
     FakeNode node) : IMemberPath
 {
-    public Result<IMemberPath> Count => Step(new CountStep());
-
-    public bool IsChecked => node.IsChecked;
+    public IMemberPath Count => Step(new CountStep());
 
     public static FakePath Root(FakeObject root)
     {
@@ -112,12 +111,12 @@ file sealed class FakePath(
         return CreateWatcher(ticks);
     }
 
-    public Result<IMemberPath> Item(PathKey key)
+    public IMemberPath Item(PathKey key)
     {
         return Step(new ItemStep(key));
     }
 
-    public Result<IMemberPath> Member(string name)
+    public IMemberPath Member(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
 
@@ -126,7 +125,7 @@ file sealed class FakePath(
 
     public Result<object?> Read()
     {
-        return node.Read(null, out _).TryUnwrap(out object? value, out var error) ? Result.Ok(ToValue(value)) : error;
+        return node.Read(null).TryUnwrap(out object? value, out var error) ? Result.Ok(ToValue(value)) : error;
     }
 
     public Result<T> Read<T>()
@@ -134,10 +133,10 @@ file sealed class FakePath(
         return ReadValue<T>(null);
     }
 
-    // Read the value at the end, once per tick of a watcher's counter and every time for a step check or a direct read.
+    // Read the value at the end, once per tick of a watcher's counter and every time for a direct read.
     public Result<T> ReadValue<T>(ITickCounter? ticks)
     {
-        if (!node.Read(ticks, out _).TryUnwrap(out object? value, out var error))
+        if (!node.Read(ticks).TryUnwrap(out object? value, out var error))
         {
             return error;
         }
@@ -150,14 +149,9 @@ file sealed class FakePath(
         return node.ToString();
     }
 
-    public Result<IWatcherSource<T>> Value<T>()
+    public IWatcherSource<T> Value<T>()
     {
-        if (node.Read(null, out _).TryUnwrap(out object? value) && ToValue(value) is not T)
-        {
-            return new WrongTypeError(node, typeof(T).Name);
-        }
-
-        return Result.Ok<IWatcherSource<T>>(new FakeSource<T>(this));
+        return new FakeSource<T>(this);
     }
 
     private static object? ToValue(object? value)
@@ -165,11 +159,9 @@ file sealed class FakePath(
         return value is FakeStruct fake ? new StructValue(fake.TypeName, fake.Names, [.. fake.Values]) : value;
     }
 
-    private Result<IMemberPath> Step(FakeStep step)
+    private FakePath Step(FakeStep step)
     {
-        var child = node.Child(step);
-
-        return !child.Read(null, out bool fits).TryUnwrapErr(out var error) || fits ? Result.Ok<IMemberPath>(new FakePath(child)) : error;
+        return new FakePath(node.Child(step));
     }
 }
 
@@ -182,9 +174,6 @@ file sealed class FakeNode(
     private readonly Dictionary<FakeStep, FakeNode> _children = [];
     private readonly TickMemo<Result<object?>> _value = new();
 
-    // Check the root at once and a step once a read reaches it on an object or struct.
-    public bool IsChecked { get; private set; } = parent is null;
-
     public FakeNode Child(FakeStep childStep)
     {
         if (!_children.TryGetValue(childStep, out var child))
@@ -196,17 +185,15 @@ file sealed class FakeNode(
         return child;
     }
 
-    // Read the value at this step. fits is false when the path doesn't fit the members it reads, so a step fails at once.
-    public Result<object?> Read(ITickCounter? ticks, out bool fits)
+    // Read the value at this step.
+    public Result<object?> Read(ITickCounter? ticks)
     {
-        fits = true;
-
         if (ticks is not null && _value.TryGet(ticks, out var kept))
         {
             return kept;
         }
 
-        var value = ReadStep(ticks, out fits);
+        var value = ReadStep(ticks);
 
         if (ticks is not null)
         {
@@ -221,16 +208,14 @@ file sealed class FakeNode(
         return parent is null ? root.Name : parent.ToString() + step;
     }
 
-    private Result<object?> ReadStep(ITickCounter? ticks, out bool fits)
+    private Result<object?> ReadStep(ITickCounter? ticks)
     {
-        fits = true;
-
         if (parent is null)
         {
             return Result.Ok<object?>(root);
         }
 
-        if (!parent.Read(ticks, out fits).TryUnwrap(out object? current, out var error))
+        if (!parent.Read(ticks).TryUnwrap(out object? current, out var error))
         {
             // Show this path in a null object error of a step before it, like a read of the whole path does.
             return error is NullObjectError nullObject ? new NullObjectError(this, nullObject.Start) : error;
@@ -241,16 +226,12 @@ file sealed class FakeNode(
             return new NullObjectError(this, parent);
         }
 
-        IsChecked = true;
-
         switch (step, current)
         {
             case (MemberStep member, FakeObject obj):
             {
                 if (!obj.TryRead(member.Name, out current))
                 {
-                    fits = false;
-
                     return new MissingMemberError(obj.ClassName, member.Name);
                 }
 
@@ -262,8 +243,6 @@ file sealed class FakeNode(
 
                 if (index < 0)
                 {
-                    fits = false;
-
                     return new MissingMemberError(value.TypeName, member.Name);
                 }
 
@@ -277,14 +256,12 @@ file sealed class FakeNode(
             {
                 return map.TryGetValue(key, out current) ? Result.Ok(current) : new MissingItemError(parent, step);
             }
-            case (CountStep, ICollection collection):
+            case (CountStep or MemberStep { Name: "Count" }, ICollection collection):
             {
                 return Result.Ok<object?>(collection.Count);
             }
             default:
             {
-                fits = false;
-
                 return new MismatchError(parent, step!);
             }
         }

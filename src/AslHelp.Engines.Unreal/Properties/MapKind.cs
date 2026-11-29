@@ -125,11 +125,6 @@ file sealed class MapElements<TKey>(
 
     public SparseArray SparseArray { get; } = sparseArray;
 
-    public override Result CheckKey(ElementKey key)
-    {
-        return typeof(TKey) == typeof(Address) ? key.Check<int>(SparseArray, Property.Name) : key.Check<TKey>(this, Property.Name);
-    }
-
     public override Result<Address> FindElement(IMemoryReader memory, Address container, ElementKey key)
     {
         // Find a pair of a map keyed by objects by its position, because a path key can't be an address.

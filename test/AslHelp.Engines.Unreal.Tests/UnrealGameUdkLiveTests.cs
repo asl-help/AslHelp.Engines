@@ -75,23 +75,22 @@ public sealed class UnrealGameUdkLiveTests
         WithAttachedPlayer(game =>
         {
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
-            var watcher = data.Member("IntValue").Value<int>().Unwrap().CreateWatcher(new ManualTicks());
+            var watcher = data.Member("IntValue").Value<int>().CreateWatcher(new ManualTicks());
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(data.Member("IntValue").Read().Unwrap(), Is.EqualTo(watcher.Current));
                 Assert.That(data.Member("intvalue").Read<int>().Unwrap(), Is.EqualTo(1337));
-                Assert.That(data.Member("IntValue").Unwrap().IsChecked, Is.True);
             }
         });
     }
 
-    // Neither FixtureData nor a derived class has Hpp, so the typo fails on the step as a shape mismatch.
+    // FixtureData doesn't have Hpp, so a read of the typo fails as a shape mismatch.
     [Test]
-    public void Member_RealPlayerTypo_FailsWithAShapeMismatch()
+    public void Read_RealPlayerTypo_FailsWithAShapeMismatch()
     {
         WithAttachedPlayer(game => Assert.That(
-            game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path.Member("Hpp").UnwrapErr(),
+            game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path.Member("Hpp").Read().UnwrapErr(),
             Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True));
     }
 
@@ -130,12 +129,12 @@ public sealed class UnrealGameUdkLiveTests
             string[] names = ["IntValue", "FloatValue", "BoolValue", "bFirst", "bSecond", "Kind", "StringValue", "NameValue"];
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
             ManualTicks ticks = new();
-            var watchers = Enumerable.Range(0, 30).Select(index => data.Member(names[index % names.Length]).Unwrap().CreateWatcher(ticks)).ToArray();
+            var watchers = Enumerable.Range(0, 30).Select(index => data.Member(names[index % names.Length]).CreateWatcher(ticks)).ToArray();
 
             object?[] first = [.. watchers.Select(static watcher => watcher.Current)];
             ticks.Value++;
             object?[] single = [.. Enumerable.Range(0, 30).Select(index =>
-                data.Member(names[index % names.Length]).Unwrap().CreateWatcher(new ManualTicks()).Current)];
+                data.Member(names[index % names.Length]).CreateWatcher(new ManualTicks()).Current)];
 
             using (Assert.EnterMultipleScope())
             {
@@ -193,7 +192,7 @@ public sealed class UnrealGameUdkLiveTests
         WithAttachedPlayer(game =>
         {
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
-            var position = data.Member("Position").Unwrap().CreateWatcher(new ManualTicks()).Current as StructValue;
+            var position = data.Member("Position").CreateWatcher(new ManualTicks()).Current as StructValue;
 
             using (Assert.EnterMultipleScope())
             {

@@ -18,10 +18,6 @@ namespace AslHelp.Engines.Unreal;
 /// </remarks>
 public sealed class UnrealGame
 {
-    // Check the steps after a null GEngine or GWorld against the classes that the engine declares them as.
-    private const string EngineClassName = "Engine";
-    private const string WorldClassName = "World";
-
     // Search the module again for an unfound GWorld or GEngine after this long, because a search can take the whole module.
     private static readonly TimeSpan _globalRetryInterval = TimeSpan.FromSeconds(1);
 
@@ -182,8 +178,8 @@ public sealed class UnrealGame
             propertyReader,
             objectArray,
             classReader,
-            PathRoot.Global(classReader, gWorldSlot, WorldClassName, UnrealProfile.WorldGlobal, module.Name),
-            PathRoot.Global(classReader, gEngineSlot, EngineClassName, UnrealProfile.EngineGlobal, module.Name),
+            PathRoot.Global(gWorldSlot, UnrealProfile.WorldGlobal, module.Name),
+            PathRoot.Global(gEngineSlot, UnrealProfile.EngineGlobal, module.Name),
             profile.SubsystemMapOffset);
     }
 

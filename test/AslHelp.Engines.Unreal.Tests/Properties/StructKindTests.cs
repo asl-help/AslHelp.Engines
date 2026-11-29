@@ -28,7 +28,7 @@ public sealed class StructKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -61,12 +61,12 @@ public sealed class StructKindTests(
         Assert.That(Data.Member("Coord").Member("Y").Read<int>().Unwrap(), Is.EqualTo(FakeGame.CoordY));
     }
 
-    // Mixed has an int and a float, so it reads as a StructValue and a typed int fails on the step with both types.
+    // Mixed has an int and a float, so it reads as a StructValue and a typed int read fails with both types.
     [Test]
-    public void Value_MixedStructAsInt_FailsWithBothTypes()
+    public void Read_MixedStructAsInt_FailsWithBothTypes()
     {
         Assert.That(
-            Data.Member("Mixed").Value<int>().UnwrapErr().Message,
+            Data.Member("Mixed").Read<int>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode.Data.Mixed. Mixed is StructProperty, which reads as StructValue, not Int32."));
     }
 
@@ -126,7 +126,7 @@ public sealed class StructKindTests(
     public void CreateWatcher_Vector_ChangesWithAMember()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("Position").Value<Vector>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("Position").Value<Vector>().CreateWatcher(ticks);
         _ = watcher.Current;
         ticks.Value++;
         bool changedWhileSteady = watcher.Changed;
@@ -172,7 +172,7 @@ public sealed class StructKindTests(
     public void CreateWatcher_SameVectorTwice_KeepsTheArray()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("Position").Value<float[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("Position").Value<float[]>().CreateWatcher(ticks);
         float[]? first = watcher.Current;
         ticks.Value++;
 
@@ -187,7 +187,7 @@ public sealed class StructKindTests(
     [Test]
     public void ReadBoxed_NumberStruct_GivesAStructValueWithTheMemberNames()
     {
-        var value = Data.Member("Position").Unwrap().CreateWatcher(new ManualTicks()).Current;
+        var value = Data.Member("Position").CreateWatcher(new ManualTicks()).Current;
 
         using (Assert.EnterMultipleScope())
         {
@@ -202,7 +202,7 @@ public sealed class StructKindTests(
     [Test]
     public void ReadBoxed_MixedStruct_GivesEachMemberInItsOwnType()
     {
-        var value = (StructValue)Data.Member("Mixed").Unwrap().CreateWatcher(new ManualTicks()).Current!;
+        var value = (StructValue)Data.Member("Mixed").CreateWatcher(new ManualTicks()).Current!;
 
         using (Assert.EnterMultipleScope())
         {
@@ -216,7 +216,7 @@ public sealed class StructKindTests(
     public void ReadBoxed_UnchangedStruct_ReturnsTheLastValue()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("Position").Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("Position").CreateWatcher(ticks);
         object? first = watcher.Current;
         ticks.Value++;
         _ = watcher.Current;
@@ -246,7 +246,7 @@ public sealed class StructKindTests(
         int classOffset = shape == "ffield" ? FieldClassOffset : FakeGame.ObjectLayout.Class;
         var textClass = _fakeGame.Memory.ReadPointer(_fakeGame.PropertyAddress("TextValue") + classOffset).Unwrap();
         _fakeGame.Memory.WritePointer(_fakeGame.PropertyAddress("B") + classOffset, textClass);
-        var watcher = Data.Member("Mixed").Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = Data.Member("Mixed").CreateWatcher(new ManualTicks());
 
         using (Assert.EnterMultipleScope())
         {
@@ -272,7 +272,7 @@ public sealed class StructKindTests(
                 Is.EqualTo(new StructValue("Vector", ["X", "Y", "Z"], [1f, 2f, 3f])));
             Assert.That(Data.Member("Position").Read<float[]>().Unwrap(), Is.EqualTo(expected));
             Assert.That(
-                Data.Member("Hp").Value<StructValue>().UnwrapErr().Message,
+                Data.Member("Hp").Read<StructValue>().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data.Hp. Hp is IntProperty, which reads as Int32, not StructValue."));
         }
     }
@@ -284,7 +284,7 @@ public sealed class StructKindTests(
         _fakeGame.Memory.WriteInt32(_fakeGame.PropertyAddress("VectorZ") + FakeGame.PropertyOffsetOffset, 0xC);
 
         Assert.That(
-            _fakeGame.Attach().GWorld.Path.Member("GameMode").Member("Data").Member("Position").Value<float[]>().UnwrapErr().Message,
+            _fakeGame.Attach().GWorld.Path.Member("GameMode").Member("Data").Member("Position").Read<float[]>().UnwrapErr().Message,
             Does.EndWith("Position is StructProperty, which reads as StructValue, not Single[]."));
     }
 
@@ -295,7 +295,7 @@ public sealed class StructKindTests(
         _fakeGame.Memory.WriteInt32(_fakeGame.PropertyAddress("VectorZ") + FakeGame.PropertyArrayDimOffset, 2);
 
         Assert.That(
-            Data.Member("Position").Value<float[]>().UnwrapErr().Message,
+            Data.Member("Position").Read<float[]>().UnwrapErr().Message,
             Does.EndWith("Position is StructProperty, which reads as StructValue, not Single[]."));
     }
 

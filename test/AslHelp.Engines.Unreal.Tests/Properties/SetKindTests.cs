@@ -24,7 +24,7 @@ public sealed class SetKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> IntSet => _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet");
+    private IMemberPath IntSet => _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet");
 
     [SetUp]
     public void SetUp()
@@ -113,7 +113,7 @@ public sealed class SetKindTests(
     public void CreateWatcher_SameSetTwice_KeepsTheSet()
     {
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").Value<HashSet<int>>().Unwrap().CreateWatcher(ticks);
+        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").Value<HashSet<int>>().CreateWatcher(ticks);
         var first = watcher.Current;
         ticks.Value++;
 

@@ -31,11 +31,11 @@ public sealed class UnrealGameUdkRootTests
         }
     }
 
-    // A root reads as the address of its object, so a typed int read fails on the step.
+    // A root reads as the address of its object, so a typed int read fails.
     [Test]
-    public void Value_PathOfARootAsInt_FailsOnTheStep()
+    public void Read_PathOfARootAsInt_Fails()
     {
-        Assert.That(_game.GEngine.Path.Value<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
+        Assert.That(_game.GEngine.Path.Read<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
     }
     // GEngine points at an object of GameEngine and its base Engine declares Game.
     [Test]
@@ -46,7 +46,7 @@ public sealed class UnrealGameUdkRootTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(intValue.Read<int>().Unwrap(), Is.EqualTo(FakeUdkGame.IntValue));
-            Assert.That(intValue.Unwrap().ToString(), Is.EqualTo("GEngine.Game.FixtureData.IntValue"));
+            Assert.That(intValue.ToString(), Is.EqualTo("GEngine.Game.FixtureData.IntValue"));
         }
     }
 

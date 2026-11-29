@@ -368,7 +368,7 @@ public sealed class UnrealGameLookupTests(
         using (Assert.EnterMultipleScope())
         {
             Assert.That(hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
-            Assert.That(hp.Unwrap().ToString(), Is.EqualTo("FixtureData.Hp"));
+            Assert.That(hp.ToString(), Is.EqualTo("FixtureData.Hp"));
         }
     }
 
@@ -376,7 +376,7 @@ public sealed class UnrealGameLookupTests(
     [Test]
     public void CreateWatcher_InstanceMember_WatchesAMemberOfTheObject()
     {
-        var hp = _game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap()[0].Path.Member("Hp").Unwrap();
+        var hp = _game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap()[0].Path.Member("Hp");
 
         var watcher = hp.CreateWatcher(new ManualTicks());
 

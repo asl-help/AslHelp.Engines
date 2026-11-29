@@ -46,11 +46,11 @@ public sealed class UnrealGameRootTests(
         }
     }
 
-    // A root reads as the address of its object, so a typed int read fails on the step.
+    // A root reads as the address of its object, so a typed int read fails.
     [Test]
-    public void Value_PathOfARootAsInt_FailsOnTheStep()
+    public void Read_PathOfARootAsInt_Fails()
     {
-        Assert.That(_game.GEngine.Path.Value<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
+        Assert.That(_game.GEngine.Path.Read<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
     }
     // GEngine points at an object of GameEngine and its base Engine declares Data.
     [Test]
@@ -61,7 +61,7 @@ public sealed class UnrealGameRootTests(
         using (Assert.EnterMultipleScope())
         {
             Assert.That(hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
-            Assert.That(hp.Unwrap().ToString(), Is.EqualTo("GEngine.Data.Hp"));
+            Assert.That(hp.ToString(), Is.EqualTo("GEngine.Data.Hp"));
         }
     }
 
@@ -69,7 +69,7 @@ public sealed class UnrealGameRootTests(
     [Test]
     public void CreateWatcher_GEngineMember_WatchesTheValue()
     {
-        var watcher = _game.GEngine.Path.Member("Data").Member("Hp").Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = _game.GEngine.Path.Member("Data").Member("Hp").CreateWatcher(new ManualTicks());
 
         Assert.That(watcher.Current, Is.EqualTo(FakeGame.Hp));
     }
@@ -119,7 +119,7 @@ public sealed class UnrealGameRootTests(
         using (Assert.EnterMultipleScope())
         {
             Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(FakeGame.SubsystemValue));
-            Assert.That(value.Unwrap().ToString(), Is.EqualTo("FixtureSubsystem.SubsystemValue"));
+            Assert.That(value.ToString(), Is.EqualTo("FixtureSubsystem.SubsystemValue"));
         }
     }
 
@@ -168,7 +168,7 @@ public sealed class UnrealGameRootTests(
         Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(FakeGame.SubsystemValue));
     }
 
-    // A null GEngine still passes the step check, because GameEngine declares GameInstance. The subsystem then reads through the world.
+    // A null GEngine fails the read of GameInstance, so the subsystem reads through the world.
     [Test]
     public void FindSubsystem_GEngineNull_ReadsThroughTheWorld()
     {
@@ -229,8 +229,8 @@ public sealed class UnrealGameRootTests(
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
         var game = SubsystemGame();
         ManualTicks ticks = new();
-        var first = game.FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue").Unwrap().CreateWatcher(ticks);
-        var second = game.FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue").Unwrap().CreateWatcher(ticks);
+        var first = game.FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue").CreateWatcher(ticks);
+        var second = game.FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue").CreateWatcher(ticks);
         (_, _) = (first.Current, second.Current);
         ticks.Value++;
 

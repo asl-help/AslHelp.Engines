@@ -96,7 +96,7 @@ public sealed class UnrealGameUdkTests
     {
         var game = _fakeGame.Attach();
         ManualTicks ticks = new();
-        var watcher = game.GWorld.Path.Member("Game").Member("FixtureData").Member("IntValue").Unwrap().CreateWatcher(ticks);
+        var watcher = game.GWorld.Path.Member("Game").Member("FixtureData").Member("IntValue").CreateWatcher(ticks);
 
         object? first = watcher.Current;
         ticks.Value++;
@@ -164,7 +164,7 @@ public sealed class UnrealGameUdkTests
     public void Read_Unreal3StructMember_StepsByOffset()
     {
         var game = _fakeGame.Attach();
-        var watcher = game.GWorld.Path.Member("Game").Member("FixtureData").Member("Coord").Member("Y").Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = game.GWorld.Path.Member("Game").Member("FixtureData").Member("Coord").Member("Y").CreateWatcher(new ManualTicks());
 
         using (Assert.EnterMultipleScope())
         {

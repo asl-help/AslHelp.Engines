@@ -23,7 +23,7 @@ public sealed class ValueKindEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -165,7 +165,7 @@ public sealed class ValueKindEdgeTests(
     public void CreateWatcher_ShortStringAfterLongOne_ReadsOnlyTheShortOne()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("StringValue").Value<string>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("StringValue").Value<string>().CreateWatcher(ticks);
         _fakeGame.WriteString(new string('x', 512));
         ticks.Value++;
         _ = watcher.Current;
@@ -202,7 +202,7 @@ public sealed class ValueKindEdgeTests(
     public void Value_LayoutKindAsInt64_FailsOnTheStepWithBothTypes(string name, string className, string readType)
     {
         Assert.That(
-            Data.Member(name).Value<long>().UnwrapErr().Message,
+            Data.Member(name).Read<long>().UnwrapErr().Message,
             Is.EqualTo($"Can't read GWorld.GameMode.Data.{name}. {name} is {className}, which reads as {readType}, not Int64."));
     }
 
@@ -211,7 +211,7 @@ public sealed class ValueKindEdgeTests(
     public void CreateWatcher_BoxedClearedThenGood_FillsWithoutChange()
     {
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Speed").Unwrap().CreateWatcher(ticks);
+        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Speed").CreateWatcher(ticks);
         watcher.FailAction = FailAction.Clear;
         _ = watcher.Current;
 

@@ -27,7 +27,7 @@ public sealed class UnrealPathWatcherTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -241,15 +241,15 @@ public sealed class UnrealPathWatcherTests(
     [Test]
     public void Item_IndexAndKeySteps_WatchElements()
     {
-        var hp = Data.Member("Items").Item(1).Member("Hp").Unwrap();
-        var two = Data.Member("Dict").Item("two").Unwrap();
+        var hp = Data.Member("Items").Item(1).Member("Hp");
+        var two = Data.Member("Dict").Item("two");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(hp.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(500));
             Assert.That(two.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(2));
-            Assert.That(Data.Member("IntSet").Item(22).Unwrap().CreateWatcher(new ManualTicks()).Current, Is.True);
-            Assert.That(Data.Member("Items").Count.Unwrap().CreateWatcher(new ManualTicks()).Current, Is.EqualTo(2));
+            Assert.That(Data.Member("IntSet").Item(22).CreateWatcher(new ManualTicks()).Current, Is.True);
+            Assert.That(Data.Member("Items").Count.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(2));
             Assert.That(hp.ToString(), Is.EqualTo("GWorld.GameMode.Data.Items[1].Hp"));
             Assert.That(two.ToString(), Is.EqualTo("GWorld.GameMode.Data.Dict[\"two\"]"));
         }
@@ -259,13 +259,13 @@ public sealed class UnrealPathWatcherTests(
     [Test]
     public void Item_KeyKinds_FindArrayMapAndSetItems()
     {
-        var missingKey = Data.Member("Dict").Item("four").Unwrap().CreateWatcher(new ManualTicks());
-        var pastCount = Data.Member("IntArray").Item(3).Unwrap().CreateWatcher(new ManualTicks());
+        var missingKey = Data.Member("Dict").Item("four").CreateWatcher(new ManualTicks());
+        var pastCount = Data.Member("IntArray").Item(3).CreateWatcher(new ManualTicks());
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Data.Member("IntArray").Item(2L).Unwrap().CreateWatcher(new ManualTicks()).Current, Is.EqualTo(300));
-            Assert.That(Data.Member("IntDict").Item(5).Unwrap().CreateWatcher(new ManualTicks()).Current, Is.EqualTo(50));
+            Assert.That(Data.Member("IntArray").Item(2L).CreateWatcher(new ManualTicks()).Current, Is.EqualTo(300));
+            Assert.That(Data.Member("IntDict").Item(5).CreateWatcher(new ManualTicks()).Current, Is.EqualTo(50));
             Assert.That(missingKey.Current, Is.Null);
             Assert.That(missingKey.Error?.Message, Does.EndWith("Dict doesn't have the key \"four\"."));
             Assert.That(pastCount.Current, Is.Null);
@@ -312,6 +312,6 @@ public sealed class UnrealPathWatcherTests(
             path = path.Member(name);
         }
 
-        return path.Unwrap().CreateWatcher(ticks ?? new ManualTicks());
+        return path.CreateWatcher(ticks ?? new ManualTicks());
     }
 }

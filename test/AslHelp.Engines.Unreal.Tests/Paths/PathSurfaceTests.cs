@@ -22,7 +22,6 @@ public sealed class PathSurfaceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(names, Has.None.AnyOf("Current", "Old", "op_Implicit", "op_Explicit"));
-            Assert.That(names, Has.Member("get_IsChecked"));
             Assert.That(reads, Has.Length.EqualTo(2));
             Assert.That(reads.Count(static method => method.IsGenericMethodDefinition), Is.EqualTo(1));
             Assert.That(typeof(UnrealValuePath<int>).IsPublic, Is.False);

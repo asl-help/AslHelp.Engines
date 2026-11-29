@@ -97,11 +97,6 @@ file sealed class SetElements<T>(
 
     public override PropertyAccess Element { get; } = typeof(T) == typeof(Address) ? element : new ContainsAccess(property);
 
-    public override Result CheckKey(ElementKey key)
-    {
-        return typeof(T) == typeof(Address) ? key.Check<int>(sparseArray, Property.Name) : key.Check<T>(this, Property.Name);
-    }
-
     public override Result<Address> FindElement(IMemoryReader memory, Address container, ElementKey key)
     {
         if (typeof(T) == typeof(Address))

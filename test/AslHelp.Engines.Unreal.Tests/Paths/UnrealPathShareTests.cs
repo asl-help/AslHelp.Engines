@@ -59,7 +59,7 @@ public sealed class UnrealPathShareTests(
     {
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, _fakeGame.World);
         ManualTicks ticks = new();
-        var watchers = Enumerable.Range(0, 30).Select(_ => GameModeHops(6).Unwrap().CreateWatcher(ticks)).ToArray();
+        var watchers = Enumerable.Range(0, 30).Select(_ => GameModeHops(6).CreateWatcher(ticks)).ToArray();
         Tick(watchers);
         ticks.Value++;
 
@@ -140,7 +140,7 @@ public sealed class UnrealPathShareTests(
         }
     }
 
-    // A read without a watcher and a step check in the tick of a watcher read the whole path and see a write made inside the tick.
+    // A read without a watcher in the tick of a watcher reads the whole path and sees a write made inside the tick.
     [Test]
     public void Read_WithoutAWatcherInTheSameTick_ReadsThePathAgain()
     {
@@ -179,9 +179,9 @@ public sealed class UnrealPathShareTests(
         }
     }
 
-    private Result<IMemberPath> GameModeHops(int hopCount)
+    private IMemberPath GameModeHops(int hopCount)
     {
-        var path = Result.Ok<IMemberPath>(_game.GWorld.Path);
+        IMemberPath path = _game.GWorld.Path;
 
         for (int hop = 0; hop < hopCount; hop++)
         {
@@ -193,12 +193,12 @@ public sealed class UnrealPathShareTests(
 
     private IMemberPath Hp()
     {
-        return _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Unwrap();
+        return _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
     }
 
     private IMemberPath Number(int index)
     {
-        return _game.GWorld.Path.Member("GameMode").Member("Data").Member(_numberMembers[index % _numberMembers.Length]).Unwrap();
+        return _game.GWorld.Path.Member("GameMode").Member("Data").Member(_numberMembers[index % _numberMembers.Length]);
     }
 
     // Read every watcher once, like a script does on each tick.

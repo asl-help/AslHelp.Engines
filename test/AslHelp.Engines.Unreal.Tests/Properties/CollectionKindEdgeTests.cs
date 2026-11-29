@@ -27,7 +27,7 @@ public sealed class CollectionKindEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
 
     private Address DictPairs => _fakeGame.CollectionData + 0x4500;
 
@@ -73,7 +73,7 @@ public sealed class CollectionKindEdgeTests(
     public void CreateWatcher_ArrayGrowsPastTheBuffer_ReadsTheNewElements()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntArray").Value<int[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntArray").Value<int[]>().CreateWatcher(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntArrayOffset + 0x8, 600);
@@ -94,7 +94,7 @@ public sealed class CollectionKindEdgeTests(
     public void CreateWatcher_ArrayEmpties_ChangesOnceThenKeepsTheEmptyArray()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntArray").Value<int[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntArray").Value<int[]>().CreateWatcher(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntArrayOffset + 0x8, 0);
@@ -264,7 +264,7 @@ public sealed class CollectionKindEdgeTests(
     {
         HashSet<int> expected = [11, 22];
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntSet").Value<HashSet<int>>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntSet").Value<HashSet<int>>().CreateWatcher(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(IntSetSlots + (2 * IntSetSlotSize), 22);
@@ -283,7 +283,7 @@ public sealed class CollectionKindEdgeTests(
     {
         Dictionary<int, int> expected = new() { [4] = 40, [5] = 50 };
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Value<Dictionary<int, int>>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").Value<Dictionary<int, int>>().CreateWatcher(ticks);
         _ = watcher.Current;
 
         WritePair(2, 5, 50);
@@ -351,12 +351,12 @@ public sealed class CollectionKindEdgeTests(
             Is.EqualTo($"Can't read GWorld.GameMode.Data.ObjectSet[{position}]. ObjectSet doesn't have index {position}. It has 2 elements."));
     }
 
-    // A set of objects takes a position, so a text key fails on the step.
+    // A set of objects takes a position, so a read of a text key fails.
     [Test]
-    public void Item_TextKeyOnAnObjectSet_FailsOnTheStep()
+    public void Read_TextKeyOnAnObjectSet_Fails()
     {
         Assert.That(
-            Data.Member("ObjectSet").Item("data").UnwrapErr().Message,
+            Data.Member("ObjectSet").Item("data").Read().UnwrapErr().Message,
             Is.EqualTo(
                 "Can't read GWorld.GameMode.Data.ObjectSet[\"data\"]. "
                 + "The keys of ObjectSet are Int32, which the key \"data\" can't match."));
@@ -394,7 +394,7 @@ public sealed class CollectionKindEdgeTests(
     public void CreateWatcher_KeySwapsSlotsEveryTick_ReadsTheValueEachTime()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Item(4).Value<int>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").Item(4).Value<int>().CreateWatcher(ticks);
         List<object?> values = [watcher.Current];
 
         for (int tick = 0; tick < 4; tick++)

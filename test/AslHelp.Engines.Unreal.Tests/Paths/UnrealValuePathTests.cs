@@ -26,7 +26,7 @@ public sealed class UnrealValuePathTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
+    private IMemberPath Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
 
     [SetUp]
     public void SetUp()
@@ -119,7 +119,7 @@ public sealed class UnrealValuePathTests(
     [Test]
     public void CreateWatcher_ReadableValue_CurrentIsTheValue()
     {
-        var watcher = Hp.Value<int>().Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = Hp.Value<int>().CreateWatcher(new ManualTicks());
 
         using (Assert.EnterMultipleScope())
         {
@@ -133,7 +133,7 @@ public sealed class UnrealValuePathTests(
     public void CreateWatcher_ValueChangesBetweenTicks_ReportsOldAndCurrent()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.Value<int>().Unwrap().CreateWatcher(ticks);
+        var watcher = Hp.Value<int>().CreateWatcher(ticks);
 
         _ = watcher.Current;
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.HpOffset, 990);
@@ -154,7 +154,7 @@ public sealed class UnrealValuePathTests(
         ManualTicks ticks = new();
         var hp = Hp;
         _ = hp.Read<int>().Unwrap();
-        var watcher = hp.Value<int>().Unwrap().CreateWatcher(ticks);
+        var watcher = hp.Value<int>().CreateWatcher(ticks);
 
         int reads = _fakeGame.Memory.Reads;
         _ = watcher.Current;
@@ -179,7 +179,7 @@ public sealed class UnrealValuePathTests(
     public void CreateWatcher_FailedRead_ClearsTheValuesAndFillsAgain()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.Value<int>().Unwrap().CreateWatcher(ticks);
+        var watcher = Hp.Value<int>().CreateWatcher(ticks);
 
         _ = watcher.Current;
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
@@ -200,7 +200,7 @@ public sealed class UnrealValuePathTests(
     [Test]
     public void CreateWatcher_FailedRead_GivesThePathInTheTextAndTheError()
     {
-        var watcher = Hp.Value<int>().Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = Hp.Value<int>().CreateWatcher(new ManualTicks());
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
 
         _ = watcher.Current;
@@ -216,7 +216,7 @@ public sealed class UnrealValuePathTests(
     [Test]
     public void CreateWatcher_ThroughIWatcherSource_ReturnsANewWatcherPerCall()
     {
-        IWatcherSource source = Hp.Value<int>().Unwrap();
+        IWatcherSource source = Hp.Value<int>();
         ManualTicks ticks = new();
 
         var first = source.CreateWatcher(ticks);
@@ -233,6 +233,6 @@ public sealed class UnrealValuePathTests(
     [Test]
     public void CreateWatcher_NullTicks_Throws()
     {
-        Assert.That(() => Hp.Value<int>().Unwrap().CreateWatcher(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("ticks"));
+        Assert.That(() => Hp.Value<int>().CreateWatcher(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("ticks"));
     }
 }

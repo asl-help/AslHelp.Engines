@@ -53,13 +53,13 @@ A path starts at a root, like `game.GWorld.Path`, and goes into a member with ea
 ```cs
 var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
 
-var hp = data.Member("Hp").Value<int>().Unwrap().CreateWatcher(ticks);
-var x = data.Member("Coord").Member("X").Value<int>().Unwrap().CreateWatcher(ticks);
-var anyHp = data.Member("Hp").Unwrap().CreateWatcher(ticks);
+var hp = data.Member("Hp").Value<int>().CreateWatcher(ticks);
+var x = data.Member("Coord").Member("X").Value<int>().CreateWatcher(ticks);
+var anyHp = data.Member("Hp").CreateWatcher(ticks);
 ```
 
 - `ticks` is the `ITickCounter` of your host. Watchers with the same counter read the steps their paths share once per tick, so give all of them the same counter.
-- Each step returns a `Result`. A typo or a wrong `T` fails the step when the object is there. A failed step or read is a `MemberPathError`.
+- A step doesn't read the game. A typo or a wrong `T` fails the first read, with a `MemberPathError` whose `IsShapeMismatch` is true.
 - `Member(name)` goes through an object pointer or into a struct, picked by the kind of the property. It looks the member up on the real class of the object, so a member that only a derived class has works too.
 - `Value<T>()` gives a watcher of `T`. The path itself gives a `Watcher<object?>` with the value in the type from the table below.
 - `Read()` and `Read<T>()` read the value once without a watcher.
@@ -81,12 +81,12 @@ var anyHp = data.Member("Hp").Unwrap().CreateWatcher(ticks);
 | `SetProperty` | `HashSet<T>` of the element type |
 | `MapProperty` | `Dictionary<TKey, TValue>` |
 
-After a collection, an index or key goes into 1 element and `Count` reads the number of elements:
+After a collection, an index or key goes into 1 element and `Count` or `Member("Count")` reads the number of elements:
 
 ```cs
-var second = data.Member("IntArray").Item(1).Value<int>().Unwrap().CreateWatcher(ticks);
-var two = data.Member("Dict").Item("two").Value<int>().Unwrap().CreateWatcher(ticks);
-var items = data.Member("Items").Count.Value<int>().Unwrap().CreateWatcher(ticks);
+var second = data.Member("IntArray").Item(1).Value<int>().CreateWatcher(ticks);
+var two = data.Member("Dict").Item("two").Value<int>().CreateWatcher(ticks);
+var items = data.Member("Items").Count.Value<int>().CreateWatcher(ticks);
 ```
 
 Any other kind fails with the property and its class, like `TextProperty`. A read fails on a string with more than 512 characters and on a whole collection with more than 1024 elements or slots. Pass a `ValueBounds` to `UnrealGame.Attach` for other limits.

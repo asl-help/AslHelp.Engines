@@ -183,12 +183,12 @@ public sealed class UnrealPathTests(
             Does.StartWith($"Can't read GWorld.GameMode.Data. Can't read the class of the object at {_fakeGame.UnreadableAddress}: "));
     }
 
-    // A member that the class of the live object doesn't have fails on the step with the class and the member.
+    // A member that the class of the live object doesn't have fails the read with the class and the member.
     [Test]
-    public void Member_MisspelledNameOnALiveObject_FailsOnTheStepWithClassAndName()
+    public void Read_MisspelledNameOnALiveObject_FailsWithClassAndName()
     {
         Assert.That(
-            _game.GWorld.Path.Member("Mana").UnwrapErr().Message,
+            _game.GWorld.Path.Member("Mana").Read().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.Mana. Class World doesn't have a property Mana."));
     }
 
@@ -245,8 +245,8 @@ public sealed class UnrealPathTests(
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(data.Unwrap().ToString(), Is.EqualTo("GWorld.GameMode.Data"));
-            Assert.That(gameMode.Unwrap().ToString(), Is.EqualTo("GWorld.GameMode"));
+            Assert.That(data.ToString(), Is.EqualTo("GWorld.GameMode.Data"));
+            Assert.That(gameMode.ToString(), Is.EqualTo("GWorld.GameMode"));
             Assert.That(_game.GWorld.Path.ToString(), Is.EqualTo("GWorld"));
         }
     }

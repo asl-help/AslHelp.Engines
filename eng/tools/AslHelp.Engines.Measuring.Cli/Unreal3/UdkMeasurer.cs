@@ -75,18 +75,25 @@ internal sealed class UdkMeasurer : IEngineMeasurer
         long started = Stopwatch.GetTimestamp();
 
         using var server = await UdkPlayer.StartAsync(player.Directory, cancellationToken).ConfigureAwait(false);
-        using RemoteProcessMemory memory = new(server.Process);
 
-        var startup = Stopwatch.GetElapsedTime(started);
-        logger.ServerReady(startup.TotalSeconds);
+        if (!RemoteProcessMemory.Open(server.Process).TryUnwrap(out var memory, out var openError))
+        {
+            return openError;
+        }
 
-        var measurement = Measure(memory, player.Directory, logger, cancellationToken);
+        using (memory)
+        {
+            var startup = Stopwatch.GetElapsedTime(started);
+            logger.ServerReady(startup.TotalSeconds);
 
-        // Fail the row, because the members of a server that dies during the searches end up in unmeasured with the wrong reason.
-        // Put the exit first, because a dead server does not have a module and its sections read as zeros, which fail the search.
-        return server.Process.HasExited
-            ? UdkPlayerError.PlayerExitedDuringMeasurement(server.Process.ExitCode, measurement.Error)
-            : measurement;
+            var measurement = Measure(memory, player.Directory, logger, cancellationToken);
+
+            // Fail the row, because the members of a server that dies during the searches end up in unmeasured with the wrong reason.
+            // Put the exit first, because a dead server does not have a module and its sections read as zeros, which fail the search.
+            return server.Process.HasExited
+                ? UdkPlayerError.PlayerExitedDuringMeasurement(server.Process.ExitCode, measurement.Error)
+                : measurement;
+        }
     }
 
     private Result<PlayerMeasurement> Measure(RemoteProcessMemory memory, string playerDirectory, ILogger logger, CancellationToken cancellationToken)

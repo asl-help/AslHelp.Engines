@@ -145,7 +145,6 @@ public sealed class UnrealProfileTests
     {
         var profile = UnrealProfile.Parse(Chunked).Unwrap();
 
-        string[] routes = ["5.8.4"];
         Type[] readers = [typeof(ChunkedNameTable), typeof(ChunkedObjectArray), typeof(FieldPropertyReader)];
 
         using (Assert.EnterMultipleScope())
@@ -153,7 +152,9 @@ public sealed class UnrealProfileTests
             Assert.That(profile.StructLayout, Is.EqualTo(new StructLayout(0x40, 0x48)));
             Assert.That(profile.ObjectArrayOffset, Is.Zero);
             Assert.That(profile.NameTableShape.Global, Is.EqualTo("NamePoolData"));
-            Assert.That(profile.NameTableLocator.Routes.Keys, Is.EqualTo(routes));
+            Assert.That(
+                FakeGame.RouteFailures(profile.NameTableLocator),
+                Is.EqualTo("No route located the address. '5.8.4': Step 1 failed. '48 8D 0D ?? ?? ?? ?? 8B FA' isn't in 'game.exe'."));
             Assert.That(ReaderTypes(profile), Is.EqualTo(readers));
         }
     }
@@ -255,9 +256,11 @@ public sealed class UnrealProfileTests
     {
         var profile = UnrealProfile.Parse(Indirect).Unwrap();
 
-        string[] routes = ["4.8.3", "4.10.4"];
-
-        Assert.That(profile.ObjectArrayLocator.Routes.Keys, Is.EqualTo(routes));
+        Assert.That(
+            FakeGame.RouteFailures(profile.ObjectArrayLocator),
+            Is.EqualTo(
+                "No route located the address. '4.8.3': Step 1 failed. '89 15 ?? ?? ?? ?? 85 D2' isn't in 'game.exe'. "
+                + "'4.10.4': Step 1 failed. '33 D2 89 1D ?? ?? ?? ??' isn't in 'game.exe'."));
     }
 
     // A document without a key parses, because a group of an engine without keys doesn't have one.
@@ -392,17 +395,17 @@ public sealed class UnrealProfileTests
         Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have versions."));
     }
 
-    // An offset that isn't a number or a 0x hex string up to 0x7FFFFFFF fails with its path and its value.
-    [TestCase("\"10\"", "'10'")]
-    [TestCase("\"0xZZ\"", "'0xZZ'")]
-    [TestCase("\"0x80000000\"", "'0x80000000'")]
-    [TestCase("true", "must be a number or a hex string")]
-    [TestCase("4294967296", "4294967296")]
-    public void Parse_OffsetNotHex_FailsWithTheOffsetPath(string value, string shown)
+    // An offset that isn't an integer or a 0x hex string up to 0x7FFFFFFF fails with its path and its value.
+    [TestCase("\"10\"")]
+    [TestCase("\"0xZZ\"")]
+    [TestCase("\"0x80000000\"")]
+    [TestCase("true")]
+    [TestCase("4294967296")]
+    public void Parse_OffsetNotHex_FailsWithTheOffsetPath(string value)
     {
         string message = UnrealProfile.Parse(Set(Item, value, "offsets", "UField", "Next")).UnwrapErr().Message;
 
-        Assert.That(message, Does.StartWith("The profile isn't valid. offsets.UField.Next").And.Contain(shown));
+        Assert.That(message, Is.EqualTo($"The profile's offsets.UField.Next is {value}, which isn't an integer or a 0x hex string up to 0x7FFFFFFF."));
     }
 
     // An offset written as a plain JSON number reads the same as its hex string.

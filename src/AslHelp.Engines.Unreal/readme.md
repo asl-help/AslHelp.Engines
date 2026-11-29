@@ -1,0 +1,113 @@
+# AslHelp.Engines.Unreal
+
+[![AslHelp.Engines.Unreal on NuGet](https://img.shields.io/nuget/vpre/AslHelp.Engines.Unreal?label=AslHelp.Engines.Unreal)](https://www.nuget.org/packages/AslHelp.Engines.Unreal)
+
+AslHelp.Engines.Unreal is a .NET library that reads names, objects, structs and properties from Unreal Engine 3, 4 and 5 games. It ships the profile documents of 4.0 to 5.8 and UDK 2010-06 to 2015-02, so it picks the offsets for a game and finds its globals on its own.
+
+## Install
+
+```
+dotnet add package AslHelp.Engines.Unreal
+```
+
+## Usage
+
+### Attaching
+
+`UnrealGame.Attach` reads the engine version from the file version of the executable, picks the shipped document for that version and finds the globals of the document in the game:
+
+```cs
+var game = UnrealGame.Attach(memory, module, ProfileGuessHandling.Allow).Unwrap();
+
+if (game.Selection!.Warning is { } warning)
+{
+    log(warning);
+}
+```
+
+- With `ProfileGuessHandling.Allow`, a version that no document lists falls back to the nearest listed version of the same major, with both versions in `Selection.Warning`. `Disallow` fails instead.
+- The executables of 4.0 to 4.7 don't have a version stamp, so pass the version as shown below.
+- A development build doesn't have its configuration in the name of its executable, so pass `UnrealConfiguration.Development` for it as shown below.
+- A game that's still starting can fail because its name table doesn't read yet. Attach again a little later.
+
+To pass the version or the configuration, or to add your own documents:
+
+```cs
+var catalog = UnrealProfile.CreateCatalog();
+catalog.AddFile("my-game.json").Unwrap();
+
+var target = UnrealTarget.Detect(memory, module, version: "4.27.2", configuration: UnrealConfiguration.Development).Unwrap();
+var selection = catalog.Select(target, ProfileGuessHandling.Disallow).Unwrap();
+var game = UnrealGame.Attach(memory, module, selection).Unwrap();
+```
+
+A document you add wins over a shipped document for the versions it lists.
+
+### Watching values
+
+A path starts at a root, like `game.GWorld.Path`, and goes into a member with each step:
+
+```cs
+var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+
+var hp = data.Member("Hp").Value<int>().Unwrap().CreateWatcher(ticks);
+var x = data.Member("Coord").Member("X").Value<int>().Unwrap().CreateWatcher(ticks);
+var anyHp = data.Member("Hp").Unwrap().CreateWatcher(ticks);
+```
+
+- `ticks` is the `ITickCounter` of your host. Watchers with the same counter read the steps their paths share once per tick, so give all of them the same counter.
+- Each step returns a `Result`. A typo or a wrong `T` fails the step when the object is there. A failed step or read is a `MemberPathError`.
+- `Member(name)` goes through an object pointer or into a struct, picked by the kind of the property. It looks the member up on the real class of the object, so a member that only a derived class has works too.
+- `Value<T>()` gives a watcher of `T`. The path itself gives a `Watcher<object?>` with the value in the type from the table below.
+- `Read()` and `Read<T>()` read the value once without a watcher.
+- The root keeps every path a step returned, so build your paths once and not on each tick.
+
+| Property | `T` and what a boxed watcher gives |
+|---|---|
+| `Int8Property`, `Int16Property`, `IntProperty`, `Int64Property` | `sbyte`, `short`, `int`, `long` |
+| `ByteProperty` (also `TEnumAsByte`), `UInt16Property`, `UInt32Property`, `UInt64Property` | `byte`, `ushort`, `uint`, `ulong` |
+| `FloatProperty`, `DoubleProperty`, `LargeWorldCoordinatesRealProperty` | `float`, `double`, `double` |
+| `BoolProperty` (also bitfields) | `bool` |
+| `EnumProperty` | the type of its underlying property, like `byte` |
+| `NameProperty`, `StrProperty` | `string`, a name with its number like `Actor_4` |
+| `ObjectProperty`, `ClassProperty`, `ComponentProperty`, `ObjectPtrProperty`, `ClassPtrProperty` | `Address`, a path goes on through it |
+| `WeakObjectProperty` | `Address` or 0 when the object is gone. A path goes on through it |
+| `StructProperty` | `StructValue` with each member by name, like `pos["X"]`. A path also goes on into it, like `Member("X")` |
+| `FVector` and `FRotator` | `Value<Vector>()` and `Value<Rotator>()` read them with doubles on every version, like `pos.X` |
+| `ArrayProperty` | an array of the element type, like `int[]` |
+| `SetProperty` | `HashSet<T>` of the element type |
+| `MapProperty` | `Dictionary<TKey, TValue>` |
+
+After a collection, an index or key goes into 1 element and `Count` reads the number of elements:
+
+```cs
+var second = data.Member("IntArray").Item(1).Value<int>().Unwrap().CreateWatcher(ticks);
+var two = data.Member("Dict").Item("two").Value<int>().Unwrap().CreateWatcher(ticks);
+var items = data.Member("Items").Count.Value<int>().Unwrap().CreateWatcher(ticks);
+```
+
+Any other kind fails with the property and its class, like `TextProperty`. A read fails on a string with more than 512 characters and on a whole collection with more than 1024 elements or slots. Pass a `ValueBounds` to `UnrealGame.Attach` for other limits.
+
+### Roots and lookups
+
+Every root gives its path through `.Path`:
+
+```cs
+var engineHp = game.GEngine.Path.Member("GameViewport").Member("World").Member("AuthorityGameMode").Member("FixtureData").Member("Hp");
+
+var item = game.FindPackage("/Script/Fixture").Unwrap().FindClass("FixtureItem").Unwrap().GetInstances().Unwrap()[0];
+var itemName = item.Path.Member("ItemName").Value<string>();
+
+var subsystem = game.FindSubsystem("MySubsystem").Unwrap();
+var score = subsystem.Path.Member("Score").Value<int>();
+```
+
+- `GEngine` starts at the engine object like `GWorld` at the world.
+- `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `GetInstances` and `GetDerivedClasses`.
+- `FindSubsystem` gives a root at a subsystem of the game instance. It needs a document of 4.22 or later.
+- `World` doesn't have any reflected properties on Unreal Engine 3, so start at `GEngine` or at an object from `GetInstances` on that engine.
+- `UnrealGame` keeps each class and package after the 1st read, so use it from 1 thread at a time.
+
+## License
+
+[0BSD](https://github.com/asl-help/AslHelp.Engines/blob/main/license.md)

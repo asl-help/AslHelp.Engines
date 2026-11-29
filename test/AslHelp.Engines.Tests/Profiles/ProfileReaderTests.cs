@@ -15,7 +15,9 @@ public sealed class ProfileReaderTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(profile.SpeedOffset, Is.EqualTo(0x10));
-            Assert.That(profile.ThingsLocator.Routes.Keys, Is.EqualTo(["1.0"]));
+            Assert.That(
+                RouteFailures(profile.ThingsLocator),
+                Is.EqualTo("No route located the address. '1.0': Step 1 failed. 'A1 ?? ?? ?? ??' isn't in 'fake.exe'."));
         }
     }
 

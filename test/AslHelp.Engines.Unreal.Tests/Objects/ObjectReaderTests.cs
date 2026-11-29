@@ -89,7 +89,7 @@ public sealed class ObjectReaderTests(
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.Name), CoreId);
         BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.Name + sizeof(int)), -2);
 
-        FakeMemory memory = new() { Layout = MemoryLayout.BigEndian32 };
+        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
         memory.Add(_object, bytes);
 
         Assert.That(CreateReader(memory).NameOf(_object).UnwrapErr().Message, Does.Contain("name number -2,"));

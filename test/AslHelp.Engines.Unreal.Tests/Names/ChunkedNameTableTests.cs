@@ -345,15 +345,6 @@ public sealed class ChunkedNameTableTests(
             Is.EqualTo($"Can't read the cursors of the name pool for name {KnownId}: reading {address} failed. No block contains {address}."));
     }
 
-    // A memory without a pointer size refuses every pointer read, so the read fails with that reason and does not throw.
-    [Test]
-    public void Read_MemoryWithoutPointerSize_Fails()
-    {
-        ChunkedNameTable table = new(new FakeMemory { Layout = default }, _pool);
-
-        Assert.That(table.Read(KnownId).UnwrapErr().Message, Does.Contain("pointer size of 0 bytes"));
-    }
-
     // A pool at the end of the address range wraps around to unreadable memory and does not throw, although the build turns on overflow checks.
     [Test]
     public void Read_PoolAtEndOfAddressRange_Fails()

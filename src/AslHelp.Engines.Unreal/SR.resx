@@ -192,9 +192,6 @@
   <data name="ObjectArrayElementsPerChunkBelowOne" xml:space="preserve">
     <value>ElementsPerChunk is {0}, which is below 1.</value>
   </data>
-  <data name="ObjectArrayPointerSizeUnsupported" xml:space="preserve">
-    <value>Can't read the object pointers of the object array at {0}: a pointer size of {1} bytes isn't 4 or 8.</value>
-  </data>
   <data name="ObjectClassUnreadable" xml:space="preserve">
     <value>Can't read the class of the object at {0}: reading {1} failed. {2} Check ObjectLayout.Class (0x{3}).</value>
   </data>

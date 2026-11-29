@@ -24,7 +24,7 @@ public sealed class BigEndianKindTests
     [SetUp]
     public void SetUp()
     {
-        _memory = new FakeMemory { Layout = MemoryLayout.BigEndian32 };
+        _memory = new FakeMemory { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
         _memory.Add(_object, new byte[0x100]);
         _memory.Add(_data, new byte[0x100]);
         _memory.Add(_property, new byte[0x100]);

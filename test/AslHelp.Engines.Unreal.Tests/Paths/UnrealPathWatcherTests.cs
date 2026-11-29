@@ -98,18 +98,16 @@ public sealed class UnrealPathWatcherTests(
         }
     }
 
-    // FailAction.Throw throws before the 1st good read with the path and the null object.
+    // A failed read before the 1st good one keeps the error with the path and the null object.
     [Test]
-    public void CreateWatcher_BeforeFirstGoodReadWithThrow_ThrowsWithThePath()
+    public void CreateWatcher_BeforeFirstGoodRead_KeepsTheErrorWithThePath()
     {
         var watcher = Watch("Hp");
-        watcher.FailAction = FailAction.Throw;
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
 
-        Assert.That(
-            () => watcher.Current,
-            Throws.InvalidOperationException.With.Message.StartsWith(
-                "Couldn't read GWorld.GameMode.Data.Hp. Can't read GWorld.GameMode.Data.Hp: GWorld.GameMode is null."));
+        _ = watcher.Current;
+
+        Assert.That(watcher.Error?.Message, Is.EqualTo("Can't read GWorld.GameMode.Data.Hp: GWorld.GameMode is null."));
     }
 
     // FloatFixtureData has a Hp that is a float, so the watcher keeps the int as Old and gives the float with a change.
@@ -177,11 +175,10 @@ public sealed class UnrealPathWatcherTests(
     public void CreateWatcher_UnsupportedKind_FailsWithThePropertyAndClass()
     {
         var watcher = Watch("TextValue");
-        watcher.FailAction = FailAction.Throw;
 
-        Assert.That(
-            () => watcher.Current,
-            Throws.InvalidOperationException.With.Message.Contains("TextValue is TextProperty, which the library doesn't read."));
+        _ = watcher.Current;
+
+        Assert.That(watcher.Error?.Message, Does.Contain("TextValue is TextProperty, which the library doesn't read."));
     }
 
     // The kind doesn't depend on memory, so the failure is a shape mismatch and a later read can't work.

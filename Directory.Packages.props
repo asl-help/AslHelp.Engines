@@ -7,9 +7,10 @@
 
   <!-- AslHelp packages. -->
   <ItemGroup>
-    <PackageVersion Include="AslHelp.Memory" Version="0.1.0-alpha.2" />
-    <PackageVersion Include="AslHelp.Memory.Remote" Version="0.1.0-alpha.2" />
-    <PackageVersion Include="AslHelp.Shared" Version="0.1.0-alpha.3" />
+    <PackageVersion Include="AslHelp.Memory" Version="1.0.0-preview.1" />
+    <PackageVersion Include="AslHelp.Memory.Remote" Version="1.0.0-preview.1" />
+    <PackageVersion Include="AslHelp.Options" Version="0.1.0-preview.1" />
+    <PackageVersion Include="AslHelp.Results" Version="0.1.0-preview.1" />
   </ItemGroup>
 
   <!-- Shared package versions. -->
@@ -21,7 +22,9 @@
     <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.371" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
     <PackageVersion Include="System.CommandLine" Version="3.0.0" />
-    <PackageVersion Include="ZstdSharp.Port" Version="0.8.8" />
+    <PackageVersion Include="System.Memory" Version="4.6.3" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.8" />
+    <PackageVersion Include="ZstdSharp.Port" Version="0.9.1" />
   </ItemGroup>
 
   <!-- Test package versions. -->
@@ -35,7 +38,7 @@
 
   <!-- Global packages. -->
   <ItemGroup>
-    <GlobalPackageReference Include="Meziantou.Polyfill" Version="1.0.173" />
+    <GlobalPackageReference Include="Meziantou.Polyfill" Version="1.0.174" />
     <GlobalPackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="5.0.0-1.25277.114" />
     <GlobalPackageReference Include="MinVer" Version="8.0.0" />
   </ItemGroup>

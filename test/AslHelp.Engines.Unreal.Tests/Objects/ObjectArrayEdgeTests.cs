@@ -111,38 +111,6 @@ public sealed class ObjectArrayEdgeTests(
         }
     }
 
-    // A memory without a pointer size refuses every pointer read, so each shape fails with that reason and doesn't throw.
-    [Test]
-    public void Read_MemoryWithoutPointerSize_YieldsOneFailureInEveryShape()
-    {
-        FakeMemory memory = new() { Layout = default };
-        memory.Add(_array, new byte[0x2000]);
-        memory.WriteInt32(_array, 1);
-        memory.WriteInt32(_array + IndirectLayout.NumElements, 1);
-        memory.WriteInt32(_array + IndirectLayout.NumChunks, 1);
-        memory.WriteInt32(_array + _itemLayout.NumElements, 1);
-        memory.WriteInt32(_array + _chunkedLayout.NumChunks, 1);
-
-        IObjectArray[] arrays =
-        [
-            new PointerObjectArray(memory, _array),
-            new IndirectObjectArray(memory, _array, IndirectLayout),
-            new ItemObjectArray(memory, _array, _itemLayout, Item),
-            new ChunkedObjectArray(memory, _array, _chunkedLayout, Item),
-        ];
-
-        using (Assert.EnterMultipleScope())
-        {
-            foreach (var array in arrays)
-            {
-                var items = array.Read(1).ToList();
-
-                Assert.That(items, Has.Count.EqualTo(1), array.GetType().Name);
-                Assert.That(items[0].UnwrapErr().Message, Does.Contain("pointer size of 0 bytes"), array.GetType().Name);
-            }
-        }
-    }
-
     // The table starts at the Objects offset of the array, so chunk 1 sits 1 pointer past that and not past the array.
     [Test]
     public void Read_IndirectTableAtObjectsOffset_ReadsEveryPointer()
@@ -557,52 +525,6 @@ public sealed class ObjectArrayEdgeTests(
         Assert.That(ReadAll(new ItemObjectArray(memory, _array, _itemLayout, item), 3), Is.EqualTo(Objects(0, 3)));
     }
 
-    // The block reads decode only 4-byte and 8-byte pointers, so a memory with 3-byte or 5-byte pointers fails in every shape
-    // instead of throwing or cutting each pointer to 4 bytes.
-    [TestCase(3)]
-    [TestCase(5)]
-    public void Read_PointerSizeNotFourOrEight_YieldsOneFailureInEveryShape(int pointerSize)
-    {
-        // Keep every address below 16 MB, so it fits in 3 bytes.
-        Address pointers = new(0x10_0000);
-        Address indirect = new(0x20_0000);
-        Address items = new(0x30_0000);
-        Address chunked = new(0x40_0000);
-        Address data = new(0x50_0000);
-        Address table = new(0x60_0000);
-        Address block = new(0x70_0000);
-        ObjectItemLayout item = new(0, 16);
-
-        FakeMemory memory = new() { Layout = new MemoryLayout((byte)pointerSize, ByteOrder.LittleEndian) };
-        memory.AddNameArray(pointers, data, 1, block);
-        memory.AddIndirectObjectArray(indirect, IndirectLayout, 1, block);
-        memory.AddItemObjectArray(items, _itemLayout, block, 1);
-        memory.AddChunkedObjectArray(chunked, _chunkedLayout, table, 1, block);
-        memory.Add(block, new byte[item.Size]);
-
-        (Address Array, IObjectArray Reader)[] shapes =
-        [
-            (pointers, new PointerObjectArray(memory, pointers)),
-            (indirect, new IndirectObjectArray(memory, indirect, IndirectLayout)),
-            (items, new ItemObjectArray(memory, items, _itemLayout, item)),
-            (chunked, new ChunkedObjectArray(memory, chunked, _chunkedLayout, item)),
-        ];
-
-        using (Assert.EnterMultipleScope())
-        {
-            foreach ((var array, var reader) in shapes)
-            {
-                var read = reader.Read(1).ToList();
-
-                Assert.That(read, Has.Count.EqualTo(1), reader.GetType().Name);
-                Assert.That(
-                    read[0].UnwrapErr().Message,
-                    Is.EqualTo($"Can't read the object pointers of the object array at {array}: a pointer size of {pointerSize} bytes isn't 4 or 8."),
-                    reader.GetType().Name);
-            }
-        }
-    }
-
     // Stopping at the 1st pointer reads neither the 2nd block nor the next chunk pointer, because a search can stop early.
     [Test]
     public void Read_ChunkedFirstPointerOnly_ReadsOnlyTheFirstBlock()
@@ -784,7 +706,7 @@ public sealed class ObjectArrayEdgeTests(
     [Test]
     public void Read_BigEndianItems_ReadsObjectAtItsOffset()
     {
-        FakeMemory memory = new() { Layout = MemoryLayout.BigEndian32 };
+        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
         memory.Add(new Address(0x1000), [0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x02]);
         memory.Add(
             new Address(0x2000),

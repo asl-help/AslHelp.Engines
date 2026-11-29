@@ -1,4 +1,5 @@
 using AslHelp.Engines.Profiles;
+using AslHelp.Memory;
 using AslHelp.Memory.Locating;
 using System.Linq;
 
@@ -72,6 +73,21 @@ internal sealed class FakeProfile(
 
         // Skip Failure, because the reader fails the document after the map when a part is missing.
         return new FakeProfile(speedOffset, thingsLocator!);
+    }
+
+    /// <summary>
+    ///     Locates a global of the made-up engine in a module of zeros,
+    ///     so no route matches and the failure lists each route in the order the locator tries them.
+    /// </summary>
+    /// <param name="locator">The routes to the global.</param>
+    /// <returns>
+    ///     The message of the failure.
+    /// </returns>
+    public static string RouteFailures(MemoryLocator locator)
+    {
+        BufferMemory memory = new(new Address(0x1000), new byte[0x100], MemoryLayout.X86);
+
+        return locator.Locate(memory, new MemoryModule("fake.exe", null, memory.Range)).UnwrapErr().Message;
     }
 
     private static string Write(string rootKeys, string[] versions)

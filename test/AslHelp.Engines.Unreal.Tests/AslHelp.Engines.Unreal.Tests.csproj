@@ -1,7 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net4.8.1;net11.0-windows</TargetFrameworks>
+    <TargetFrameworks>net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net4.8.1;net11.0</TargetFrameworks>
+  </PropertyGroup>
+
+  <!-- Add the attribute that marks the live tests as Windows-only, because .NET Framework doesn't have it. -->
+  <PropertyGroup>
+    <MeziantouPolyfill_IncludedPolyfills>$(MeziantouPolyfill_IncludedPolyfills);T:System.Runtime.Versioning.SupportedOSPlatformAttribute;</MeziantouPolyfill_IncludedPolyfills>
   </PropertyGroup>
 
   <ItemGroup>

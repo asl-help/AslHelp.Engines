@@ -4,6 +4,7 @@ using NUnit.Framework;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Threading;
 
 namespace AslHelp.Engines.Unreal.Tests;
@@ -11,6 +12,7 @@ namespace AslHelp.Engines.Unreal.Tests;
 /// <summary>
 ///     Runs 1 player process of the live tests with the memory of its executable module.
 /// </summary>
+[SupportedOSPlatform("windows")]
 internal sealed class StartedPlayer : IDisposable
 {
     private const int MaxStarts = 3;
@@ -80,7 +82,7 @@ internal sealed class StartedPlayer : IDisposable
 
         try
         {
-            memory = new RemoteProcessMemory(process);
+            memory = RemoteProcessMemory.Open(process).Unwrap();
 
             return (process, memory, memory.GetModule(Path.GetFileName(executablePath)).Unwrap());
         }

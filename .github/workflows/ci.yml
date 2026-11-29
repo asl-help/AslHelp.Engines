@@ -10,7 +10,55 @@ permissions:
   contents: read
 
 jobs:
-  windows:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [Engines, Engines.Unreal]
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+
+      - name: setup dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+
+      - name: restore
+        run: >
+          dotnet restore
+          test/AslHelp.${{ matrix.package }}.Tests/AslHelp.${{ matrix.package }}.Tests.csproj
+
+      - name: build
+        run: >
+          dotnet build
+          test/AslHelp.${{ matrix.package }}.Tests/AslHelp.${{ matrix.package }}.Tests.csproj
+          --no-restore
+          --binaryLogger:${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.package }}-${{ matrix.os }}.binlog
+
+      - name: upload binlog
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: binlog-${{ matrix.package }}-${{ matrix.os }}
+          path: "*.binlog"
+
+      - name: test
+        run: >
+          dotnet test
+          test/AslHelp.${{ matrix.package }}.Tests/AslHelp.${{ matrix.package }}.Tests.csproj
+          --no-build
+
+  # The tools only run on Windows, because they target net11.0-windows.
+  tools:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Fixtures, Fixtures.Cli, Measuring.Cli]
     runs-on: windows-latest
 
     steps:
@@ -26,26 +74,27 @@ jobs:
       - name: restore
         run: >
           dotnet restore
+          test/AslHelp.Engines.${{ matrix.project }}.Tests/AslHelp.Engines.${{ matrix.project }}.Tests.csproj
 
       - name: build
         run: >
           dotnet build
+          test/AslHelp.Engines.${{ matrix.project }}.Tests/AslHelp.Engines.${{ matrix.project }}.Tests.csproj
           --no-restore
-          --binaryLogger:${{ github.run_id }}-${{ github.run_attempt }}-windows.binlog
+          --binaryLogger:${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.project }}.binlog
 
       - name: upload binlog
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: binlog-windows
+          name: binlog-${{ matrix.project }}
           path: "*.binlog"
 
-      # Run 1 test project at a time, because the player tests of both take the machine-wide lock.
       - name: test
         run: >
           dotnet test
+          test/AslHelp.Engines.${{ matrix.project }}.Tests/AslHelp.Engines.${{ matrix.project }}.Tests.csproj
           --no-build
-          -m:1
 
   style-checks:
     runs-on: ubuntu-latest

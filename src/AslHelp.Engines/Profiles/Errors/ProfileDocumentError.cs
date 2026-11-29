@@ -21,9 +21,9 @@ internal abstract record ProfileDocumentError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a document that isn't valid JSON or has a value that doesn't read.
+    ///     Creates the error for a document that isn't valid JSON.
     /// </summary>
-    /// <param name="reason">The message of the failed read.</param>
+    /// <param name="reason">The message of the JSON reader.</param>
     /// <returns>
     ///     The error.
     /// </returns>
@@ -42,6 +42,19 @@ internal abstract record ProfileDocumentError : ResultError
     public static ProfileDocumentError Missing(IReadOnlyList<string> paths)
     {
         return new MissingError([.. paths]);
+    }
+
+    /// <summary>
+    ///     Creates the error for an offset that isn't an integer or a <c>"0x"</c> hex string up to 0x7FFFFFFF.
+    /// </summary>
+    /// <param name="path">The path of the offset, like <c>offsets.Thing.Speed</c>.</param>
+    /// <param name="value">The JSON text of the value.</param>
+    /// <returns>
+    ///     The error.
+    /// </returns>
+    public static ProfileDocumentError OffsetInvalid(string path, string value)
+    {
+        return new OffsetInvalidError(path, value);
     }
 
     /// <summary>
@@ -113,6 +126,13 @@ file sealed record MissingError(
     IReadOnlyList<string> Paths) : ProfileDocumentError
 {
     public override string Message => SR.FormatProfileMissing(string.Join(", ", Paths));
+}
+
+file sealed record OffsetInvalidError(
+    string Path,
+    string Value) : ProfileDocumentError
+{
+    public override string Message => SR.FormatProfileOffsetInvalid(Path, Value);
 }
 
 file sealed record OffsetNegativeError(

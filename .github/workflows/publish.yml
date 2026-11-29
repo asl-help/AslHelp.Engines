@@ -1,4 +1,4 @@
-name: release
+name: publish
 
 on:
   push:
@@ -13,14 +13,9 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  publish:
-    permissions:
-      contents: write
-      id-token: write
-
+  pack:
     needs: [ci]
     runs-on: ubuntu-latest
-    environment: release
 
     steps:
       - name: checkout
@@ -34,11 +29,47 @@ jobs:
           dotnet-version: |
             11.0.x
 
-      - name: pack
+      - name: pack AslHelp.Engines
         run: >
           dotnet pack
+          src/AslHelp.Engines/AslHelp.Engines.csproj
           --configuration Release
           --output artifacts/packages
+
+      - name: pack AslHelp.Engines.Unreal
+        run: >
+          dotnet pack
+          src/AslHelp.Engines.Unreal/AslHelp.Engines.Unreal.csproj
+          --configuration Release
+          --output artifacts/packages
+
+      - name: upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/packages
+          if-no-files-found: error
+
+  nuget:
+    permissions:
+      id-token: write
+
+    needs: [pack]
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: setup dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+
+      - name: download packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts/packages
 
       - name: nuget login
         id: login
@@ -53,9 +84,24 @@ jobs:
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
 
+  release:
+    permissions:
+      contents: write
+
+    needs: [nuget]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: download packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts/packages
+
       - name: github release
         run: >
           gh release create "$GITHUB_REF_NAME"
+          --repo "$GITHUB_REPOSITORY"
           --title "$GITHUB_REF_NAME"
           --generate-notes
           ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}

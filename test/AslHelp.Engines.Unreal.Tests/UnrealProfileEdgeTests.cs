@@ -72,7 +72,7 @@ public sealed class UnrealProfileEdgeTests
         Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile's offsets.UField.Next is -1, which is below 0."));
     }
 
-    // The largest hex string HexNumber takes reads as int.MaxValue and not as a failure.
+    // The largest hex string an offset takes reads as int.MaxValue and not as a failure.
     [Test]
     public void Parse_OffsetAtIntMax_Reads()
     {

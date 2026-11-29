@@ -1,0 +1,52 @@
+# AslHelp.Engines
+
+[![AslHelp.Engines on NuGet](https://img.shields.io/nuget/vpre/AslHelp.Engines?label=AslHelp.Engines)](https://www.nuget.org/packages/AslHelp.Engines)
+
+AslHelp.Engines is a small .NET library with the types that the asl-help engine libraries implement and share, like AslHelp.Engines.Unreal. Code that only uses these types doesn't depend on a specific engine.
+
+## Install
+
+```
+dotnet add package AslHelp.Engines
+```
+
+## Usage
+
+### Member paths
+
+An engine library gives its paths as `IMemberPath`. A path starts at a root of the game and goes into a member with each step:
+
+```cs
+Result<IMemberPath> health = root.Path.Member("Player").Member("Health");
+Watcher<object?> watcher = health.Unwrap().CreateWatcher(ticks);
+```
+
+- `Member(name)`, `Item(key)`, `Count` and `Value<T>()` return a `Result`. The steps after the 1st one come from extension members on `Result<IMemberPath>`, which pass the 1st failure on.
+- `Read()` and `Read<T>()` read the value once without a watcher.
+- A failed step or read is a `MemberPathError`. Its `IsShapeMismatch` is true for a path that doesn't fit the classes of the game, like a typo, and false for a read that can work later.
+- `PathKey` is an index or key. `PathKey.TryCreate(object)` takes any integer, a `string` or a `bool`.
+- `StructValue` is a struct with its members by name, with value equality so `Changed` works.
+- A host creates watchers from an `IWatcherSource` or an `IWatcherSource<T>`.
+- `TickMemo<T>` keeps 1 value for 1 tick of 1 counter, so the watchers of a counter read the shared steps of paths once per tick.
+
+### Profile documents
+
+`ProfileCatalog<TProfile>` picks the profile document of an engine for a `ProfileTarget`. You pass the mapper and the version parser of your engine:
+
+```cs
+var catalog = new ProfileCatalog<MyProfile>(MyProfile.Map, MyVersion.Parse);
+catalog.AddEmbedded(typeof(MyProfile).Assembly, "Profiles/").Unwrap();
+
+var fileVersion = FileVersionInfo.GetVersionInfo(module.Path!);
+var target = new ProfileTarget("my-engine", MyVersion.Parse(fileVersion.FileVersion!)!, "x64");
+var selection = catalog.Select(target, ProfileGuessHandling.Disallow).Unwrap();
+```
+
+- The version parser turns version text into the parts of a `ProfileVersion`, so your engine decides the order, like a rank for a release letter.
+- `ProfileReader` gives the mapper the parts every document has: `engine`, `key`, `versions`, `offsets` and `globals` as `MemoryLocator`s. A key at the root that the mapper doesn't read with `ReadObject` fails the document.
+- `Select` takes the document that lists the version. With `ProfileGuessHandling.Allow` it falls back to the nearest listed version with a warning.
+- A document added later wins, so your own document replaces a shipped document for the versions it lists.
+
+## License
+
+[0BSD](https://github.com/asl-help/AslHelp.Engines/blob/main/license.md)

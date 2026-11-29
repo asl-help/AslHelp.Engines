@@ -95,7 +95,7 @@ public sealed class PointerObjectArrayTests(
     [Test]
     public void Read_BigEndianMemory_ReadsPointersInItsByteOrder()
     {
-        FakeMemory memory = new() { Layout = MemoryLayout.BigEndian32 };
+        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
         memory.Add(new Address(0x1000), [0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x02]);
         memory.Add(new Address(0x2000), [0x80, 0x00, 0x00, 0x10, 0x80, 0x00, 0x00, 0x20]);
 

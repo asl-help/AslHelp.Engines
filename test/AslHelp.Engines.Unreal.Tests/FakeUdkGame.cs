@@ -54,6 +54,16 @@ internal sealed class FakeUdkGame
         """;
 
     /// <summary>
+    ///     The offset of the 4-byte mask in a bool property.
+    /// </summary>
+    public const int BitMaskOffset = 0x80;
+
+    /// <summary>
+    ///     The offset of the 4-byte word in the data object that has the bits of <c>bFirst</c>, <c>bSecond</c> and <c>bThird</c>.
+    /// </summary>
+    public const int BitsOffset = 0x8C;
+
+    /// <summary>
     ///     The value of <c>Coord.X</c> in the data object.
     /// </summary>
     public const int CoordX = 7;
@@ -114,8 +124,6 @@ internal sealed class FakeUdkGame
     public const string WideClassName = "フィクスチャ";
 
     private const int ArrayDimOffset = 0x40;
-    private const int BitMaskOffset = 0x80;
-    private const int BitsOffset = 0x8C;
     private const int ChildrenOffset = 0x4C;
     private const int ClassId = 1;
     private const int CoordOffset = 0xA4;

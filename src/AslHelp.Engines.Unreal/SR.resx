@@ -336,6 +336,12 @@
   <data name="TargetVersionInvalid" xml:space="preserve">
     <value>'{0}' isn't an Unreal Engine version, like 4.27.2, 2010-09 or 3.8225.</value>
   </data>
+  <data name="ValueBoolFieldMaskZero" xml:space="preserve">
+    <value>The field mask of {0} at {1} is 0, which has no bit. Check FieldMask of BoolProperty in the profile (0x{2}).</value>
+  </data>
+  <data name="ValueBoolMaskInvalid" xml:space="preserve">
+    <value>The bool mask of {0} at {1} is 0x{2}, which has no bit or bits in more than 1 byte. Check BitMask of BoolProperty in the profile (0x{3}).</value>
+  </data>
   <data name="ValueBoolMaskUnreadable" xml:space="preserve">
     <value>Can't read the bool mask of {0}: reading {1} failed. {2}</value>
   </data>

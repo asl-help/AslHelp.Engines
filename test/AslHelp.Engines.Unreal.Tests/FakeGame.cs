@@ -38,6 +38,10 @@ internal sealed class FakeGame
     public const int BitsOffset = 0x6A;
 
     /// <summary>
+    ///     The offset of the field mask in a bool property, <c>FieldMask</c> in the documents of <see cref="Document"/>.
+    /// </summary>
+    public const int BoolFieldMaskOffset = 0x73;
+    /// <summary>
     ///     The value of <c>ByteValue</c>.
     /// </summary>
     public const byte ByteValue = 200;
@@ -250,7 +254,6 @@ internal sealed class FakeGame
     public const int WideKind = 70_000;
 
     private const int BoolByteOffsetOffset = 0x71;
-    private const int BoolFieldMaskOffset = 0x73;
     private const int FieldChildPropertiesOffset = 0x50;
     private const string FieldShape = "ffield";
     private const string GEngineLocator = """{ "4.0": [{ "forward": "E1 E2 E3 ????????", "offset": 3 }, { "read": "global" }] }""";

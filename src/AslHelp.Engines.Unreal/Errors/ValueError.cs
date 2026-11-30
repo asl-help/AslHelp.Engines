@@ -9,6 +9,35 @@ namespace AslHelp.Engines.Unreal.Errors;
 internal abstract record ValueError : ResultError
 {
     /// <summary>
+    ///     Creates the error for a 1-byte field mask of a bool property that is 0, which means a wrong offset.
+    /// </summary>
+    /// <param name="property">The name of the property.</param>
+    /// <param name="address">The address of the field mask.</param>
+    /// <param name="offset">The offset of the field mask in the property in the profile.</param>
+    /// <returns>
+    ///     The error.
+    /// </returns>
+    public static ValueError BoolFieldMaskZero(string property, Address address, int offset)
+    {
+        return new BoolFieldMaskZeroError(property, address, offset);
+    }
+
+    /// <summary>
+    ///     Creates the error for a 4-byte mask of a bool property without a bit or with bits in more than 1 byte, which means a wrong offset.
+    /// </summary>
+    /// <param name="property">The name of the property.</param>
+    /// <param name="address">The address of the mask.</param>
+    /// <param name="mask">The mask as the game reads it.</param>
+    /// <param name="offset">The offset of the mask in the property in the profile.</param>
+    /// <returns>
+    ///     The error.
+    /// </returns>
+    public static ValueError BoolMaskInvalid(string property, Address address, uint mask, int offset)
+    {
+        return new BoolMaskInvalidError(property, address, mask, offset);
+    }
+
+    /// <summary>
     ///     Creates the error for a mask of a bool property that didn't read.
     /// </summary>
     /// <param name="property">The name of the property.</param>
@@ -220,6 +249,27 @@ internal abstract record ValueError : ResultError
     {
         return new WrongTypeError(property, className, readType, requestedType);
     }
+}
+
+file sealed record BoolFieldMaskZeroError(
+    string Property,
+    Address Address,
+    int Offset) : ValueError
+{
+    public override string Message => SR.FormatValueBoolFieldMaskZero(Property, Address, Offset.ToString("X", CultureInfo.InvariantCulture));
+}
+
+file sealed record BoolMaskInvalidError(
+    string Property,
+    Address Address,
+    uint Mask,
+    int Offset) : ValueError
+{
+    public override string Message => SR.FormatValueBoolMaskInvalid(
+        Property,
+        Address,
+        Mask.ToString("X", CultureInfo.InvariantCulture),
+        Offset.ToString("X", CultureInfo.InvariantCulture));
 }
 
 file sealed record BoolMaskUnreadableError(

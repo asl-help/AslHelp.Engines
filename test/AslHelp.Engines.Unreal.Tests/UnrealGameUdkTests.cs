@@ -122,6 +122,35 @@ public sealed class UnrealGameUdkTests
             Is.EqualTo((true, false, true)));
     }
 
+    // A mask in the 3rd byte of the word tests that byte, because the game stores the word little-endian.
+    [TestCase(0x0004_0000, true)]
+    [TestCase(0x0000_0004, false)]
+    public void Read_Unreal3BoolWithMaskInThirdByte_TestsThatByte(int bits, bool expected)
+    {
+        var game = _fakeGame.Attach();
+        var bThird = game.ClassOf(_fakeGame.Data).Unwrap().FindProperty("bThird").Unwrap();
+        _fakeGame.Memory.WriteInt32(bThird.Address + BitMaskOffset, 0x0004_0000);
+        _fakeGame.Memory.WriteInt32(_fakeGame.Data + BitsOffset, bits);
+
+        Assert.That(game.GWorld.Path.Member("Game").Member("FixtureData").Member("bThird").Read<bool>().Unwrap(), Is.EqualTo(expected));
+    }
+
+    // A real bool has its bit in 1 byte of the mask, so a mask with bits in 2 bytes or without a bit fails the read with the mask.
+    [TestCase(0x0001_0100)]
+    [TestCase(0)]
+    public void Read_Unreal3BoolMaskWithBitsInTwoBytesOrNone_FailsWithTheMask(int mask)
+    {
+        var game = _fakeGame.Attach();
+        var bThird = game.ClassOf(_fakeGame.Data).Unwrap().FindProperty("bThird").Unwrap();
+        _fakeGame.Memory.WriteInt32(bThird.Address + BitMaskOffset, mask);
+
+        Assert.That(
+            game.GWorld.Path.Member("Game").Member("FixtureData").Member("bThird").Read<bool>().UnwrapErr().Message,
+            Is.EqualTo(
+                $"Can't read GWorld.Game.FixtureData.bThird. The bool mask of bThird at {bThird.Address + BitMaskOffset} is 0x{mask:X}, "
+                + $"which has no bit or bits in more than 1 byte. Check BitMask of BoolProperty in the profile (0x{BitMaskOffset:X})."));
+    }
+
     // StringValue is a pointer and a count like an FString, the count with the terminator.
     [Test]
     public void Read_Unreal3String_ReadsTheText()

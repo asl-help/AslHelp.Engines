@@ -7,6 +7,7 @@ using NUnit.Framework;
 using System;
 using System.Buffers.Binary;
 using System.Linq;
+using System.Text;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
@@ -16,6 +17,8 @@ namespace AslHelp.Engines.Unreal.Tests;
 public sealed class ByteOrderTests(
     ByteOrder order)
 {
+    private const int BitMaskOffset = 0x40;
+
     private static readonly Address _array = new(0x1000);
     private static readonly Address _data = new(0x2000);
 
@@ -63,6 +66,63 @@ public sealed class ByteOrderTests(
         Assert.That(NameMembers.Read(_memory, _data).Unwrap(), Is.EqualTo((7, -2)));
     }
 
+    // The data pointer and the count of an FString sit in the byte order of the game and each character too.
+    [Test]
+    public void Read_String_ReadsTheSameText()
+    {
+        var container = new Address(0x4100);
+        var chars = new Address(0x5000);
+        _memory.Add(container, Ints((int)chars.Value, 4));
+        _memory.Add(chars, (order == ByteOrder.LittleEndian ? Encoding.Unicode : Encoding.BigEndianUnicode).GetBytes("Hi!\0"));
+        var access = (ValueAccess<string>)Property("Text", "StrProperty", 2 * sizeof(int)).Bind().Unwrap();
+
+        Assert.That(access.Read(_memory, container, null).Unwrap(), Is.EqualTo("Hi!"));
+    }
+
+    // The allocation bits of a sparse array sit in the byte order of the game, so the same slots read as used.
+    [Test]
+    public void ReadSlots_SparseArray_ReadsTheSameUsedSlots()
+    {
+        var container = new Address(0x4200);
+        _memory.Add(container, Ints(0x6000, 40, 0, 0, 0b101, 0b1000_0000, 0, 0, 0, 40));
+        SparseArray sparseArray = new("Set", new SparseArrayLayout(0, 4, 12, 16, 36), 0, 1024);
+        _ = sparseArray.ReadSlots(_memory, container).Unwrap();
+
+        Assert.That(
+            (sparseArray.IsUsed(0), sparseArray.IsUsed(1), sparseArray.IsUsed(2), sparseArray.IsUsed(38), sparseArray.IsUsed(39)),
+            Is.EqualTo((true, false, true, false, true)));
+    }
+
+    // The 2 cursors of a name pool sit in the byte order of the game. A byte cursor of 0x10000 read in the wrong order is 0x100,
+    // which ends the used bytes in front of the entry at 0x200.
+    [Test]
+    public void Read_PoolEntryInFrontOfTheByteCursor_ReadsTheName()
+    {
+        var pool = new Address(0x4300);
+        var block = new Address(0x7000);
+        byte[] bytes = new byte[0x300];
+        _memory.Add(pool, Ints(0, 0, 0x1_0000, (int)block.Value));
+        bytes[order == ByteOrder.LittleEndian ? 0x200 : 0x201] = 3 << 6;
+        Encoding.ASCII.GetBytes("Abc").CopyTo(bytes, 0x202);
+        _memory.Add(block, bytes);
+
+        Assert.That(new ChunkedNameTable(_memory, pool).Read(0x100).Unwrap(), Is.EqualTo("Abc"));
+    }
+
+    // The 4-byte mask of an Unreal Engine 3 bool reads as raw bytes, so its byte with the bit sits at the same place as the bit in the value.
+    [TestCase(0x0004_0000, true)]
+    [TestCase(0x0000_0004, false)]
+    public void Read_Unreal3BoolMask_TestsTheByteWithTheBit(int bits, bool expected)
+    {
+        var container = new Address(0x4400);
+        var property = Property("bFlag", "BoolProperty", sizeof(int));
+        _memory.Add(property.Address + BitMaskOffset, Ints(0x0004_0000));
+        _memory.Add(container, Ints(bits));
+        var access = (ValueAccess<bool>)property.Bind().Unwrap();
+
+        Assert.That(access.Read(_memory, container, false).Unwrap(), Is.EqualTo(expected));
+    }
+
     // Write each int in the byte order of the game.
     private byte[] Ints(params int[] values)
     {
@@ -85,12 +145,25 @@ public sealed class ByteOrderTests(
         return bytes;
     }
 
-    // Create an int property at offset 0 with a reader that only has the memory, because a read of numbers doesn't use the other readers.
+    // Create an int property at offset 0.
     private UnrealProperty IntProperty()
     {
-        var kindLayouts = KindLayouts.Read(new KindProfile("U", "Index", bitMaskBools: true, static (_, _) => null));
+        return Property("Value", "IntProperty", sizeof(int));
+    }
+
+    // Create a property at offset 0 with a reader that only has the memory, because a read of a value doesn't use the other readers.
+    // The kinds read the offsets of an FScriptArray and the bit mask of a bool at 0x40 in the property.
+    private UnrealProperty Property(string name, string className, int elementSize)
+    {
+        var kindLayouts = KindLayouts.Read(new KindProfile("U", "Index", bitMaskBools: true, static (type, member) => (type, member) switch
+        {
+            ("FScriptArray", "Data") => 0,
+            ("FScriptArray", "ArrayNum") => sizeof(int),
+            ("UBoolProperty", "BitMask") => BitMaskOffset,
+            _ => null,
+        }));
         ClassReader classReader = new(_memory, null!, null!, null!, null!, null!, kindLayouts);
 
-        return new UnrealProperty(classReader, new Address(0x3000), "Value", "IntProperty", 0x0, sizeof(int));
+        return new UnrealProperty(classReader, new Address(0x3000), name, className, 0x0, elementSize);
     }
 }

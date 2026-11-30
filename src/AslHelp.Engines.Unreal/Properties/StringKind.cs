@@ -2,7 +2,6 @@ using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Engines.Unreal.Structs;
 using AslHelp.Memory;
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
@@ -130,14 +129,7 @@ file sealed class StringAccess(
             return ValueError.Unreadable(container, Property.Name, data, error);
         }
 
-        // Swap the bytes of each character when the game's byte order isn't the host's, because the read copies the bytes as they are.
-        if (BitConverter.IsLittleEndian != (memory.Layout.ByteOrder == ByteOrder.LittleEndian))
-        {
-            for (int i = 0; i < chars.Length; i++)
-            {
-                chars[i] = (char)BinaryPrimitives.ReverseEndianness(chars[i]);
-            }
-        }
+        LayoutBytes.ToProcessOrder(chars, memory.Layout.ByteOrder);
 
         return length;
     }

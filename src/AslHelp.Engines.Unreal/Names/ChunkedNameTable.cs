@@ -138,7 +138,8 @@ internal sealed class ChunkedNameTable(
         bool wide = (header & WideBit) != 0;
         int end = offset + TextOffset + (length * (wide ? sizeof(char) : sizeof(byte)));
 
-        // Fail an entry that ends past the used bytes, because the engine never splits an entry across blocks and the text bytes that an id inside another entry reads as its header often give a long length.
+        // Fail an entry that ends past the used bytes, because the engine never splits an entry across blocks
+        // and the text bytes that an id inside another entry reads as its header often give a long length.
         if (end > used)
         {
             return NameTableError.EntryPastUsed(id, entry, block, end, used);
@@ -160,14 +161,15 @@ internal sealed class ChunkedNameTable(
         var address = _pool + _memory.Layout.PointerSize;
 
         // Read both cursors in 1 read, because the engine moves them together under the lock of the pool.
-        if (!_memory.Read<ulong>(address).TryUnwrap(out ulong cursors, out var error))
+        Span<byte> cursors = stackalloc byte[2 * sizeof(int)];
+
+        if (_memory.Read(address, cursors).TryUnwrapErr(out var error))
         {
             return NameTableError.CursorsUnreadable(id, address, error);
         }
 
-        (int current, int cursor) = unchecked(_memory.Layout.ByteOrder == ByteOrder.LittleEndian
-            ? ((int)cursors, (int)(cursors >> 32))
-            : ((int)(cursors >> 32), (int)cursors));
+        int current = LayoutBytes.Read<int>(cursors, _memory.Layout.ByteOrder);
+        int cursor = LayoutBytes.Read<int>(cursors.Slice(sizeof(int)), _memory.Layout.ByteOrder);
 
         if (block > current)
         {

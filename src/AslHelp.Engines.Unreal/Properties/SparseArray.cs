@@ -1,7 +1,6 @@
 using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Memory;
 using System;
-using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 
 namespace AslHelp.Engines.Unreal.Properties;
@@ -196,14 +195,7 @@ internal sealed class SparseArray
             return ValueError.Unreadable(container, _name, bits, error);
         }
 
-        // Swap the bytes of each word when the game's byte order isn't the host's, because the read copies the bytes as they are.
-        if (BitConverter.IsLittleEndian != (memory.Layout.ByteOrder == ByteOrder.LittleEndian))
-        {
-            for (int i = 0; i < words.Length; i++)
-            {
-                words[i] = BinaryPrimitives.ReverseEndianness(words[i]);
-            }
-        }
+        LayoutBytes.ToProcessOrder(words, memory.Layout.ByteOrder);
 
         return (data, slots);
     }

@@ -64,14 +64,7 @@ file sealed class NumberAccess<T>(
             return ValueError.Unreadable(data, Property.Name, data, error);
         }
 
-        // Swap the bytes of each number when the game's byte order isn't the host's, because the read copies the bytes as they are.
-        if (size > 1 && BitConverter.IsLittleEndian != (memory.Layout.ByteOrder == ByteOrder.LittleEndian))
-        {
-            for (int i = 0; i < bytes.Length; i += size)
-            {
-                bytes.Slice(i, size).Reverse();
-            }
-        }
+        LayoutBytes.ToProcessOrder(values, memory.Layout.ByteOrder);
 
         return Result.Ok();
     }

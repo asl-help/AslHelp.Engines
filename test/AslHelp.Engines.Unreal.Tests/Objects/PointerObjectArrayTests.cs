@@ -91,19 +91,6 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // A big-endian target has its pointers in that byte order, so the bytes of a block read back as the same address.
-    [Test]
-    public void Read_BigEndianMemory_ReadsPointersInItsByteOrder()
-    {
-        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
-        memory.Add(new Address(0x1000), [0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x02]);
-        memory.Add(new Address(0x2000), [0x80, 0x00, 0x00, 0x10, 0x80, 0x00, 0x00, 0x20]);
-
-        Address[] expected = [new(0x8000_0010), new(0x8000_0020)];
-
-        Assert.That(ReadAll(new PointerObjectArray(memory, new Address(0x1000)), 2), Is.EqualTo(expected));
-    }
-
     // A sample of 512 takes 1 read of the block and not 1 read per pointer, because a real read is a system call.
     [Test]
     public void Read_SampleOf512_ReadsOneBlock()

@@ -2,7 +2,6 @@ using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Memory;
 using System;
 using System.Buffers;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 
 namespace AslHelp.Engines.Unreal.Objects;
@@ -211,11 +210,9 @@ internal static class ObjectSlots
     /// </returns>
     public static Address PointerAt(ReadOnlySpan<byte> bytes, ByteOrder order)
     {
-        bool littleEndian = order == ByteOrder.LittleEndian;
-
         return bytes.Length == sizeof(ulong)
-            ? new Address(littleEndian ? BinaryPrimitives.ReadUInt64LittleEndian(bytes) : BinaryPrimitives.ReadUInt64BigEndian(bytes))
-            : new Address(littleEndian ? BinaryPrimitives.ReadUInt32LittleEndian(bytes) : BinaryPrimitives.ReadUInt32BigEndian(bytes));
+            ? new Address(LayoutBytes.Read<ulong>(bytes, order))
+            : new Address(LayoutBytes.Read<uint>(bytes, order));
     }
 
     /// <summary>

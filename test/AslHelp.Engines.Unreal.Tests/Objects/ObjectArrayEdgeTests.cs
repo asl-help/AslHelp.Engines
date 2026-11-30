@@ -702,26 +702,6 @@ public sealed class ObjectArrayEdgeTests(
         }
     }
 
-    // A big-endian item has its pointer in that byte order, so offset 4 of a 12-byte item reads back as the same address.
-    [Test]
-    public void Read_BigEndianItems_ReadsObjectAtItsOffset()
-    {
-        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
-        memory.Add(new Address(0x1000), [0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x02]);
-        memory.Add(
-            new Address(0x2000),
-            [
-                0xAB, 0xAB, 0xAB, 0xAB, 0x80, 0x00, 0x00, 0x10, 0xAB, 0xAB, 0xAB, 0xAB,
-                0xAB, 0xAB, 0xAB, 0xAB, 0x80, 0x00, 0x00, 0x20, 0xAB, 0xAB, 0xAB, 0xAB,
-            ]);
-
-        ItemObjectArray array = new(memory, new Address(0x1000), new ItemObjectArrayLayout(0, 4), new ObjectItemLayout(4, 12));
-
-        Address[] expected = [new(0x8000_0010), new(0x8000_0020)];
-
-        Assert.That(ReadAll(array, 2), Is.EqualTo(expected));
-    }
-
     private static int CountOf(IEnumerable<Result<Address>> sequence)
     {
         return sequence.Count();

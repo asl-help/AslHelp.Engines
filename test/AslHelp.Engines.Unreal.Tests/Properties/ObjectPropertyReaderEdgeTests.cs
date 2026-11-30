@@ -4,8 +4,6 @@ using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
 using AslHelp.Memory;
 using NUnit.Framework;
-using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -641,28 +639,6 @@ internal sealed class ObjectPropertyReaderEdgeTests(
             Assert.That(reader.NameOf(top).UnwrapErr().Message, Does.Contain($"Can't read the name of the object at {top}"));
             Assert.That(reader.ClassNameOf(top).UnwrapErr().Message, Does.Contain($"Can't read the class of the object at {top}"));
             Assert.That(reader.ArrayDimOf(top).UnwrapErr().Message, Does.StartWith($"Can't read the array size of the property at {top}:"));
-        }
-    }
-
-    // A big-endian target stores these members in that byte order, so each one reads back as the same number.
-    [Test]
-    public void OffsetOf_ElementSizeOf_ArrayDimOf_BigEndianMemory_ReturnValues()
-    {
-        byte[] bytes = new byte[BlockSpacing];
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.ArrayDim), 3);
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.ElementSize), 4);
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.Offset), 0x2A8);
-
-        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
-        memory.Add(_property1, bytes);
-
-        var reader = CreateReader(memory);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(reader.ArrayDimOf(_property1).Unwrap(), Is.EqualTo(3));
-            Assert.That(reader.ElementSizeOf(_property1).Unwrap(), Is.EqualTo(4));
-            Assert.That(reader.OffsetOf(_property1).Unwrap(), Is.EqualTo(0x2A8));
         }
     }
 

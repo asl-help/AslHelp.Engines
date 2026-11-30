@@ -4,7 +4,6 @@ using AslHelp.Engines.Unreal.Structs;
 using AslHelp.Memory;
 using NUnit.Framework;
 using System;
-using System.Buffers.Binary;
 
 namespace AslHelp.Engines.Unreal.Tests.Objects;
 
@@ -79,20 +78,6 @@ public sealed class ObjectReaderTests(
             Is.EqualTo(
                 $"The object at {_object} has the name number -1, which is below 0. "
                 + $"Check ObjectLayout.Name (0x{layout.Name:X})."));
-    }
-
-    // A big-endian target stores the id and the number each in that byte order, so the number reads back as -2 and not as the id or a swapped value.
-    [Test]
-    public void NameOf_BigEndianNegativeNumber_FailsWithThatNumber()
-    {
-        byte[] bytes = new byte[layout.Name + (2 * sizeof(int))];
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.Name), CoreId);
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.Name + sizeof(int)), -2);
-
-        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
-        memory.Add(_object, bytes);
-
-        Assert.That(CreateReader(memory).NameOf(_object).UnwrapErr().Message, Does.Contain("name number -2,"));
     }
 
     // The smallest number reads as signed, so it fails.

@@ -1,6 +1,5 @@
 using AslHelp.Memory;
 using System;
-using System.Buffers.Binary;
 using System.Globalization;
 
 namespace AslHelp.Engines.Unreal.Names;
@@ -46,10 +45,8 @@ internal static class NameMembers
             return error;
         }
 
-        var numberBytes = bytes.Slice(sizeof(int));
+        var order = memory.Layout.ByteOrder;
 
-        return memory.Layout.ByteOrder == ByteOrder.LittleEndian
-            ? (BinaryPrimitives.ReadInt32LittleEndian(bytes), BinaryPrimitives.ReadInt32LittleEndian(numberBytes))
-            : (BinaryPrimitives.ReadInt32BigEndian(bytes), BinaryPrimitives.ReadInt32BigEndian(numberBytes));
+        return (LayoutBytes.Read<int>(bytes, order), LayoutBytes.Read<int>(bytes.Slice(sizeof(int)), order));
     }
 }

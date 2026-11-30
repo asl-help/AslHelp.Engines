@@ -54,11 +54,21 @@ internal static class UnrealGame
     /// <returns>
     ///     A task that completes once the fixture has written the ready file.
     /// </returns>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException">The executable does not exist.</exception>
-    /// <exception cref="InvalidOperationException">The host cannot run anything or the player exits during the check.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The player doesn't write the ready file within <paramref name="timeout"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     An argument is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The executable does not exist.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The host cannot run anything or the player exits during the check.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The player doesn't write the ready file within <paramref name="timeout"/>.
+    /// </exception>
     public static async Task CheckAsync(
         IPlayerHost host,
         string playerDirectory,
@@ -129,9 +139,15 @@ internal static class UnrealGame
     /// <returns>
     ///     A task that completes once the ready file exists.
     /// </returns>
-    /// <exception cref="InvalidOperationException">The player exits during the wait.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The ready file doesn't exist within <paramref name="timeout"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The player exits during the wait.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The ready file doesn't exist within <paramref name="timeout"/>.
+    /// </exception>
     private static async Task WaitForReadyFileAsync(
         IHostedRun run,
         UnrealPlayer player,

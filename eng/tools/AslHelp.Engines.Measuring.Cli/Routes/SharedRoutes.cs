@@ -13,17 +13,25 @@ namespace AslHelp.Engines.Measuring.Cli.Routes;
 internal static class SharedRoutes
 {
     /// <summary>
+    ///     Represents the most executables that the search maps, decodes and searches at once: 4, because the decode of 1
+    ///     executable takes memory in its size and each search takes 1 core.
+    /// </summary>
+    public const int MaxParallelExecutables = 4;
+
+    /// <summary>
     ///     Maps the executable of each version once and searches the routes of each global.
     /// </summary>
     /// <param name="versions">The versions.</param>
     /// <param name="leastLiterals">The fewest unmasked bytes of a route, so a route doesn't match random data at run time.</param>
-    /// <param name="maxDegreeOfParallelism">The number of executables to map, decode and search at once, the same as the players of the run.</param>
+    /// <param name="maxDegreeOfParallelism">The number of executables to map, decode and search at once.</param>
     /// <param name="logger">The logger for an executable that fails to read.</param>
     /// <param name="cancellationToken">The token that stops the search.</param>
     /// <returns>
     ///     The routes by global, in the order of the globals of the versions.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static IReadOnlyDictionary<string, GlobalRoutes> Find(
         IReadOnlyList<RouteVersion> versions,
         int leastLiterals,
@@ -37,8 +45,6 @@ internal static class SharedRoutes
         try
         {
             // Cancel the reads too, because a version without a site never reaches the check of a candidate.
-            // Bound the reads and the searches like the players, because the decode of 1 executable takes memory in its size
-            // and each search takes 1 core.
             ParallelOptions options = new() { CancellationToken = cancellationToken, MaxDegreeOfParallelism = maxDegreeOfParallelism };
 
             Parallel.For(0, versions.Count, options, index =>
@@ -220,7 +226,7 @@ file sealed class GlobalSearch(
         return best;
     }
 
-    // Searches the versions at once up to the job limit, because each search scans a whole file and a candidate can have dozens of versions.
+    // Searches the versions at once up to the measurer's limit, because each search scans a whole file and a candidate can have dozens of versions.
     // Hands each version to 1 thread, because the cache of a version is not thread-safe. Adds the results in version order,
     // so the pick stays the same.
     private Dictionary<VersionCode, uint> Reach(RouteCandidate candidate, List<VersionCode> codes)
@@ -424,7 +430,7 @@ file sealed class VersionCode : IDisposable
     {
         if (!_results.TryGetValue(candidate, out var result))
         {
-            result = new SignatureScan(candidate).Search(_image);
+            result = RouteScan.Search(_image, candidate);
             _results[candidate] = result;
         }
 

@@ -46,7 +46,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// </summary>
     /// <param name="address">The address of the value.</param>
     /// <param name="value">The value.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void WriteInt32(Address address, int value)
     {
         BinaryPrimitives.WriteInt32LittleEndian(BytesAt(address, sizeof(int)), value);
@@ -57,7 +59,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// </summary>
     /// <param name="address">The address of the pointer.</param>
     /// <param name="value">The pointer.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void WritePointer(Address address, Address value)
     {
         BinaryPrimitives.WriteUInt32LittleEndian(BytesAt(address, sizeof(uint)), (uint)value.Value);
@@ -68,7 +72,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// </summary>
     /// <param name="address">The address of the 1st byte.</param>
     /// <param name="bytes">The bytes.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains all the bytes.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains all the bytes.
+    /// </exception>
     public void WriteBytes(Address address, ReadOnlySpan<byte> bytes)
     {
         bytes.CopyTo(BytesAt(address, bytes.Length));

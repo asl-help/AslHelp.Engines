@@ -1,5 +1,4 @@
 using AslHelp.Engines.Fixtures.Unreal3;
-using AslHelp.Engines.Measuring.Cli.Unreal3.Errors;
 using AslHelp.Memory;
 using AslHelp.Memory.Remote;
 using Microsoft.Extensions.Logging;
@@ -19,11 +18,25 @@ namespace AslHelp.Engines.Measuring.Cli.Unreal3;
 /// </summary>
 internal sealed class UdkMeasurer : IEngineMeasurer
 {
-    /// <inheritdoc/>
-    /// <remarks>
-    ///     Measures 1 player at a time, because each player runs a server under the machine-wide lock.
-    /// </remarks>
-    public int MaxDegreeOfParallelism => 1;
+    // Keeps the globals that replace targets.json, because the tests measure their own lists.
+    private readonly IReadOnlyDictionary<string, UdkTarget>? _replacementTargets;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="UdkMeasurer"/> class that finds the globals of <c>targets.json</c>.
+    /// </summary>
+    public UdkMeasurer()
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="UdkMeasurer"/> class that finds <paramref name="targets"/> instead of the
+    ///     globals of <c>targets.json</c>.
+    /// </summary>
+    /// <param name="targets">The globals to find by name.</param>
+    public UdkMeasurer(IReadOnlyDictionary<string, UdkTarget> targets)
+    {
+        _replacementTargets = targets;
+    }
 
     /// <inheritdoc/>
     public string Name => "unreal3";
@@ -37,9 +50,9 @@ internal sealed class UdkMeasurer : IEngineMeasurer
     public IReadOnlyDictionary<string, UdkTarget> Targets { get; private set; } = new Dictionary<string, UdkTarget>();
 
     /// <inheritdoc/>
-    public Result LoadTargets(string? path)
+    public Result LoadTargets()
     {
-        var read = UdkTargets.Read(path);
+        var read = _replacementTargets is null ? UdkTargets.ReadEmbedded() : Result.Ok(_replacementTargets);
 
         if (!read.TryUnwrap(out var targets, out var error))
         {
@@ -91,7 +104,7 @@ internal sealed class UdkMeasurer : IEngineMeasurer
             // Fail the row, because the members of a server that dies during the searches end up in unmeasured with the wrong reason.
             // Put the exit first, because a dead server does not have a module and its sections read as zeros, which fail the search.
             return server.Process.HasExited
-                ? UdkPlayerError.PlayerExitedDuringMeasurement(server.Process.ExitCode, measurement.Error)
+                ? new MeasureError(UdkSR.FormatPlayerExitedDuringMeasurement(server.Process.ExitCode), measurement.Error)
                 : measurement;
         }
     }
@@ -100,7 +113,7 @@ internal sealed class UdkMeasurer : IEngineMeasurer
     {
         if (!memory.GetModule(UdkInstall.ExecutableName).TryUnwrap(out var module, out var moduleError))
         {
-            return UdkPlayerError.ModuleNotLoaded(UdkInstall.ExecutableName, moduleError);
+            return new MeasureError(UdkSR.FormatModuleNotLoaded(UdkInstall.ExecutableName, moduleError.Message));
         }
 
         var moduleBase = module.Range.Start;

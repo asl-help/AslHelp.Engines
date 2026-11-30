@@ -42,7 +42,7 @@ public sealed class CommandLineFailureTests
     {
         const string Message = "Can't read '{0}' at {address} フ {{x}}.";
 
-        int code = await RunAsync(new ScriptedMeasurer(static _ => new TextError(Message)));
+        int code = await RunAsync(new ScriptedMeasurer(static _ => new MeasureError(Message)));
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
 
@@ -60,7 +60,7 @@ public sealed class CommandLineFailureTests
     {
         const string Message = "'{0}' is not valid at {path}.";
 
-        int code = await RunAsync(new ScriptedMeasurer(static _ => new TextError("not measured")) { TargetsError = Message });
+        int code = await RunAsync(new ScriptedMeasurer(static _ => new MeasureError("not measured")) { TargetsError = Message });
 
         using (Assert.EnterMultipleScope())
         {
@@ -73,7 +73,7 @@ public sealed class CommandLineFailureTests
     [Test]
     public async Task RunAsync_FailedResultWithEmptyMessage_FailsTheRow()
     {
-        int code = await RunAsync(new ScriptedMeasurer(static _ => new TextError(string.Empty)));
+        int code = await RunAsync(new ScriptedMeasurer(static _ => new MeasureError(string.Empty)));
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
         var root = report.RootElement;

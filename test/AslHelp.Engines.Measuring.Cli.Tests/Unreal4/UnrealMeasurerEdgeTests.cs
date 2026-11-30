@@ -6,10 +6,12 @@ using AslHelp.Engines.Measuring.Cli.Unreal4;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,18 +50,16 @@ public sealed class UnrealMeasurerEdgeTests
     private static readonly Guid _otherGuid = new("11111111-2222-3333-4444-555555555555");
     private static readonly string[] _secondGroup = ["4.11.2-win-x64-shipping"];
     private static readonly uint[] _sections = [CodeBuilder.CodeRva, DataRva];
+    private static readonly IReadOnlyDictionary<string, UnrealTarget> _targets = ReadTargets(TargetsFile);
 
     private TestFolder _folder = null!;
 
     private string Report => Path.Combine(_folder.Root, "report.json");
 
-    private string Targets => Path.Combine(_folder.Root, "targets.example");
-
     [SetUp]
     public void SetUp()
     {
         _folder = new TestFolder();
-        File.WriteAllText(Targets, TargetsFile);
     }
 
     [TearDown]
@@ -86,58 +86,6 @@ public sealed class UnrealMeasurerEdgeTests
         }
     }
 
-    // A filter that drops every real player fails with the folder and doesn't write a report, because an empty report reads like a clean run.
-    [Test]
-    public async Task RunAsync_FilterDropsEveryPlayer_FailsAsNoPlayers()
-    {
-        _ = WritePlayer(X64);
-
-        var (code, output, error) = await RunAsync(_folder.Root, "--targets", Targets, "--arch", "x86");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(output, Does.Not.Contain("skipped"));
-            Assert.That(error, Does.Contain("players: 0 unreal4").And.Contain(_folder.Root));
-            Assert.That(File.Exists(Report), Is.False);
-        }
-    }
-
-    // A value in another case or a missing value stops the parse, so a typo never measures the wrong players.
-    [TestCase("--arch", "X64")]
-    [TestCase("--arch", "x64 ")]
-    [TestCase("--config", "Shipping")]
-    [TestCase("--arch", null)]
-    [TestCase("--config", null)]
-    public async Task RunAsync_OptionInAnotherForm_FailsParse(string option, string? value)
-    {
-        _ = WritePlayer(X64);
-
-        var (code, _, error) = await RunAsync(_folder.Root, value is null ? [option] : [option, value]);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error, Is.Not.Empty);
-            Assert.That(File.Exists(Report), Is.False);
-        }
-    }
-
-    // An option written twice stops the parse, because 1 of the 2 values would drop out without an error.
-    [Test]
-    public async Task RunAsync_OptionTwice_FailsParse()
-    {
-        _ = WritePlayer(X64);
-
-        var (code, _, _) = await RunAsync(_folder.Root, "--arch", "x64", "--arch", "x86");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(File.Exists(Report), Is.False);
-        }
-    }
-
     // The order on the command line doesn't matter, so options can come before the folder.
     [Test]
     public async Task RunAsync_OptionsBeforeThePlayers_MeasuresThem()
@@ -148,10 +96,10 @@ public sealed class UnrealMeasurerEdgeTests
         using StringWriter error = new();
 
         int code = await CommandLine.RunAsync(
-            ["unreal4", "--arch", "x64", "--targets", Targets, "--output", Report, _folder.Root],
+            ["unreal4", "--output", Report, _folder.Root],
             output,
             error,
-            [new UnrealMeasurer()],
+            [new UnrealMeasurer(_targets)],
             new WriterLogger(output, error));
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
@@ -159,51 +107,7 @@ public sealed class UnrealMeasurerEdgeTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, error.ToString());
-            Assert.That(report.RootElement.GetProperty("players").GetArrayLength(), Is.EqualTo(1));
-        }
-    }
-
-    // The options belong to 1 engine, so the other engine refuses them before it starts a player.
-    [TestCase("--arch", "x64")]
-    [TestCase("--config", "shipping")]
-    public async Task RunAsync_OptionOnTheOtherEngine_FailsParse(string option, string value)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-
-        int code = await CommandLine.RunAsync(
-            ["unreal3", _folder.Root, "--output", Report, option, value],
-            output,
-            error,
-            [new UdkMeasurer(), new UnrealMeasurer()],
-            new WriterLogger(output, error));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain(option));
-            Assert.That(File.Exists(Report), Is.False);
-        }
-    }
-
-    // The help of the other engine stays as it was, without the options of this engine.
-    [Test]
-    public async Task RunAsync_OtherEngineHelp_LeavesOutArchAndConfig()
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-
-        int code = await CommandLine.RunAsync(
-            ["unreal3", "--help"],
-            output,
-            error,
-            [new UdkMeasurer(), new UnrealMeasurer()],
-            new WriterLogger(output, error));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero);
-            Assert.That(output.ToString(), Does.Not.Contain("--arch").And.Not.Contain("--config"));
+            Assert.That(report.RootElement.GetProperty("players").GetArrayLength(), Is.EqualTo(2));
         }
     }
 
@@ -252,7 +156,7 @@ public sealed class UnrealMeasurerEdgeTests
         string players = Path.Combine(_folder.Root, "pläyers {0} フォルダ");
         _ = WritePlayer(X64, players);
 
-        var (code, output, error) = await RunAsync(players, "--targets", Targets);
+        var (code, output, error) = await RunAsync(players);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
         var group = report.RootElement.GetProperty("groups")[0];
@@ -272,7 +176,7 @@ public sealed class UnrealMeasurerEdgeTests
         string players = Path.Combine(_folder.Root, new string('a', 100), new string('b', 100), new string('c', 100));
         _ = WritePlayer(X64, players);
 
-        var (code, _, error) = await RunAsync(players, "--targets", Targets);
+        var (code, _, error) = await RunAsync(players);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
 
@@ -290,7 +194,7 @@ public sealed class UnrealMeasurerEdgeTests
         _ = WritePlayer(X64);
         _ = WritePlayer(X86, executableGuid: _otherGuid);
 
-        var (code, _, error) = await RunAsync(_folder.Root, "--targets", Targets);
+        var (code, _, error) = await RunAsync(_folder.Root);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
         var players = report.RootElement.GetProperty("players");
@@ -317,7 +221,7 @@ public sealed class UnrealMeasurerEdgeTests
         _ = WritePlayer("4.9.2-win-x64-shipping");
         _ = WritePlayer("4.8.3-win-x64-shipping");
 
-        var (code, _, error) = await RunAsync(_folder.Root, "--targets", Targets);
+        var (code, _, error) = await RunAsync(_folder.Root);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
         var groups = report.RootElement.GetProperty("groups");
@@ -342,7 +246,7 @@ public sealed class UnrealMeasurerEdgeTests
         _ = WritePlayer("4.0.2-win-x64-shipping", size: 0x28);
         _ = WritePlayer("4.1.1-win-x64-shipping", size: 0x30);
 
-        var (code, _, error) = await RunAsync(_folder.Root, "--targets", Targets);
+        var (code, _, error) = await RunAsync(_folder.Root);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
         var players = report.RootElement.GetProperty("players");
@@ -367,9 +271,7 @@ public sealed class UnrealMeasurerEdgeTests
     {
         _ = WritePlayer("4.0.2-win-x64-shipping", size: 0x28);
         _ = WritePlayer("4.1.1-win-x64-shipping", size: 0x30);
-        await File.WriteAllTextAsync(Targets, """{ "Player": { "$type": "layout", "sizeNeeded": true, "members": { "Member": {} } } }""");
-
-        var (code, _, error) = await RunAsync(_folder.Root, "--targets", Targets);
+        var (code, _, error) = await RunAsync(_folder.Root, """{ "Player": { "$type": "layout", "sizeNeeded": true, "members": { "Member": {} } } }""");
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
 
@@ -389,11 +291,9 @@ public sealed class UnrealMeasurerEdgeTests
         _ = WritePlayer("4.0.2-win-x64-shipping", memberOffset: 0x10);
         _ = WritePlayer("4.1.1-win-x64-shipping", memberOffset: 0x18);
         string flag = needed ? "true" : "false";
-        await File.WriteAllTextAsync(
-            Targets,
-            $$"""{ "GWorld": { "$type": "global" }, "Player": { "$type": "layout", "members": { "Member": { "needed": {{flag}} } } } }""");
+        string targets = $$"""{ "GWorld": { "$type": "global" }, "Player": { "$type": "layout", "members": { "Member": { "needed": {{flag}} } } } }""";
 
-        var (code, _, error) = await RunAsync(_folder.Root, "--targets", Targets);
+        var (code, _, error) = await RunAsync(_folder.Root, targets);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
 
@@ -412,7 +312,7 @@ public sealed class UnrealMeasurerEdgeTests
         var player = WritePlayer(version);
         string pdb = PlayerId.Parse(version).PdbPath(player.Directory);
 
-        var (code, output, error) = await RunAsync(_folder.Root, "--targets", Targets);
+        var (code, output, error) = await RunAsync(_folder.Root);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
         var row = report.RootElement.GetProperty("players")[0];
@@ -433,9 +333,7 @@ public sealed class UnrealMeasurerEdgeTests
     {
         _ = WritePlayer(X64);
         _ = WritePlayer(X86);
-        await File.WriteAllTextAsync(Targets, """{ "GWorld": { "$type": "global" } }""");
-
-        var (code, _, error) = await RunAsync(_folder.Root, "--targets", Targets);
+        var (code, _, error) = await RunAsync(_folder.Root, """{ "GWorld": { "$type": "global" } }""");
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
         var groups = report.RootElement.GetProperty("groups");
@@ -460,9 +358,9 @@ public sealed class UnrealMeasurerEdgeTests
         Assert.That(measurer.SelectPlayers([], root.Parse([]), NullLogger.Instance), Is.Empty);
     }
 
-    // The filter keeps the version order of the folder, so the rows stay in natural order.
+    // The selection keeps the version order of the folder, so the rows stay in natural order.
     [Test]
-    public void SelectPlayers_Filter_KeepsTheOrder()
+    public void SelectPlayers_PlayerIds_KeepsTheOrder()
     {
         UnrealMeasurer measurer = new();
         RootCommand root = [.. measurer.Options];
@@ -470,10 +368,10 @@ public sealed class UnrealMeasurerEdgeTests
 
         var selected = measurer.SelectPlayers(
             [.. versions.Select(static version => new PlayerFolder("folder", version))],
-            root.Parse(["--arch", "x86"]),
+            root.Parse([]),
             NullLogger.Instance);
 
-        Assert.That(selected.Select(static player => player.Version), Is.EqualTo(_order));
+        Assert.That(selected.Select(static player => player.Version), Is.EqualTo(versions));
     }
 
     // A version before 4.0 gets dropped with a log line, because the shape table starts at 4.0.
@@ -502,8 +400,8 @@ public sealed class UnrealMeasurerEdgeTests
     {
         const string Old = "3.27.2-win-x64-shipping";
         var player = WritePlayer("4.2.1-win-x64-shipping");
-        UnrealMeasurer measurer = new();
-        measurer.LoadTargets(Targets).Unwrap();
+        UnrealMeasurer measurer = new(_targets);
+        measurer.LoadTargets().Unwrap();
 
         var result = await measurer.MeasureAsync(player with { Version = Old }, NullLogger.Instance, CancellationToken.None);
 
@@ -643,9 +541,16 @@ public sealed class UnrealMeasurerEdgeTests
     private static UnrealMeasurer Measurer()
     {
         UnrealMeasurer measurer = new();
-        measurer.LoadTargets(null).Unwrap();
+        measurer.LoadTargets().Unwrap();
 
         return measurer;
+    }
+
+    private static IReadOnlyDictionary<string, UnrealTarget> ReadTargets(string json)
+    {
+        using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
+
+        return UnrealTargets.Read(stream, "targets.example").Unwrap();
     }
 
     private PlayerFolder WritePlayer(
@@ -676,16 +581,16 @@ public sealed class UnrealMeasurerEdgeTests
         return new PlayerFolder(directory, version);
     }
 
-    private async Task<(int Code, string Output, string Error)> RunAsync(string players, params string[] options)
+    private async Task<(int Code, string Output, string Error)> RunAsync(string players, string targets = TargetsFile)
     {
         using StringWriter output = new();
         using StringWriter error = new();
 
         int code = await CommandLine.RunAsync(
-            ["unreal4", players, "--output", Report, .. options],
+            ["unreal4", players, "--output", Report],
             output,
             error,
-            [new UnrealMeasurer()],
+            [new UnrealMeasurer(ReadTargets(targets))],
             new WriterLogger(output, error));
 
         return (code, output.ToString(), error.ToString());

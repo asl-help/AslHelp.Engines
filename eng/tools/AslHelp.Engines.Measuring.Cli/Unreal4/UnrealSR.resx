@@ -12,12 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="ArchDescription" xml:space="preserve">
-    <value>Measures only the players of this architecture, such as x64.</value>
-  </data>
-  <data name="ConfigDescription" xml:space="preserve">
-    <value>Measures only the players of this build configuration, such as shipping.</value>
-  </data>
   <data name="ConstantOutOfRange" xml:space="preserve">
     <value>Constant {0} is {1}, past the 32 bits of a report value.</value>
   </data>

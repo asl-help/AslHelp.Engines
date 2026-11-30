@@ -38,59 +38,20 @@ public sealed class CommandLineEdgeCaseTests
         _folder.Delete();
     }
 
-    // A toolchain that lists 0 players for its options fails before the store, so a script never reads a step line as a player folder.
-    [Test]
-    public async Task RunAsync_BuildLists0Players_FailsBeforeTheStore()
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { ListedPlayers = [] };
-
-        int code = await RunBuildAsync(output, error, toolchain);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("player 1.0"));
-            Assert.That(_storeOpens, Is.Zero);
-            Assert.That(toolchain.Calls, Is.Empty);
-        }
-    }
-
-    // 2 listed ids with 1 pinned version fail before the store, because the 2nd store needs the folder that the 1st store moved.
-    [TestCase("1.0-a", "1.0-a")]
-    [TestCase("1.0-a", "1.0-A")]
-    public async Task RunAsync_BuildListsAPlayerTwice_FailsBeforeTheStore(string first, string second)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { ListedPlayers = [first, second], PinnedVersion = "1.0-a" };
-
-        int code = await RunBuildAsync(output, error, toolchain);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("player 1.0 lists the player 1.0-a twice."));
-            Assert.That(_storeOpens, Is.Zero);
-            Assert.That(toolchain.Calls, Is.Empty);
-        }
-    }
-
     // A bad 2nd player fails with the good 1st player still unbuilt, because every key is built before the store opens.
     [Test]
     public async Task RunAsync_Build2ndPlayerKeyFails_FailsBeforeTheStore()
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FakeToolchain toolchain = new("player");
+        FakeToolchain toolchain = new("player") { FailingStep = "AddKeyInputs 1.0-b" };
 
-        int code = await RunBuildAsync(output, error, toolchain, "--variant", "a", "--variant", "../x");
+        int code = await RunBuildAsync(output, error, toolchain, "--variant", "a", "--variant", "b");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("1.0-../x"));
+            Assert.That(error.ToString(), Does.Contain("AddKeyInputs 1.0-b failed"));
             Assert.That(_storeOpens, Is.Zero);
             Assert.That(toolchain.Calls, Is.Empty);
         }
@@ -390,27 +351,6 @@ public sealed class CommandLineEdgeCaseTests
         }
     }
 
-    // A toolchain that returns too few or too many folders fails before the 1st check, because the folders pair up with the players by position.
-    [TestCase(0)]
-    [TestCase(3)]
-    public async Task RunAsync_BuildReturnsWrongFolderCount_FailsBeforeTheChecks(int count)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { ReturnedFolders = [.. Enumerable.Repeat(_output, count)] };
-        _store = new();
-
-        int code = await RunBuildAsync(output, error, toolchain, "--variant", "a", "--variant", "b");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain($"player built 2 players but returned {count} folders."));
-            Assert.That(toolchain.Calls, Has.None.StartsWith("CheckAsync"));
-            Assert.That(_store.Files, Is.Empty);
-        }
-    }
-
     // A cancel during the 2nd check exits with a failure, doesn't print a failure text and keeps the 1st player stored.
     [Test]
     public async Task RunAsync_BuildCanceledDuring2ndCheck_Keeps1stAndPrintsNoFailure()
@@ -450,7 +390,7 @@ public sealed class CommandLineEdgeCaseTests
 
         string[] arguments = ["build", "player", "1.0", "--output", typed, "--variant", "a", "--variant", "b"];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _ => long.MaxValue, _projects);
 
         string first = PlayerPath(toolchain, "1.0-a");
         string second = PlayerPath(toolchain, "1.0-b");
@@ -465,7 +405,6 @@ public sealed class CommandLineEdgeCaseTests
     }
 
     // A player id with a non-ASCII char, a space, a bracket or a percent sign reaches the folder, the store path and the manifest as it is.
-    // The bars of the install and the store show it unchanged.
     [TestCase("ü日")]
     [TestCase("a b")]
     [TestCase("[rc]")]
@@ -474,8 +413,8 @@ public sealed class CommandLineEdgeCaseTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { Progress = new TransferProgress(1, 2) };
-        _store = new() { Progress = new TransferProgress(1, 2) };
+        FakeToolchain toolchain = new("player");
+        _store = new();
         string id = $"1.0-{variant}";
         string player = PlayerPath(toolchain, id);
 
@@ -487,7 +426,6 @@ public sealed class CommandLineEdgeCaseTests
             Assert.That(LastLines(output, 1), Is.EqualTo([player]));
             Assert.That(ManifestVersion(player), Is.EqualTo(id));
             Assert.That(_store.Files.ContainsKey(RemotePath(toolchain, id)), Is.True);
-            Assert.That(output.ToString(), Does.Contain($"player {id}: 50%").And.Contain($"{RemotePath(toolchain, id)}: 50%"));
         }
     }
 
@@ -507,7 +445,7 @@ public sealed class CommandLineEdgeCaseTests
         FakeToolchain toolchain = new("player");
         string[] arguments = [.. CommandLineParser.SplitCommandLine(line).Select(token => token == "OUT" ? _output : token)];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -531,7 +469,7 @@ public sealed class CommandLineEdgeCaseTests
 
         string[] arguments = ["build", "second", "1.0", "--output", _output, "--variant", "a"];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [first, second], OpenStore, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [first, second], OpenStore, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -552,7 +490,7 @@ public sealed class CommandLineEdgeCaseTests
 
         string[] arguments = ["build", "player", "1.0", "--output", _output, "--variant", "a"];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [other, toolchain], OpenStore, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [other, toolchain], OpenStore, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -586,7 +524,7 @@ public sealed class CommandLineEdgeCaseTests
     {
         string[] arguments = ["build", toolchain.Name, "1.0", "--output", _output, .. options];
 
-        return CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _projects, _ => long.MaxValue);
+        return CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _ => long.MaxValue, _projects);
     }
 
     private ICacheStore? OpenStore(TextWriter writer)

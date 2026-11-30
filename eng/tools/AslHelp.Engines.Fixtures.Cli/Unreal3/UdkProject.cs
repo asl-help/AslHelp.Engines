@@ -90,9 +90,15 @@ internal static class UdkProject
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="installDirectory"/> or <paramref name="classesDirectory"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="classesDirectory"/> does not exist.</exception>
-    /// <exception cref="FileNotFoundException">The install doesn't have <c>UDKGame/Config/DefaultEngineUDK.ini</c>.</exception>
-    /// <exception cref="IOException">A copy, the write or the move fails.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="classesDirectory"/> does not exist.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The install doesn't have <c>UDKGame/Config/DefaultEngineUDK.ini</c>.
+    /// </exception>
+    /// <exception cref="IOException">
+    ///     A copy, the write or the move fails.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The config file has neither <c>;ModEditPackages=MyMod</c> nor <c>ModEditPackages=Fixture</c> as a line.
     /// </exception>
@@ -142,8 +148,12 @@ internal static class UdkProject
     ///     Throws if the install in <paramref name="installDirectory"/> doesn't have <c>UDK.com</c>.
     /// </summary>
     /// <param name="installDirectory">The extracted install.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="installDirectory"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException">The install doesn't have <c>UDK.com</c>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="installDirectory"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The install doesn't have <c>UDK.com</c>.
+    /// </exception>
     public static void ThrowIfNoCompiler(string installDirectory)
     {
         ArgumentNullException.ThrowIfNull(installDirectory);
@@ -172,14 +182,22 @@ internal static class UdkProject
     /// <returns>
     ///     A task that completes once <c>UDKGame/Script/Fixture.u</c> is written.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="installDirectory"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException">The install doesn't have <c>UDK.com</c>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="installDirectory"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The install doesn't have <c>UDK.com</c>.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     The host cannot run anything or <c>UDK.com</c> exits with a code other than 0 or exits with 0 but does not write
     ///     <c>UDKGame/Script/Fixture.u</c>.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The compile runs longer than <paramref name="timeout"/>.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The compile runs longer than <paramref name="timeout"/>.
+    /// </exception>
     public static async Task MakeAsync(IPlayerHost host, string installDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
         ThrowIfNoCompiler(installDirectory);

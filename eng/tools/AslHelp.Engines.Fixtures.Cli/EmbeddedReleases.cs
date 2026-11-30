@@ -30,8 +30,12 @@ internal static class EmbeddedReleases<TRow>
     /// <returns>
     ///     The row of the version.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="spelling"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException"><see cref="All"/> doesn't have a row of <paramref name="spelling"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="spelling"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     <see cref="All"/> doesn't have a row of <paramref name="spelling"/>.
+    /// </exception>
     public static TRow Find(string spelling)
     {
         ArgumentNullException.ThrowIfNull(spelling);
@@ -63,7 +67,9 @@ internal static class EmbeddedReleases<TRow>
     /// <returns>
     ///     The rows in file order.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="json"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="json"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The file is not an array of rows or is the JSON literal <c>null</c>. A row is <c>null</c>, lacks a key, has an unknown
     ///     one, fails the checks of <typeparamref name="TRow"/>, has a sha1 that is not 40 lowercase hex chars or has a key of an
@@ -125,7 +131,9 @@ internal static class EmbeddedReleases<TRow>
     /// </summary>
     /// <param name="keys">The keys of the earlier rows.</param>
     /// <param name="release">The row.</param>
-    /// <exception cref="InvalidDataException">An earlier row has a key of <paramref name="release"/>.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     An earlier row has a key of <paramref name="release"/>.
+    /// </exception>
     private static void ThrowIfTaken(HashSet<string> keys, TRow release)
     {
         // Take the keys of 1 row as a set first, because a row may spell 2 of its keys the same.
@@ -146,7 +154,9 @@ internal static class EmbeddedReleases<TRow>
     /// <returns>
     ///     The rows in file order.
     /// </returns>
-    /// <exception cref="FileNotFoundException">The assembly doesn't have the resource.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The assembly doesn't have the resource.
+    /// </exception>
     private static IReadOnlyList<TRow> ReadEmbedded()
     {
         using var json = typeof(TRow).Assembly.GetManifestResourceStream(TRow.ReleasesResource)

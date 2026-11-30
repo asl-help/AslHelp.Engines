@@ -35,18 +35,41 @@ fixtures *args:
     # Exit with the code of the run or with 1 when dotnet did not start, because the script exits 0 after a failed command.
     exit ($LASTEXITCODE ?? 1)
 
-# Build the players of every pinned version of the toolchain into the folder, 1 version at a time, stream the output and print each result.
+# Build the players of every pinned version into the folder, 1 version at a time, print each result and delete each engine once the store has its players.
 [no-cd]
 [script("pwsh", "-NoLogo", "-NoProfile")]
 fixtures-all toolchain output:
     $releases = Get-Content -Raw '{{ justfile_directory() }}/eng/fixtures/{{ toolchain }}/releases.json' -ErrorAction Stop | ConvertFrom-Json
+    # Test the store variables without printing them, because a build stores its players only when all 3 are set.
+    $storeSet = [bool]($env:FIXTURES_DAV_URL -and $env:FIXTURES_DAV_USER -and $env:FIXTURES_DAV_TOKEN)
     $failed = 0
-    foreach ($version in $releases.version) {
+    foreach ($release in $releases) {
+        $version = $release.version
         $started = Get-Date
         # Show each line as it comes, because a failure prints its reason over several lines, and keep the lines for the result.
-        dotnet run --project '{{ justfile_directory() }}/eng/tools/AslHelp.Engines.Fixtures.Cli' -- build {{ toolchain }} $version --output '{{ output }}' 2>&1 | ForEach-Object { "$_" } | Tee-Object -Variable lines | Out-Host
+        dotnet run --project '{{ justfile_directory() }}/eng/tools/AslHelp.Engines.Fixtures.Cli' -- build {{ toolchain }} $version --output '{{ replace(output, "'", "''") }}' 2>&1 | ForEach-Object { "$_" } | Tee-Object -Variable lines | Out-Host
         $code = $LASTEXITCODE
         if ($code -ne 0) { $failed++ }
+        # Delete the engine once the store has its players, so the drive only needs room for 1 engine at a time. Skip a row without
+        # an app, because a UDK install becomes its player folder. Delete the marker of EngineMarker.cs first and stop at the 1st
+        # failed delete, so a delete that stops halfway never leaves half an engine that counts as installed.
+        if ($code -eq 0 -and $release.app) {
+            if (-not $storeSet) {
+                "$version engine kept: no store"
+            }
+            else {
+                $engine = Join-Path '{{ replace(output, "'", "''") }}' 'engines' $release.app
+                try {
+                    foreach ($path in "$engine/.fixtures-sha1", $engine, "$engine.manifest") {
+                        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop }
+                    }
+                }
+                catch {
+                    $failed++
+                    "$version engine not deleted: $_"
+                }
+            }
+        }
         "$version exit=$code seconds=$([int]((Get-Date) - $started).TotalSeconds) $($lines | Select-Object -Last 1)"
     }
     exit $failed

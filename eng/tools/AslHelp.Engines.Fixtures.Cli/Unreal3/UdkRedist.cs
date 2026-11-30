@@ -73,7 +73,9 @@ internal sealed class UdkRedist : IDisposable
     /// <returns>
     ///     The path of <c>Binaries/Redist/UE3Redist.exe</c>, else of <c>Binaries/Windows/UE3Redist.exe</c>, else <see langword="null"/>.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="installDirectory"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="installDirectory"/> is <see langword="null"/>.
+    /// </exception>
     public static string? FindPath(string installDirectory)
     {
         ArgumentNullException.ThrowIfNull(installDirectory);
@@ -99,8 +101,12 @@ internal sealed class UdkRedist : IDisposable
     /// </remarks>
     /// <param name="installDirectory">The extracted install.</param>
     /// <param name="version">The version, for the message.</param>
-    /// <exception cref="InvalidDataException">The redist doesn't have a zip in it or has a damaged one.</exception>
-    /// <exception cref="InvalidOperationException">The redist has the PhysX installer.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The redist doesn't have a zip in it or has a damaged one.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The redist has the PhysX installer.
+    /// </exception>
     public static void ThrowIfNeedsPhysXInstaller(string installDirectory, string version)
     {
         if (FindPath(installDirectory) is not { } redistPath)
@@ -124,9 +130,15 @@ internal sealed class UdkRedist : IDisposable
     /// <returns>
     ///     The open redist. Disposing it closes the file.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="redistPath"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException"><paramref name="redistPath"/> does not exist.</exception>
-    /// <exception cref="InvalidDataException">The file doesn't have a zip in it or has a damaged one.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="redistPath"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="redistPath"/> does not exist.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     The file doesn't have a zip in it or has a damaged one.
+    /// </exception>
     public static UdkRedist Open(string redistPath)
     {
         ArgumentNullException.ThrowIfNull(redistPath);
@@ -156,8 +168,12 @@ internal sealed class UdkRedist : IDisposable
     /// <returns>
     ///     The entry name of the cabinet or <see langword="null"/> if no x86 cabinet has the file.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="fileName"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidDataException">A cabinet is damaged.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="fileName"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     A cabinet is damaged.
+    /// </exception>
     public string? FindCabinet(string fileName)
     {
         ArgumentNullException.ThrowIfNull(fileName);
@@ -175,8 +191,12 @@ internal sealed class UdkRedist : IDisposable
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="entryName"/> or <paramref name="directory"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="IOException">The file exists or cannot be written.</exception>
-    /// <exception cref="InvalidDataException">The redist doesn't have an entry <paramref name="entryName"/> or it is damaged.</exception>
+    /// <exception cref="IOException">
+    ///     The file exists or cannot be written.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     The redist doesn't have an entry <paramref name="entryName"/> or it is damaged.
+    /// </exception>
     public void Extract(string entryName, string directory)
     {
         ArgumentNullException.ThrowIfNull(entryName);
@@ -200,7 +220,9 @@ internal sealed class UdkRedist : IDisposable
     /// <returns>
     ///     The map, with names compared without case.
     /// </returns>
-    /// <exception cref="InvalidDataException">A cabinet is damaged.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     A cabinet is damaged.
+    /// </exception>
     private Dictionary<string, string> ReadCabinets()
     {
         Dictionary<string, string> cabinets = [with(StringComparer.OrdinalIgnoreCase)];

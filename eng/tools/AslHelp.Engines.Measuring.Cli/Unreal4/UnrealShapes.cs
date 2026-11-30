@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Unreal4.Errors;
 using System;
 using System.Collections.Generic;
 
@@ -49,7 +48,7 @@ internal static class UnrealShapes
 
             if (shape is null)
             {
-                return UnrealLayoutError.ShapeNotListed(type, minor, rows[0].From);
+                return new MeasureError(UnrealSR.FormatShapeNotListed(type, minor, rows[0].From));
             }
 
             shapes[type] = shape.Value;
@@ -65,7 +64,9 @@ internal static class UnrealShapes
     /// <returns>
     ///     The spelling, such as <c>chunked</c>.
     /// </returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="shape"/> is not an <see cref="UnrealShape"/> member.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="shape"/> is not an <see cref="UnrealShape"/> member.
+    /// </exception>
     public static string NameOf(UnrealShape shape)
     {
         return shape switch

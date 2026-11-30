@@ -61,16 +61,26 @@ public sealed class UnrealTests
         Assert.That(unreal.ListPlayers("4.19", Parse(unreal, ["-a", "x86", "-c", "shipping"])), Is.EqualTo(["4.19.2-win-x86-shipping"]));
     }
 
-    // --arch and --config leave out the players that don't fit, also down to none, which the command line then refuses.
+    // --arch and --config leave out the players that don't fit.
     [TestCase("4.19", "x86", "shipping", new[] { "4.19.2-win-x86-shipping" })]
     [TestCase("4.19", "x64", null, new[] { "4.19.2-win-x64-shipping", "4.19.2-win-x64-development" })]
-    [TestCase("4.0", "x86", "development", new string[0])]
     public void ListPlayers_ArchAndConfig_NarrowTheList(string version, string? arch, string? config, string[] expected)
     {
         var unreal = NewUnreal();
         string[] args = [.. arch is null ? [] : new[] { "--arch", arch }, .. config is null ? [] : new[] { "--config", config }];
 
         Assert.That(unreal.ListPlayers(version, Parse(unreal, args)), Is.EqualTo(expected));
+    }
+
+    // 4.0 doesn't have an x86 development player, so the options leave none and the list throws with the typed version.
+    [Test]
+    public void ListPlayers_OptionsLeaveNoPlayer_ThrowsWithTheVersion()
+    {
+        var unreal = NewUnreal();
+
+        Assert.That(
+            () => unreal.ListPlayers("4.0", Parse(unreal, ["--arch", "x86", "--config", "development"])),
+            Throws.InvalidOperationException.With.Message.EqualTo("unreal4 4.0 doesn't have a player that fits the options."));
     }
 
     // A casing variant lists the pinned spelling, so the key and the folders never use the typed spelling.
@@ -197,13 +207,30 @@ public sealed class UnrealTests
         FakeUv uv = new(_folder.NewFolder(), 99);
         string engine = WriteEngine("UE_4.19");
 
-        string installed = await NewUnreal(uv: uv).InstallAsync("4.19.2-win-x64-shipping", _outputPath, Room(), null, CancellationToken.None);
+        string installed = await NewUnreal(uv: uv).InstallAsync("4.19.2-win-x64-shipping", _outputPath, null, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(installed, Is.EqualTo(engine));
             Assert.That(uv.Ran, Is.False);
         }
+    }
+
+    // A player of an installed engine needs the cook scratch, the same for every player of the version.
+    [TestCase("4.19.2-win-x64-shipping")]
+    [TestCase("4.19.2-win-x86-development")]
+    public void NeededBytes_PlayerOfAnInstalledEngine_NeedsTheCook(string player)
+    {
+        _ = WriteEngine("UE_4.19");
+
+        Assert.That(NewUnreal().NeededBytes(player, _outputPath), Is.EqualTo(UnrealEngine.CookBytes));
+    }
+
+    // A player of an unpinned version throws, so a typo fails before the drive check.
+    [Test]
+    public void NeededBytes_UnpinnedVersion_Throws()
+    {
+        Assert.That(() => NewUnreal().NeededBytes("3.99.0-win-x64-shipping", _outputPath), Throws.InvalidOperationException);
     }
 
     // A missing image fails with its docker build command before any step and before the scratch folder exists.
@@ -437,7 +464,7 @@ public sealed class UnrealTests
     {
         string player = _folder.NewFolder();
         string executable = Path.Combine(player, "Fixture", "Binaries", "Win32", "Fixture-Win32-Shipping.exe");
-        new UnrealFixtureManifest("4.19.2", "win-x86-shipping", UnrealConfig.Shipping, [], []).Write(player);
+        new UnrealFixtureManifest("4.19.2", "win-x86-shipping").Write(player);
         WriteBytes(player, Path.GetRelativePath(player, executable), File.ReadAllBytes(Path.Combine(Environment.SystemDirectory, "PING.EXE")));
 
         Assert.That(
@@ -462,8 +489,8 @@ public sealed class UnrealTests
                 opened = true;
                 return null;
             },
-            Path.Combine(AppContext.BaseDirectory, "projects"),
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            Path.Combine(AppContext.BaseDirectory, "projects"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -480,7 +507,14 @@ public sealed class UnrealTests
     {
         using StringWriter error = new();
 
-        _ = await CommandLine.RunAsync(["build", "unreal4", "--help"], _output, error, [NewUnreal()], _ => null, _projectDirectory, _ => long.MaxValue);
+        _ = await CommandLine.RunAsync(
+            ["build", "unreal4", "--help"],
+            _output,
+            error,
+            [NewUnreal()],
+            _ => null,
+            _ => long.MaxValue,
+            _projectDirectory);
 
         Assert.That(_output.ToString(), Does.Contain("--arch").And.Contains("x64").And.Contains("x86")
             .And.Contains("--config").And.Contains("shipping").And.Contains("development"));
@@ -505,8 +539,8 @@ public sealed class UnrealTests
             error,
             [unreal],
             _ => null,
-            Path.Combine(AppContext.BaseDirectory, "projects"),
-            _ => long.MaxValue);
+            DiskSpace.FreeBytes,
+            Path.Combine(AppContext.BaseDirectory, "projects"));
 
         string[] folders = [.. _output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).TakeLast(expected)];
 
@@ -639,12 +673,6 @@ public sealed class UnrealTests
         }
 
         return engine;
-    }
-
-    // Make room on a drive with the given free space, which by default always has room.
-    private DriveRoom Room(long freeBytes = long.MaxValue)
-    {
-        return new DriveRoom(_outputPath, _ => freeBytes, _output);
     }
 
     private Unreal NewUnreal(FakeBuildHost? buildHost = null, FakeUv? uv = null, string? buildDirectory = null)

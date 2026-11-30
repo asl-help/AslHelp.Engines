@@ -48,7 +48,7 @@ public sealed class UnrealEngineTests
         FakeUv uv = new(_folder.NewFolder(), 99);
         NewFinishedEngine(_release.Sha1);
 
-        string installed = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None);
+        string installed = await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -59,81 +59,40 @@ public sealed class UnrealEngineTests
 
     // An installed engine still needs the cook scratch, so a build never starts on a full drive.
     [Test]
-    [Platform("Win")]
-    public void InstallAsync_MarkerWithPinnedSha1AndNoRoomForTheCook_ThrowsAndSkipsTheTool()
+    public void NeededBytes_MarkerWithPinnedSha1_NeedsTheCook()
     {
-        FakeUv uv = new(_folder.NewFolder(), 0);
         NewFinishedEngine(_release.Sha1);
 
-        Assert.That(
-            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, Room(DiskSpace.MarginBytes + UnrealEngine.CookBytes - 1), CancellationToken.None),
-            Throws.InstanceOf<IOException>());
-
-        Assert.That(uv.Ran, Is.False);
+        Assert.That(UnrealEngine.NeededBytes(_release, _outputPath), Is.EqualTo(UnrealEngine.CookBytes));
     }
 
-    // The measure gets the row and the manifest path. The install starts once the drive has the measured bytes, the cook and the margin.
+    // A missing engine needs the largest pinned engine, because a release doesn't have its size before its download.
     [Test]
-    [Platform("Win")]
-    public async Task InstallAsync_NoFolder_MeasuresAndNeedsTheMeasuredBytes()
+    public void NeededBytes_NoFolder_NeedsTheLargestEngine()
     {
-        FakeUv uv = new(_folder.NewFolder(), 100, 0, $"if not exist \"{_enginePath}\" mkdir \"{_enginePath}\"");
-        long needed = 100 + UnrealEngine.CookBytes + DiskSpace.MarginBytes;
-
-        await Assert.ThatAsync(
-            () => NewEngine(uv).InstallAsync(_release, _outputPath, Room(needed - 1), CancellationToken.None),
-            Throws.InstanceOf<IOException>());
-
-        bool ranOnShortDrive = uv.Ran;
-        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(needed), CancellationToken.None);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(ranOnShortDrive, Is.False);
-            Assert.That(uv.Ran, Is.True);
-            Assert.That(uv.MeasureArguments, Does.EndWith($"--measure {_release.App} {_release.Build} {_release.Sha1} 1 {_enginePath}.manifest"));
-        }
+        Assert.That(
+            UnrealEngine.NeededBytes(_release, _outputPath),
+            Is.EqualTo(UnrealEngine.EngineBytes + UnrealEngine.CookBytes));
     }
 
-    // An interrupted install counts the bytes it already has, so a resume doesn't remove a finished engine for them. An old pin is gone before the measure.
-    [TestCase(60, null, 40)]
-    [TestCase(150, null, 0)]
-    [TestCase(60, "0000000000000000000000000000000000000000", 100)]
-    [Platform("Win")]
-    public async Task InstallAsync_FolderWithOtherFiles_NeedsOnlyTheMissingBytes(int partBytes, string? sha1, int missingBytes)
+    // The files of a stopped install stay for its resume and the files of an old pin free their space before the install, so both count.
+    [TestCase(null)]
+    [TestCase("0000000000000000000000000000000000000000")]
+    public async Task NeededBytes_FolderWithFiles_NeedsOnlyTheMissingBytes(string? sha1)
     {
-        FakeUv uv = new(_folder.NewFolder(), 100, 0, $"if not exist \"{_enginePath}\" mkdir \"{_enginePath}\"");
         _ = Directory.CreateDirectory(_enginePath);
-        await File.WriteAllBytesAsync(Path.Combine(_enginePath, "file.bin"), new byte[partBytes]);
+        await File.WriteAllBytesAsync(Path.Combine(_enginePath, "file.bin"), new byte[60]);
 
         if (sha1 is not null)
         {
             EngineMarker.Write(_enginePath, sha1);
         }
 
-        long needed = missingBytes + UnrealEngine.CookBytes + DiskSpace.MarginBytes;
-
-        await Assert.ThatAsync(
-            () => NewEngine(uv).InstallAsync(_release, _outputPath, Room(needed - 1), CancellationToken.None),
-            Throws.InstanceOf<IOException>());
-
-        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(needed), CancellationToken.None);
-
-        Assert.That(EngineMarker.Read(_enginePath), Is.EqualTo(_release.Sha1));
-    }
-
-    // A measure that doesn't print the size fails with the app before the install starts.
-    [Test]
-    [Platform("Win")]
-    public void InstallAsync_MeasureWithoutTheSize_ThrowsWithTheAppAndSkipsTheInstall()
-    {
-        FakeUv uv = new(_folder.NewFolder(), null, 0);
+        long fileBytes = 60 + (sha1?.Length ?? 0);
 
         Assert.That(
-            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None),
-            Throws.InstanceOf<InvalidDataException>().With.Message.Contains(_release.App));
-
-        Assert.That(uv.Ran, Is.False);
+            UnrealEngine.NeededBytes(_release, _outputPath),
+            Is.EqualTo(UnrealEngine.EngineBytes - fileBytes + UnrealEngine.CookBytes));
     }
 
     // A marker of another sha1 counts as not installed and the old files go, because files only the old build had would stay in the install.
@@ -146,7 +105,7 @@ public sealed class UnrealEngineTests
         string oldFile = Path.Combine(_enginePath, "file.bin");
         await File.WriteAllTextAsync(oldFile, "old");
 
-        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None);
+        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -166,7 +125,7 @@ public sealed class UnrealEngineTests
         string partFile = Path.Combine(_enginePath, "file.bin");
         await File.WriteAllTextAsync(partFile, "part");
 
-        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None);
+        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None);
 
         Assert.That(partFile, Does.Exist);
     }
@@ -179,7 +138,7 @@ public sealed class UnrealEngineTests
         FakeUv uv = new(_folder.NewFolder(), 0);
         _ = Directory.CreateDirectory(_enginePath);
 
-        string installed = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None);
+        string installed = await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None);
 
         string[] arguments =
         [
@@ -210,7 +169,7 @@ public sealed class UnrealEngineTests
         string engine = Path.Combine(_enginesPath, _releaseWithoutTags.App);
         _ = Directory.CreateDirectory(engine);
 
-        _ = await NewEngine(uv).InstallAsync(_releaseWithoutTags, _outputPath, Room(), CancellationToken.None);
+        _ = await NewEngine(uv).InstallAsync(_releaseWithoutTags, _outputPath, CancellationToken.None);
 
         Assert.That(uv.Arguments, Does.EndWith($" {_enginesPath} 0 {engine}.manifest"));
     }
@@ -226,7 +185,7 @@ public sealed class UnrealEngineTests
         FakeUv uv = new(folder, 0, copyLine);
         _ = Directory.CreateDirectory(_enginePath);
 
-        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None);
+        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None);
 
         Assert.That(await File.ReadAllTextAsync(copy), Does.Contain("--check-reader"));
     }
@@ -239,7 +198,7 @@ public sealed class UnrealEngineTests
         FakeUv uv = new(_folder.NewFolder(), 0);
         _ = Directory.CreateDirectory(_enginePath);
 
-        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None);
+        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None);
 
         Assert.That(Path.GetDirectoryName(uv.ScriptPath), Is.Not.SamePath(uv.WorkingDirectory));
     }
@@ -252,7 +211,7 @@ public sealed class UnrealEngineTests
         FakeUv uv = new(_folder.NewFolder(), 0);
         _ = Directory.CreateDirectory(_enginePath);
 
-        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None);
+        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None);
 
         Assert.That(Path.GetDirectoryName(uv.ScriptPath), Does.Not.Exist);
     }
@@ -265,7 +224,7 @@ public sealed class UnrealEngineTests
         FakeUv uv = new(_folder.NewFolder(), 0, "echo download: 5 MiB/s", "echo text.bin");
         _ = Directory.CreateDirectory(_enginePath);
 
-        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None);
+        _ = await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None);
 
         Assert.That(_output.ToString(), Does.Contain("download: 5 MiB/s").And.Contain("text.bin"));
     }
@@ -278,7 +237,7 @@ public sealed class UnrealEngineTests
         FakeUv uv = new(_folder.NewFolder(), 10, "echo stored login expired");
 
         Assert.That(
-            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None),
+            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None),
             Throws.InvalidOperationException
                 .With.Message.Contains("just legendary auth")
                 .And.Message.Contains("stored login expired"));
@@ -293,7 +252,7 @@ public sealed class UnrealEngineTests
         _ = Directory.CreateDirectory(_enginePath);
 
         Assert.That(
-            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None),
+            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None),
             Throws.TypeOf<InvalidDataException>().With.Message.Contains("abc").And.Message.Contains("def").And.Message.Contains("releases.json"));
         Assert.That(EngineMarker.Read(_enginePath), Is.Null);
     }
@@ -306,7 +265,7 @@ public sealed class UnrealEngineTests
         FakeUv uv = new(_folder.NewFolder(), 12);
 
         Assert.That(
-            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None),
+            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None),
             Throws.InvalidOperationException.With.Message.Contains("just legendary uninstall --keep-files UE_4.19"));
     }
 
@@ -319,7 +278,7 @@ public sealed class UnrealEngineTests
         _ = Directory.CreateDirectory(_enginePath);
 
         Assert.That(
-            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None),
+            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None),
             Throws.TypeOf<InvalidDataException>().With.Message.Contains("Engine/file.bin").And.Message.Contains("bad files: 1"));
         Assert.That(EngineMarker.Read(_enginePath), Is.Null);
     }
@@ -333,7 +292,7 @@ public sealed class UnrealEngineTests
         _ = Directory.CreateDirectory(_enginePath);
 
         Assert.That(
-            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None),
+            async () => await NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None),
             Throws.InvalidOperationException
                 .With.Message.Contains("UE_4.19")
                 .And.Message.Contains("code 7")
@@ -351,7 +310,7 @@ public sealed class UnrealEngineTests
         _ = Directory.CreateDirectory(_enginePath);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => NewEngine(uv).InstallAsync(_release, _outputPath, Room(), CancellationToken.None));
+            () => NewEngine(uv).InstallAsync(_release, _outputPath, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("line15").And.Contain("line6").And.Not.Contain("line5"));
     }
@@ -367,7 +326,7 @@ public sealed class UnrealEngineTests
         };
 
         Assert.That(
-            async () => await engine.InstallAsync(_release, _outputPath, Room(), CancellationToken.None),
+            async () => await engine.InstallAsync(_release, _outputPath, CancellationToken.None),
             Throws.TypeOf<FileNotFoundException>()
                 .With.Message.Contains("winget install astral-sh.uv")
                 .And.InnerException.TypeOf<Win32Exception>());
@@ -383,7 +342,7 @@ public sealed class UnrealEngineTests
         using CancellationTokenSource cancellation = new(_cancelDelay);
 
         await Assert.ThatAsync(
-            () => NewEngine(uv).InstallAsync(_release, _outputPath, Room(), cancellation.Token).WaitAsync(_exitTimeout),
+            () => NewEngine(uv).InstallAsync(_release, _outputPath, cancellation.Token).WaitAsync(_exitTimeout),
             Throws.InstanceOf<OperationCanceledException>());
 
         using (Assert.EnterMultipleScope())
@@ -391,12 +350,6 @@ public sealed class UnrealEngineTests
             Assert.That(Path.GetDirectoryName(uv.ScriptPath), Does.Not.Exist);
             Assert.That(EngineMarker.Read(_enginePath), Is.Null);
         }
-    }
-
-    // Make room on a drive with the given free space, which by default always has room.
-    private DriveRoom Room(long freeBytes = long.MaxValue)
-    {
-        return new DriveRoom(_outputPath, _ => freeBytes, _output);
     }
 
     private UnrealEngine NewEngine(FakeUv uv)

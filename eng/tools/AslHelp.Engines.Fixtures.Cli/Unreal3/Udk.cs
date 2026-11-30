@@ -34,6 +34,11 @@ internal sealed class Udk(
     /// </summary>
     private const int BuildVersion = 2;
 
+    /// <summary>
+    ///     Represents the size of the largest pinned installer with its extracted install, 1.9 GB and 3.6 GiB, rounded up: 6 GiB.
+    /// </summary>
+    private const long InstallBytes = 6L << 30;
+
     private const string InstallPrefix = "udk-";
 
     /// <summary>
@@ -67,7 +72,9 @@ internal sealed class Udk(
     ///     the key is built before the install exists. The installer sha1 pins the import tables they are read from and the
     ///     redist they come from. <c>BuildVersion</c> pins the code that reads them.
     /// </remarks>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="projectDirectory"/> does not exist. Nothing is added.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="projectDirectory"/> does not exist. Nothing is added.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     <see cref="EmbeddedReleases{UdkRelease}.All"/> doesn't have a row of <paramref name="player"/>.
     /// </exception>
@@ -94,14 +101,28 @@ internal sealed class Udk(
 
     /// <inheritdoc/>
     /// <remarks>
+    ///     A missing install needs <see cref="InstallBytes"/> for its installer and its extraction, because a release doesn't
+    ///     have its size before the download. An existing install needs nothing more, because the build only adds a few files to it.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    ///     <see cref="EmbeddedReleases{UdkRelease}.All"/> doesn't have a row of <paramref name="player"/>.
+    /// </exception>
+    public long NeededBytes(string player, string outputDirectory)
+    {
+        var release = EmbeddedReleases<UdkRelease>.Find(player);
+        string installDirectory = InstallDirectoryOf(Path.GetFullPath(outputDirectory), release);
+
+        return Directory.Exists(installDirectory) ? 0 : InstallBytes;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
     ///     The install goes to <c>udk-&lt;version&gt;</c> under <paramref name="outputDirectory"/> and the installer to
     ///     <c>downloads</c> next to it. The folder spells the version as in <see cref="EmbeddedReleases{UdkRelease}.All"/>. An existing
     ///     install folder sends no request, so a cached install works offline. A missing one sends 1 request, the pinned
-    ///     download. Room is made before the download for the bytes the server still sends and before the extraction for the sizes
-    ///     in the zip. The installer and its partial download stay. The install folders of other versions may go, because the cached
-    ///     installer gives them back without a download. Only a failed build leaves one, because a built install becomes the player
-    ///     folder. An install whose redist has the PhysX installer, UDK 2009-11, is refused once it is extracted. An install without
-    ///     a redist passes. The runtime step reports a missing redist if it needs one.
+    ///     download. The installer and its partial download stay. Only a failed build leaves an install folder, because a built install
+    ///     becomes the player folder. An install whose redist has the PhysX installer, UDK 2009-11, is refused once it is extracted.
+    ///     An install without a redist passes. The runtime step reports a missing redist if it needs one.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     ///     <see cref="EmbeddedReleases{UdkRelease}.All"/> doesn't have a row of <paramref name="player"/> or the install needs the PhysX installer.
@@ -109,13 +130,11 @@ internal sealed class Udk(
     public async Task<string> InstallAsync(
         string player,
         string outputDirectory,
-        DriveRoom room,
         IProgress<TransferProgress>? progress,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(outputDirectory);
-        ArgumentNullException.ThrowIfNull(room);
 
         // Look the version up first, so an unpinned version touches neither the network nor the disk
         // and every spelling of a version shares 1 install folder.
@@ -134,18 +153,7 @@ internal sealed class Udk(
 
         var file = release.File;
         string installerPath = InstallerPathOf(output, release);
-        string[] keep = [installerPath, installerPath + TempPaths.PartialSuffix];
-        string[] otherInstalls = Directory.Exists(output) ? [.. Directory.EnumerateDirectories(output, $"{InstallPrefix}*")] : [];
-
-        await downloader.DownloadAsync(
-            file.Url,
-            installerPath,
-            file.Hash,
-            bytes => room.MakeFor(new InstallSpace(bytes, 0, keep, otherInstalls)),
-            progress,
-            cancellationToken).ConfigureAwait(false);
-
-        room.MakeFor(new InstallSpace(SelfExtractingZip.UnpackedBytes(installerPath), 0, keep, otherInstalls));
+        await downloader.DownloadAsync(file.Url, installerPath, file.Hash, progress, cancellationToken).ConfigureAwait(false);
 
         // Extract the zip after the UnSetup stub directly, so UnSetup never runs and nothing goes into the registry.
         SelfExtractingZip.Extract(installerPath, installDirectory);
@@ -173,11 +181,15 @@ internal sealed class Udk(
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="installDirectory"/>, <paramref name="projectDirectory"/> or <paramref name="players"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="projectDirectory"/> doesn't have a <c>Classes</c> folder.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="projectDirectory"/> doesn't have a <c>Classes</c> folder.
+    /// </exception>
     /// <exception cref="FileNotFoundException">
     ///     The install doesn't have a config file, <c>UDK.com</c>, <c>UDK.exe</c> or a redist for a missing DLL.
     /// </exception>
-    /// <exception cref="IOException">A copy or the write fails.</exception>
+    /// <exception cref="IOException">
+    ///     A copy or the write fails.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The config file doesn't have a <c>ModEditPackages</c> line to change, a file that <c>UDK.exe</c> or a DLL it
     ///     loads imports is not a PE file or the redist does not give every DLL.
@@ -187,8 +199,12 @@ internal sealed class Udk(
     ///     redist lists a missing DirectX DLL, the host cannot run anything or a runtime tool or <c>UDK.com</c> exits with a
     ///     code other than 0. <c>UDK.com</c> exits with 0 but does not write <c>UDKGame/Script/Fixture.u</c>.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The compile runs longer than <see cref="UdkProject.DefaultMakeTimeout"/>.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The compile runs longer than <see cref="UdkProject.DefaultMakeTimeout"/>.
+    /// </exception>
     public async Task<IReadOnlyList<string>> BuildAsync(
         string installDirectory,
         string projectDirectory,
@@ -214,12 +230,18 @@ internal sealed class Udk(
     /// <remarks>
     ///     <see cref="UdkServer.CheckAsync"/> runs the server and waits up to <see cref="CheckTimeout"/> for the ready line.
     /// </remarks>
-    /// <exception cref="FileNotFoundException">The install doesn't have <c>UDK.exe</c> or a map.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The install doesn't have <c>UDK.exe</c> or a map.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     The host cannot run anything or the server exits before the check finds the ready line.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The ready line is not in the log within <see cref="CheckTimeout"/>.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The ready line is not in the log within <see cref="CheckTimeout"/>.
+    /// </exception>
     public Task CheckAsync(string playerDirectory, CancellationToken cancellationToken)
     {
         return UdkServer.CheckAsync(host, playerDirectory, CheckTimeout, cancellationToken);

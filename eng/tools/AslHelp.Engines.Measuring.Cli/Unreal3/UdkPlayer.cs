@@ -43,15 +43,27 @@ internal sealed class UdkPlayer : IDisposable
     /// <returns>
     ///     The running server.
     /// </returns>
-    /// <exception cref="DirectoryNotFoundException">The player doesn't have a <c>Binaries/Win32</c> folder.</exception>
-    /// <exception cref="FileNotFoundException">The player doesn't have a map or a <c>UDK.exe</c>.</exception>
-    /// <exception cref="InvalidOperationException">The server exits before it is ready.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     The player doesn't have a <c>Binaries/Win32</c> folder.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The player doesn't have a map or a <c>UDK.exe</c>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The server exits before it is ready.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     /// <exception cref="TimeoutException">
     ///     Another player kept the machine lock too long or the server is not ready within 2 minutes.
     /// </exception>
-    /// <exception cref="UnauthorizedAccessException">The machine lock exists under another user account.</exception>
-    /// <exception cref="System.ComponentModel.Win32Exception">The job, the desktop or the process cannot be created.</exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     The machine lock exists under another user account.
+    /// </exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">
+    ///     The job, the desktop or the process cannot be created.
+    /// </exception>
     public static async Task<UdkPlayer> StartAsync(string playerDirectory, CancellationToken cancellationToken)
     {
         string map = UdkInstall.FindMap(playerDirectory);
@@ -123,9 +135,15 @@ internal sealed class UdkPlayer : IDisposable
     /// <returns>
     ///     A task that completes once the log has the ready line.
     /// </returns>
-    /// <exception cref="InvalidOperationException">The server exits before it is ready.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The server is not ready in time.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The server exits before it is ready.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The server is not ready in time.
+    /// </exception>
     private async Task WaitUntilReadyAsync(CancellationToken cancellationToken)
     {
         UdkLogScan scan = new(_logPath);

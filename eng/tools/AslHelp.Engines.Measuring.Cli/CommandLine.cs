@@ -68,27 +68,6 @@ internal static class CommandLine
         Argument<string> playersArgument = new("players") { Description = SR.PlayersDescription };
         Option<string> outputOption = new("--output", "-o") { Description = SR.OutputDescription, Required = true };
         Option<string?> profilesOption = new("--profiles", "-p") { Description = SR.ProfilesDescription };
-        Option<string?> targetsOption = new("--targets", "-t") { Description = SR.TargetsDescription };
-        Option<int?> jobsOption = new("--jobs", "-j") { Description = SR.JobsDescription };
-        Option<int> minLiteralsOption = new("--min-literals", "-m")
-        {
-            Description = SR.MinLiteralsDescription,
-            DefaultValueFactory = static _ => RouteCandidates.DefaultLeastLiterals,
-        };
-        minLiteralsOption.Validators.Add(static result =>
-        {
-            if (result.GetValueOrDefault<int>() < 1)
-            {
-                result.AddError(SR.MinLiteralsBelowOne);
-            }
-        });
-        jobsOption.Validators.Add(static result =>
-        {
-            if (result.GetValueOrDefault<int?>() is < 1)
-            {
-                result.AddError(SR.JobsBelowOne);
-            }
-        });
 
         RootCommand root = [with(SR.RootDescription)];
         root.SetAction(PrintHelpAndFail);
@@ -101,9 +80,6 @@ internal static class CommandLine
                 playersArgument,
                 outputOption,
                 profilesOption,
-                targetsOption,
-                jobsOption,
-                minLiteralsOption,
                 .. measurer.Options,
             ];
 
@@ -112,9 +88,6 @@ internal static class CommandLine
                 parseResult.GetRequiredValue(playersArgument),
                 parseResult.GetRequiredValue(outputOption),
                 parseResult.GetValue(profilesOption),
-                parseResult.GetValue(targetsOption),
-                JobsOf(measurer, parseResult.GetValue(jobsOption), logger),
-                parseResult.GetValue(minLiteralsOption),
                 parseResult,
                 logger,
                 cancellationToken));
@@ -140,63 +113,35 @@ internal static class CommandLine
     }
 
     /// <summary>
-    ///     Picks the number of players to measure at once, the value of <c>--jobs</c> up to the limit of <paramref name="measurer"/>.
-    /// </summary>
-    /// <param name="measurer">The measurer of the engine.</param>
-    /// <param name="requested">The value of <c>--jobs</c> or <see langword="null"/> without the option.</param>
-    /// <param name="logger">The logger for a value above the limit.</param>
-    /// <returns>
-    ///     The number of players to measure at once, from 1 to the limit of <paramref name="measurer"/>.
-    /// </returns>
-    private static int JobsOf(
-        IEngineMeasurer measurer,
-        int? requested,
-        ILogger logger)
-    {
-        int limit = measurer.MaxDegreeOfParallelism;
-
-        if (requested > limit)
-        {
-            logger.JobsLowered(limit, requested.Value);
-        }
-
-        return Math.Min(requested ?? limit, limit);
-    }
-
-    /// <summary>
-    ///     Measures the players of the engine in <paramref name="playersDirectory"/> that the measurer picks,
-    ///     logs the groups of versions with equal offsets and the routes they share.
+    ///     Measures the players of the engine in <paramref name="playersDirectory"/> that the measurer picks, 1 at a time in
+    ///     version order, logs the groups of versions with equal offsets and the routes they share.
     ///     Then it writes the report and the profile documents.
     /// </summary>
     /// <param name="measurer">The measurer of the engine.</param>
     /// <param name="playersDirectory">The folder with the players.</param>
     /// <param name="reportPath">The file for the report.</param>
     /// <param name="profilesDirectory">The folder for the profile documents or <see langword="null"/> to skip them.</param>
-    /// <param name="targetsPath">The file with the values to find or <see langword="null"/> for the list built into the measurer.</param>
-    /// <param name="maxDegreeOfParallelism">The number of players to measure at once, from 1 to the limit of the measurer.</param>
-    /// <param name="leastLiterals">The fewest unmasked bytes of a route, the value of <c>--min-literals</c>.</param>
     /// <param name="parseResult">The parsed command line with the values of the options of the measurer.</param>
     /// <param name="logger">The logger for the steps and the failures of the run.</param>
     /// <param name="cancellationToken">The token that stops the run.</param>
     /// <returns>
     ///     0 if every player was measured and the profile documents were written or 1 otherwise.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     private static async Task<int> MeasureAsync(
         IEngineMeasurer measurer,
         string playersDirectory,
         string reportPath,
         string? profilesDirectory,
-        string? targetsPath,
-        int maxDegreeOfParallelism,
-        int leastLiterals,
         ParseResult parseResult,
         ILogger logger,
         CancellationToken cancellationToken)
     {
         try
         {
-            if (measurer.LoadTargets(targetsPath).TryUnwrapErr(out var targetsError))
+            if (measurer.LoadTargets().TryUnwrapErr(out var targetsError))
             {
                 logger.RunFailed(targetsError.Message);
 
@@ -234,62 +179,37 @@ internal static class CommandLine
 
             List<PlayerRow> rows = [];
             Dictionary<string, PlayerMeasurement> measurements = [with(StringComparer.Ordinal)];
-            using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            var parallel = StartParallel(measurer, players, maxDegreeOfParallelism, stop.Token);
 
-            try
+            for (int index = 0; index < players.Count; index++)
             {
-                for (int index = 0; index < players.Count; index++)
+                var player = players[index];
+                logger.Starting(player.Version, index + 1, players.Count);
+
+                using var scope = logger.BeginPlayerScope(player.Version);
+                var outcome = await MeasurePlayerAsync(measurer, player, logger, cancellationToken).ConfigureAwait(false);
+
+                if (outcome is FailedPlayer failed)
                 {
-                    var player = players[index];
-                    logger.Starting(player.Version, index + 1, players.Count);
+                    rows.Add(PlayerRow.Failed(player.Version, failed.Error));
+                    logger.PlayerFailed(player.Version, failed.Error);
 
-                    using var scope = logger.BeginPlayerScope(player.Version);
-                    PlayerOutcome outcome;
-
-                    if (parallel is null)
-                    {
-                        outcome = await MeasurePlayerAsync(measurer, player, logger, cancellationToken).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        var buffered = await parallel.Results[index].Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-                        buffered.Logger.Replay(logger);
-                        outcome = buffered.Outcome;
-                    }
-
-                    if (outcome is FailedPlayer failed)
-                    {
-                        rows.Add(PlayerRow.Failed(player.Version, failed.Error));
-                        logger.PlayerFailed(player.Version, failed.Error);
-
-                        continue;
-                    }
-
-                    var measurement = ((MeasuredPlayer)outcome).Measurement;
-                    rows.Add(PlayerRow.Measured(player.Version, measurement));
-                    measurements[player.Version] = measurement;
-
-                    foreach ((string value, string reason) in measurement.Unmeasured)
-                    {
-                        logger.NotFound(value, reason);
-                    }
-
-                    logger.Measured(
-                        outcome.Elapsed.TotalSeconds,
-                        measurement.Globals.Count,
-                        measurement.Offsets.Count,
-                        measurement.Unmeasured.Count);
+                    continue;
                 }
-            }
-            finally
-            {
-                if (parallel is not null)
+
+                var measurement = ((MeasuredPlayer)outcome).Measurement;
+                rows.Add(PlayerRow.Measured(player.Version, measurement));
+                measurements[player.Version] = measurement;
+
+                foreach ((string value, string reason) in measurement.Unmeasured)
                 {
-                    // Stop and wait for the players that still run, because a player that a measurer started has to end before the run returns.
-                    await stop.CancelAsync().ConfigureAwait(false);
-                    await parallel.Run.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    logger.NotFound(value, reason);
                 }
+
+                logger.Measured(
+                    outcome.Elapsed.TotalSeconds,
+                    measurement.Globals.Count,
+                    measurement.Offsets.Count,
+                    measurement.Unmeasured.Count);
             }
 
             var measuredGroups = VersionGroups.Find(rows, measurer.GroupOf, measurer.IsNeeded);
@@ -303,7 +223,7 @@ internal static class CommandLine
 
                 foreach (var group in measuredGroups)
                 {
-                    groups.Add(FindRoutes(group, measurements, leastLiterals, maxDegreeOfParallelism, logger, cancellationToken));
+                    groups.Add(FindRoutes(group, measurements, logger, cancellationToken));
                 }
             }
 
@@ -347,59 +267,6 @@ internal static class CommandLine
     }
 
     /// <summary>
-    ///     Starts the measurements of <paramref name="players"/>, <paramref name="maxDegreeOfParallelism"/> at once, each into its own log buffer.
-    /// </summary>
-    /// <remarks>
-    ///     Takes the players in order, so the 1st players start first and their lines come out while the rest run.
-    /// </remarks>
-    /// <param name="measurer">The measurer of the engine.</param>
-    /// <param name="players">The players in version order.</param>
-    /// <param name="maxDegreeOfParallelism">The number of players to measure at once.</param>
-    /// <param name="cancellationToken">The token that stops the measurements.</param>
-    /// <returns>
-    ///     The result of each player by position with the task of the whole run
-    ///     or <see langword="null"/> when the run measures 1 player at a time.
-    /// </returns>
-    private static ParallelPlayers? StartParallel(
-        IEngineMeasurer measurer,
-        IReadOnlyList<PlayerFolder> players,
-        int maxDegreeOfParallelism,
-        CancellationToken cancellationToken)
-    {
-        if (maxDegreeOfParallelism <= 1)
-        {
-            return null;
-        }
-
-        TaskCompletionSource<BufferedPlayer>[] results =
-        [
-            .. players.Select(static _ => new TaskCompletionSource<BufferedPlayer>(TaskCreationOptions.RunContinuationsAsynchronously)),
-        ];
-
-        ParallelOptions options = new() { MaxDegreeOfParallelism = maxDegreeOfParallelism, CancellationToken = cancellationToken };
-
-        var run = Parallel.ForEachAsync(Enumerable.Range(0, players.Count), options, async (index, token) =>
-        {
-            BufferedLogger buffer = new();
-
-            try
-            {
-                var outcome = await MeasurePlayerAsync(measurer, players[index], buffer, token).ConfigureAwait(false);
-                results[index].SetResult(new BufferedPlayer(outcome, buffer));
-            }
-            catch (OperationCanceledException exception)
-            {
-                // Cancel the result, so no result stays pending after the run stops.
-                // Cancel it instead of failing it, because nobody awaits the results after the 1st cancel and a failed task that
-                // nobody observes reports itself.
-                results[index].SetCanceled(exception.CancellationToken);
-            }
-        });
-
-        return new ParallelPlayers(results, run);
-    }
-
-    /// <summary>
     ///     Measures <paramref name="player"/> and times it.
     /// </summary>
     /// <param name="measurer">The measurer of the engine.</param>
@@ -410,7 +277,9 @@ internal static class CommandLine
     ///     The values found or the failure, with the time the measurement took.
     ///     A cancel that does not come from <paramref name="cancellationToken"/>, such as a timeout inside the measurer, fails the player.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     private static async Task<PlayerOutcome> MeasurePlayerAsync(
         IEngineMeasurer measurer,
         PlayerFolder player,
@@ -466,19 +335,17 @@ internal static class CommandLine
     /// </summary>
     /// <param name="group">The group.</param>
     /// <param name="measurements">The measurement of each measured version.</param>
-    /// <param name="leastLiterals">The fewest unmasked bytes of a route.</param>
-    /// <param name="maxDegreeOfParallelism">The number of executables to read at once, the same as the players of the run.</param>
     /// <param name="logger">The logger for the steps and the failures of the run.</param>
     /// <param name="cancellationToken">The token that stops the search.</param>
     /// <returns>
     ///     The group with its routes.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     private static VersionGroup FindRoutes(
         VersionGroup group,
         Dictionary<string, PlayerMeasurement> measurements,
-        int leastLiterals,
-        int maxDegreeOfParallelism,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -501,7 +368,7 @@ internal static class CommandLine
             .. group.Versions.Select(version => new RouteVersion(version, measurements[version].ExecutablePath, measurements[version].Globals)),
         ];
 
-        var routes = SharedRoutes.Find(routeVersions, leastLiterals, maxDegreeOfParallelism, logger, cancellationToken);
+        var routes = SharedRoutes.Find(routeVersions, RouteCandidates.LeastLiterals, SharedRoutes.MaxParallelExecutables, logger, cancellationToken);
 
         foreach ((string global, var globalRoutes) in routes)
         {
@@ -544,14 +411,4 @@ internal static class CommandLine
     private sealed record FailedPlayer(
         string Error,
         TimeSpan Elapsed) : PlayerOutcome(Elapsed);
-
-    // Pairs the result of 1 player with the lines it logged.
-    private sealed record BufferedPlayer(
-        PlayerOutcome Outcome,
-        BufferedLogger Logger);
-
-    // Pairs the result of each player with the run that measures them.
-    private sealed record ParallelPlayers(
-        TaskCompletionSource<BufferedPlayer>[] Results,
-        Task Run);
 }

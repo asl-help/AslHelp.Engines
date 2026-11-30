@@ -13,9 +13,7 @@
   <ItemGroup>
     <PackageReference Include="Docker.DotNet.Enhanced" />
     <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
-    <PackageReference Include="Spectre.Console" />
     <PackageReference Include="System.CommandLine" />
-    <PackageReference Include="ZstdSharp.Port" />
   </ItemGroup>
 
   <Import Project="$(FixturesPath)/unreal3/fixtures.props" />

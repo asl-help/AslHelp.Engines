@@ -70,7 +70,7 @@ public sealed class InstallEngineScriptTests
         string output = _folder.NewFolder();
 
         Assert.That(
-            async () => await engine.InstallAsync(EmbeddedReleases<UnrealRelease>.Find("4.19"), output, new DriveRoom(output, _ => long.MaxValue, TextWriter.Null), CancellationToken.None),
+            async () => await engine.InstallAsync(EmbeddedReleases<UnrealRelease>.Find("4.19"), output, CancellationToken.None),
             Throws.InvalidOperationException
                 .With.Message.Contains("just legendary auth")
                 .And.Message.Contains("No saved credentials"));

@@ -111,7 +111,9 @@ internal sealed record UnrealRelease(
     /// <summary>
     ///     Throws if the row doesn't list a player or lists a player twice.
     /// </summary>
-    /// <exception cref="InvalidDataException">The row doesn't list a player or lists a player twice.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The row doesn't list a player or lists a player twice.
+    /// </exception>
     private void ThrowIfBadPlayers()
     {
         if (Players.Count == 0)

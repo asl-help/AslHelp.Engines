@@ -39,8 +39,12 @@ internal sealed record PinnedHash
     /// <returns>
     ///     The pin.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="hex"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormatException"><paramref name="hex"/> is not 40 chars long or has a char outside lowercase hex.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="hex"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FormatException">
+    ///     <paramref name="hex"/> is not 40 chars long or has a char outside lowercase hex.
+    /// </exception>
     public static PinnedHash Sha1(string hex)
     {
         ArgumentNullException.ThrowIfNull(hex);

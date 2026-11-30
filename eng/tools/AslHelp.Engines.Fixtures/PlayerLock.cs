@@ -46,8 +46,12 @@ internal sealed class PlayerLock : IDisposable
     /// <returns>
     ///     The taken lock.
     /// </returns>
-    /// <exception cref="TimeoutException">Another player kept the lock past <paramref name="timeout"/>.</exception>
-    /// <exception cref="UnauthorizedAccessException">The lock exists under another user account.</exception>
+    /// <exception cref="TimeoutException">
+    ///     Another player kept the lock past <paramref name="timeout"/>.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     The lock exists under another user account.
+    /// </exception>
     public static PlayerLock Acquire(TimeSpan timeout)
     {
         PlayerLock playerLock = new(timeout);

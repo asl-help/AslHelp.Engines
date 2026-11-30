@@ -29,9 +29,15 @@ internal static class UdkRuntimes
     /// <returns>
     ///     The runtime DLL names in ordinal order without case, each spelled as its 1st importer spells it.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="binariesDirectory"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException">The folder doesn't have <c>UDK.exe</c>.</exception>
-    /// <exception cref="InvalidDataException">A file that <c>UDK.exe</c> or a DLL it loads imports is not a PE file.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="binariesDirectory"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The folder doesn't have <c>UDK.exe</c>.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     A file that <c>UDK.exe</c> or a DLL it loads imports is not a PE file.
+    /// </exception>
     public static IReadOnlyList<string> FindImports(string binariesDirectory)
     {
         ArgumentNullException.ThrowIfNull(binariesDirectory);
@@ -101,11 +107,15 @@ internal static class UdkRuntimes
     /// <returns>
     ///     A task that completes once every DLL is in <c>Binaries/Win32</c>.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="installDirectory"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="installDirectory"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="FileNotFoundException">
     ///     The install doesn't have <c>UDK.exe</c> or a DLL is missing and the install doesn't have <c>UE3Redist.exe</c>.
     /// </exception>
-    /// <exception cref="IOException">An extraction, a copy or a move fails.</exception>
+    /// <exception cref="IOException">
+    ///     An extraction, a copy or a move fails.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     A file that <c>UDK.exe</c> or a DLL it loads imports is not a PE file. <c>UE3Redist.exe</c> lacks an entry or
     ///     does not give a DLL.
@@ -114,7 +124,9 @@ internal static class UdkRuntimes
     ///     A DLL imports a Visual C++ runtime that Windows does not ship and the tool does not extract, no x86 cabinet of the
     ///     redist lists a missing DirectX DLL, or <c>expand.exe</c> or the Visual C++ installer exits with a code other than 0.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static async Task AddAsync(string installDirectory, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(installDirectory);

@@ -43,7 +43,6 @@ internal sealed class DavStore : ICacheStore
 
     private readonly Uri _baseUri;
     private readonly HttpClient _client;
-    private readonly TimeProvider _timeProvider;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="DavStore"/> class.
@@ -64,30 +63,6 @@ internal sealed class DavStore : ICacheStore
     ///     <paramref name="baseUri"/>, <paramref name="user"/> or <paramref name="token"/> is <see langword="null"/>.
     /// </exception>
     public DavStore(Uri baseUri, string user, string token, HttpMessageHandler? handler = null)
-        : this(baseUri, user, token, handler, TimeProvider.System)
-    {
-    }
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="DavStore"/> class that measures the time limits with <paramref name="timeProvider"/>.
-    /// </summary>
-    /// <param name="baseUri">
-    ///     The absolute URL of the WebDAV folder with no query or fragment. A missing trailing '/' is added, so paths go inside it.
-    /// </param>
-    /// <param name="user">The WebDAV user.</param>
-    /// <param name="token">The WebDAV app password. It is sent in the Basic auth header of every request and never printed.</param>
-    /// <param name="handler">
-    ///     The handler that sends the requests or <see langword="null"/> for the one from <see cref="CreateHandler"/>.
-    ///     The store disposes it.
-    /// </param>
-    /// <param name="timeProvider">The clock that measures the limits of <see cref="TransferTimer"/>.</param>
-    /// <exception cref="ArgumentException">
-    ///     <paramref name="baseUri"/> is relative or has a query or fragment, <paramref name="user"/> is empty or <paramref name="token"/> is empty.
-    /// </exception>
-    /// <exception cref="ArgumentNullException">
-    ///     <paramref name="baseUri"/>, <paramref name="user"/> or <paramref name="token"/> is <see langword="null"/>.
-    /// </exception>
-    internal DavStore(Uri baseUri, string user, string token, HttpMessageHandler? handler, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(baseUri);
         ArgumentException.ThrowIfNullOrEmpty(user);
@@ -109,14 +84,12 @@ internal sealed class DavStore : ICacheStore
 
         _client = new HttpClient(handler ?? CreateHandler(), disposeHandler: true)
         {
-            // Turn the client timeout off, because it covers a whole PUT body and the transfer timer limits each wait instead.
+            // Turn the client timeout off, because it covers a whole PUT body and Ctrl+C stops a request that hangs.
             Timeout = Timeout.InfiniteTimeSpan,
         };
 
         string credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{token}"));
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-
-        _timeProvider = timeProvider;
     }
 
     /// <summary>
@@ -143,7 +116,9 @@ internal sealed class DavStore : ICacheStore
     ///     <see langword="null"/> when all 3 variables are missing or empty, otherwise the store from <see cref="FromEnvironment()"/>.
     ///     The caller disposes it.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="output"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     Only some of the variables are set or <see cref="UrlVariable"/> is not an absolute http or https URL
     ///     with no query or fragment.
@@ -182,16 +157,15 @@ internal sealed class DavStore : ICacheStore
     /// <exception cref="ArgumentException">
     ///     <paramref name="destinationFile"/> is empty or <paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.
     /// </exception>
-    /// <exception cref="ArgumentNullException"><paramref name="path"/> or <paramref name="destinationFile"/> is <see langword="null"/>.</exception>
-    /// <exception cref="HttpRequestException">The server rejected the credentials or returned another status.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="path"/> or <paramref name="destinationFile"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="HttpRequestException">
+    ///     The server rejected the credentials or returned another status.
+    /// </exception>
     /// <exception cref="IOException">
     ///     The connection dropped, the file cannot be written, another download has the partial file open or the download
     ///     cannot replace <paramref name="destinationFile"/>. The partial file is deleted unless another download has it open.
-    /// </exception>
-    /// <exception cref="TimeoutException">
-    ///     Connecting took longer than <see cref="HttpHandlers.ConnectLimit"/>, the response headers took longer than
-    ///     <see cref="TransferTimer.StallLimit"/> or a body read moved no bytes for <see cref="TransferTimer.StallLimit"/>.
-    ///     The partial file is deleted.
     /// </exception>
     public async Task<bool> TryDownloadAsync(
         string path,
@@ -202,11 +176,10 @@ internal sealed class DavStore : ICacheStore
         string[] segments = SplitPath(path);
         ArgumentException.ThrowIfNullOrEmpty(destinationFile);
 
-        using TransferTimer timer = new(_timeProvider, cancellationToken);
         using HttpRequestMessage request = new(HttpMethod.Get, ResolveUri(segments, segments.Length));
 
         // Read only the headers, so the body is streamed to disk and not buffered in memory.
-        using var response = await SendAsync(request, path, HttpCompletionOption.ResponseHeadersRead, timer).ConfigureAwait(false);
+        using var response = await SendAsync(request, path, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
@@ -234,7 +207,7 @@ internal sealed class DavStore : ICacheStore
         {
             await using (file.ConfigureAwait(false))
             {
-                await WriteBodyAsync(response, file, path, progress, timer, cancellationToken).ConfigureAwait(false);
+                await WriteBodyAsync(response, file, progress, cancellationToken).ConfigureAwait(false);
             }
 
             try
@@ -272,26 +245,25 @@ internal sealed class DavStore : ICacheStore
     /// <returns>
     ///     A task that completes once the server stored the file.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="sourceFile"/> or <paramref name="path"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException"><paramref name="sourceFile"/> does not exist.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="sourceFile"/> or <paramref name="path"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="sourceFile"/> does not exist.
+    /// </exception>
     /// <exception cref="HttpRequestException">
     ///     The server rejected the credentials or returned another status to a MKCOL, the PUT or the MOVE.
-    /// </exception>
-    /// <exception cref="TimeoutException">
-    ///     Connecting took longer than <see cref="HttpHandlers.ConnectLimit"/>, the response headers to a MKCOL took longer than
-    ///     <see cref="TransferTimer.StallLimit"/>, a body write moved no bytes for <see cref="TransferTimer.StallLimit"/>
-    ///     or the response headers after the last byte took longer than <see cref="TransferTimer.StoreLimit"/>.
     /// </exception>
     public async Task UploadAsync(string sourceFile, string path, IProgress<TransferProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(sourceFile);
         string[] segments = SplitPath(path);
 
-        using TransferTimer timer = new(_timeProvider, cancellationToken);
-
         // Open the source before the 1st request, so a missing file sends nothing.
-        FileContent content = new(sourceFile, progress, timer);
+        FileContent content = new(sourceFile, progress);
 
         string[] partialSegments = [.. segments];
         partialSegments[^1] += TempPaths.PartialSuffix;
@@ -307,7 +279,11 @@ internal sealed class DavStore : ICacheStore
             string collection = string.Join('/', segments, 0, count);
 
             using HttpRequestMessage mkcol = new(_mkcol, ResolveUri(segments, count));
-            using var response = await SendAsync(mkcol, collection, HttpCompletionOption.ResponseContentRead, timer).ConfigureAwait(false);
+            using var response = await SendAsync(
+                mkcol,
+                collection,
+                HttpCompletionOption.ResponseContentRead,
+                cancellationToken).ConfigureAwait(false);
 
             // Accept 405, because it means the collection exists already.
             if (response.StatusCode is not (HttpStatusCode.Created or HttpStatusCode.MethodNotAllowed))
@@ -316,7 +292,7 @@ internal sealed class DavStore : ICacheStore
             }
         }
 
-        using var putResponse = await SendAsync(put, path, HttpCompletionOption.ResponseContentRead, timer).ConfigureAwait(false);
+        using var putResponse = await SendAsync(put, path, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
 
         // Accept 200 and 204 next to 201, because RFC 9110 allows either for a replaced file.
         if (putResponse.StatusCode is not (HttpStatusCode.Created or HttpStatusCode.OK or HttpStatusCode.NoContent))
@@ -328,7 +304,7 @@ internal sealed class DavStore : ICacheStore
         move.Headers.Add(DestinationHeader, ResolveUri(segments, segments.Length).AbsoluteUri);
         move.Headers.Add(OverwriteHeader, "T");
 
-        using var moveResponse = await SendAsync(move, path, HttpCompletionOption.ResponseContentRead, timer).ConfigureAwait(false);
+        using var moveResponse = await SendAsync(move, path, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
 
         // Accept 204 next to 201, because RFC 4918 returns it for a replaced file.
         if (moveResponse.StatusCode is not (HttpStatusCode.Created or HttpStatusCode.NoContent))
@@ -426,8 +402,12 @@ internal sealed class DavStore : ICacheStore
     /// <returns>
     ///     The segments, at least 1.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="path"/> is <see langword="null"/>.
+    /// </exception>
     private static string[] SplitPath(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -473,33 +453,25 @@ internal sealed class DavStore : ICacheStore
     }
 
     /// <summary>
-    ///     Sends <paramref name="request"/>, turns status 401 and 403 into an exception and turns a passed time limit into a
-    ///     <see cref="TimeoutException"/>.
+    ///     Sends <paramref name="request"/> and turns status 401 and 403 into an exception.
     /// </summary>
     /// <param name="request">The request to send.</param>
     /// <param name="path">The path for the message.</param>
     /// <param name="completion">When the call returns, after the headers or after the whole body.</param>
-    /// <param name="timer">
-    ///     The timer of the call, which sends the request with the token of the caller linked in. A cancel of the caller stays an
-    ///     <see cref="OperationCanceledException"/>.
-    /// </param>
+    /// <param name="cancellationToken">The token that stops the request.</param>
     /// <returns>
     ///     The response. The caller disposes it.
     /// </returns>
-    /// <exception cref="HttpRequestException">The server rejected the credentials.</exception>
-    /// <exception cref="TimeoutException">Connecting, a body write or the wait for the response took longer than its limit.</exception>
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string path, HttpCompletionOption completion, TransferTimer timer)
+    /// <exception cref="HttpRequestException">
+    ///     The server rejected the credentials.
+    /// </exception>
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        string path,
+        HttpCompletionOption completion,
+        CancellationToken cancellationToken)
     {
-        HttpResponseMessage response;
-
-        try
-        {
-            response = await timer.SendAsync(_client, request, completion).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException exception) when (timer.IsTimeout(exception))
-        {
-            throw timer.TimedOut(exception, request.Method, path, SR.DavServerFix);
-        }
+        var response = await _client.SendAsync(request, completion, cancellationToken).ConfigureAwait(false);
 
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
@@ -520,23 +492,20 @@ internal sealed class DavStore : ICacheStore
     /// </summary>
     /// <param name="response">The response with the body to write.</param>
     /// <param name="file">The partial file.</param>
-    /// <param name="path">The path of the request, for the message.</param>
     /// <param name="progress">
     ///     The receiver of the bytes on disk and the Content-Length after each chunk or <see langword="null"/> for no reports.
     /// </param>
-    /// <param name="timer">The timer of the request, which limits each read to <see cref="TransferTimer.StallLimit"/>.</param>
     /// <param name="cancellationToken">The token that stops the copy.</param>
     /// <returns>
     ///     A task that completes once the whole body is in <paramref name="file"/>.
     /// </returns>
-    /// <exception cref="IOException">The connection dropped or the file cannot be written.</exception>
-    /// <exception cref="TimeoutException">A read moved no bytes for <see cref="TransferTimer.StallLimit"/>.</exception>
+    /// <exception cref="IOException">
+    ///     The connection dropped or the file cannot be written.
+    /// </exception>
     private static async Task WriteBodyAsync(
         HttpResponseMessage response,
         FileStream file,
-        string path,
         IProgress<TransferProgress>? progress,
-        TransferTimer timer,
         CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[CopyBufferSize];
@@ -549,21 +518,14 @@ internal sealed class DavStore : ICacheStore
 
         await using (body.ConfigureAwait(false))
         {
-            try
-            {
-                int read;
+            int read;
 
-                while ((read = await timer.ReadAsync(body, buffer).ConfigureAwait(false)) > 0)
-                {
-                    await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-
-                    total += read;
-                    progress?.Report(new TransferProgress(total, length));
-                }
-            }
-            catch (OperationCanceledException exception) when (timer.IsTimeout(exception))
+            while ((read = await body.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
-                throw timer.TimedOut(exception, HttpMethod.Get, path, SR.DavServerFix);
+                await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+
+                total += read;
+                progress?.Report(new TransferProgress(total, length));
             }
         }
     }
@@ -603,15 +565,13 @@ internal sealed class DavStore : ICacheStore
     }
 
     /// <summary>
-    ///     Sends a file as the body of a request in chunks and limits each write to the stall limit of the timer.
+    ///     Sends a file as the body of a request in chunks.
     /// </summary>
     /// <param name="sourceFile">The file to send. It is opened at once and closed when the content is disposed.</param>
     /// <param name="progress">The receiver of the bytes sent and the file length after each chunk or <see langword="null"/> for no reports.</param>
-    /// <param name="timer">The timer that sends the request with <see cref="TransferTimer.SendAsync"/>.</param>
     private sealed class FileContent(
         string sourceFile,
-        IProgress<TransferProgress>? progress,
-        TransferTimer timer) : HttpContent
+        IProgress<TransferProgress>? progress) : HttpContent
     {
         private readonly FileStream _file = new(
             sourceFile,
@@ -642,14 +602,11 @@ internal sealed class DavStore : ICacheStore
 
             while ((read = await _file.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
-                await timer.WriteAsync(stream, buffer.AsMemory(0, read)).ConfigureAwait(false);
+                await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
 
                 total += read;
                 progress?.Report(new TransferProgress(total, length));
             }
-
-            // Give the server the store limit for its response, because it stores the whole file before it sends the response headers.
-            timer.StartResponseWait(TransferTimer.StoreLimit);
         }
 
         /// <inheritdoc/>

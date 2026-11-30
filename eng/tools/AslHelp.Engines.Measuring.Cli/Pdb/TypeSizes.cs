@@ -23,7 +23,9 @@ internal static class TypeSizes
     ///     The size or <see langword="null"/> if the type doesn't have a size, such as <c>void</c>,
     ///     or its name doesn't have exactly 1 complete size.
     /// </returns>
-    /// <exception cref="BadImageFormatException">The base types of <paramref name="type"/> chain deeper than a type can.</exception>
+    /// <exception cref="BadImageFormatException">
+    ///     The base types of <paramref name="type"/> chain deeper than a type can.
+    /// </exception>
     public static uint? Of(CodeViewTypeRecord? type, IReadOnlyDictionary<string, List<CodeViewCompositeTypeRecord>> complete)
     {
         return Of(type, complete, 0);

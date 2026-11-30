@@ -48,7 +48,9 @@ internal sealed class ContainerHost(
     /// <remarks>
     ///     The 1st start pulls <see cref="Image"/> if this machine does not have it, which takes minutes.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">The Docker engine does not run or refuses the image or the container.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The Docker engine does not run or refuses the image or the container.
+    /// </exception>
     public async Task<IHostedRun> StartAsync(string installDirectory, string executablePath, string arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(installDirectory);
@@ -70,7 +72,9 @@ internal sealed class ContainerHost(
     }
 
     /// <inheritdoc/>
-    /// <exception cref="InvalidOperationException">The Docker engine does not run.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The Docker engine does not run.
+    /// </exception>
     public async Task<bool> HasImageAsync(string image, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -90,7 +94,9 @@ internal sealed class ContainerHost(
     ///     The image isn't pulled, so a missing image fails the start. The container gets the owner of the step as a label, so
     ///     <see cref="RemoveStepsAsync"/> finds it after a <c>fixtures</c> process that gets killed.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">The Docker engine does not run or refuses the image or the container.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The Docker engine does not run or refuses the image or the container.
+    /// </exception>
     public async Task<IHostedRun> StartAsync(BuildStep step, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(step);
@@ -106,7 +112,9 @@ internal sealed class ContainerHost(
     }
 
     /// <inheritdoc/>
-    /// <exception cref="InvalidOperationException">The Docker engine does not run or refuses the removal.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The Docker engine does not run or refuses the removal.
+    /// </exception>
     public async Task RemoveStepsAsync(string owner, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -153,7 +161,9 @@ internal sealed class ContainerHost(
     ///     container writes belongs to the administrator of the container, so without the inherited rule this user can neither
     ///     delete nor move it once the container is gone. A folder that has the rule already stays as it is.
     /// </remarks>
-    /// <exception cref="UnauthorizedAccessException">This user cannot change the rules of the folder.</exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     This user cannot change the rules of the folder.
+    /// </exception>
     public void GrantCurrentUser(string directory)
     {
         ArgumentNullException.ThrowIfNull(directory);
@@ -356,7 +366,9 @@ internal sealed class ContainerHost(
     /// <returns>
     ///     The response of the wait, with the exit code.
     /// </returns>
-    /// <exception cref="InvalidOperationException">The Docker engine stops or loses the container during the wait.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The Docker engine stops or loses the container during the wait.
+    /// </exception>
     private async Task<ContainerWaitResponse> WaitAsync(string containerId, string image)
     {
         try

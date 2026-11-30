@@ -72,7 +72,9 @@ public sealed record UnrealPlayer(
     /// <returns>
     ///     The path of the executable.
     /// </returns>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     An argument is <see langword="null"/>.
+    /// </exception>
     public string ExecutablePath(string playerDirectory, Version version)
     {
         ArgumentNullException.ThrowIfNull(playerDirectory);
@@ -89,7 +91,9 @@ public sealed record UnrealPlayer(
     /// <returns>
     ///     The path of the PDB.
     /// </returns>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     An argument is <see langword="null"/>.
+    /// </exception>
     public string PdbPath(string playerDirectory, Version version)
     {
         return Path.ChangeExtension(ExecutablePath(playerDirectory, version), ".pdb");
@@ -122,7 +126,9 @@ public sealed record UnrealPlayer(
     /// <returns>
     ///     <c>development</c> or <c>shipping</c>.
     /// </returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="config"/> is not an <see cref="UnrealConfig"/> member.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="config"/> is not an <see cref="UnrealConfig"/> member.
+    /// </exception>
     public static string ConfigName(UnrealConfig config)
     {
         return config switch
@@ -140,8 +146,12 @@ public sealed record UnrealPlayer(
     /// <returns>
     ///     The player.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="tag"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormatException"><paramref name="tag"/> isn't <c>win</c>, an architecture and a configuration.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="tag"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FormatException">
+    ///     <paramref name="tag"/> isn't <c>win</c>, an architecture and a configuration.
+    /// </exception>
     public static UnrealPlayer Parse(string tag)
     {
         ArgumentNullException.ThrowIfNull(tag);

@@ -14,8 +14,6 @@ internal sealed class ScriptedMeasurer(Func<string, Result<PlayerMeasurement>> m
 
     public Action<string, ILogger>? Log { get; init; }
 
-    public int MaxDegreeOfParallelism { get; init; } = 1;
-
     public string Name => "engine";
 
     public IReadOnlyList<Option> Options { get; init; } = [];
@@ -24,9 +22,9 @@ internal sealed class ScriptedMeasurer(Func<string, Result<PlayerMeasurement>> m
 
     public string? TargetsError { get; init; }
 
-    public Result LoadTargets(string? path)
+    public Result LoadTargets()
     {
-        return TargetsError is null ? Result.Ok() : new TextError(TargetsError);
+        return TargetsError is null ? Result.Ok() : new MeasureError(TargetsError);
     }
 
     public IReadOnlyList<PlayerFolder> SelectPlayers(IReadOnlyList<PlayerFolder> players, ParseResult parseResult, ILogger logger)

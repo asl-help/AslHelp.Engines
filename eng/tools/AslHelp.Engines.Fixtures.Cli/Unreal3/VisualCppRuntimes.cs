@@ -99,7 +99,9 @@ internal static class VisualCppRuntimes
     /// </summary>
     /// <param name="redist">The open redist.</param>
     /// <param name="binariesDirectory">The <c>Binaries/Win32</c> folder of the install, for the message.</param>
-    /// <exception cref="InvalidDataException">The redist doesn't have <c>vcredist_x86_vs2010sp1.exe</c>.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The redist doesn't have <c>vcredist_x86_vs2010sp1.exe</c>.
+    /// </exception>
     public static void ThrowIfNoInstaller(UdkRedist redist, string binariesDirectory)
     {
         if (!redist.HasVc2010)
@@ -123,10 +125,18 @@ internal static class VisualCppRuntimes
     /// <returns>
     ///     A task that completes once <c>expand.exe</c> exits with code 0 and the unpacked files are renamed.
     /// </returns>
-    /// <exception cref="IOException">The installer cannot be extracted or a rename fails.</exception>
-    /// <exception cref="InvalidDataException">The redist doesn't have <c>vcredist_x86_vs2010sp1.exe</c>.</exception>
-    /// <exception cref="InvalidOperationException">The installer or <c>expand.exe</c> exits with a code other than 0.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="IOException">
+    ///     The installer cannot be extracted or a rename fails.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     The redist doesn't have <c>vcredist_x86_vs2010sp1.exe</c>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The installer or <c>expand.exe</c> exits with a code other than 0.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static async Task ExtractAsync(UdkRedist redist, string tempDirectory, CancellationToken cancellationToken)
     {
         redist.Extract(UdkRedist.Vc2010Entry, tempDirectory);
@@ -166,9 +176,15 @@ internal static class VisualCppRuntimes
     /// <returns>
     ///     A task that completes once <c>expand.exe</c> exits with code 0 and the unpacked files are renamed.
     /// </returns>
-    /// <exception cref="IOException">A rename fails.</exception>
-    /// <exception cref="InvalidOperationException"><c>expand.exe</c> exits with a code other than 0.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="IOException">
+    ///     A rename fails.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     <c>expand.exe</c> exits with a code other than 0.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static async Task ExpandCabinetAsync(string tempDirectory, CancellationToken cancellationToken)
     {
         await Cabinet.ExpandAsync(Path.Combine(tempDirectory, VcCabName), VcCabFilter, tempDirectory, cancellationToken).ConfigureAwait(false);

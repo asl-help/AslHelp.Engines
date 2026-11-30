@@ -1,8 +1,7 @@
 """Installs 1 pinned engine through legendary. Unreal4/UnrealEngine.cs writes this file to a temp folder and runs it through uv.
 
-Arguments: app build sha1 base_path install_tags manifest_path, --measure app build sha1 install_tags manifest_path to print the
-install size, or --check-reader to test the reader patch offline.
-Lines: every line is a step line of the tool, such as "download: 45%, 61.4 MiB/s". --measure prints "install bytes: <n>".
+Arguments: app build sha1 base_path install_tags manifest_path, or --check-reader to test the reader patch offline.
+Lines: every line is a step line of the tool, such as "download: 45%, 61.4 MiB/s".
 Exit codes: 0 done, 10 not logged in, 11 manifest or build not pinned, 12 app in legendary's installed.json, 13 file hash check failed.
 """
 
@@ -219,39 +218,6 @@ def installed_files(manifest, tags):
     return [file for file in manifest.file_manifest_list.elements if tags is None or not file.install_tags or '' in file.install_tags]
 
 
-def measure(app, build, sha1, tags, manifest_path):
-    """Prints the bytes of the files the pinned manifest installs and returns the exit code."""
-    core = LegendaryCore()
-    data = None
-
-    # Read the manifest of an earlier run first, because it needs no login and no request when it's the pinned one.
-    if os.path.exists(manifest_path):
-        with open(manifest_path, 'rb') as file:
-            data = file.read()
-
-        if hashlib.sha1(data).hexdigest() != sha1:
-            data = None
-
-    if data is None:
-        if not is_logged_in(core):
-            return EXIT_NOT_LOGGED_IN
-
-        game = find_game(core, app)
-
-        if game is None:
-            return 1
-
-        data, _, _, _ = core.get_cdn_manifest(game, platform='Windows')
-
-    manifest = load_pinned(core, data, build, sha1)
-
-    if manifest is None:
-        return EXIT_NOT_PINNED
-
-    print(f'install bytes: {sum(file.file_size for file in installed_files(manifest, tags))}')
-    return 0
-
-
 def install(app, build, sha1, base_path, tags, manifest_path):
     """Downloads the pinned manifest and its files and returns the exit code."""
     core = LegendaryCore()
@@ -319,10 +285,6 @@ def main(arguments):
     if arguments == ['--check-reader']:
         check_reader()
         return 0
-
-    if arguments[:1] == ['--measure']:
-        app, build, sha1, install_tags, manifest_path = arguments[1:]
-        return measure(app, build, sha1, [''] if install_tags == '1' else None, manifest_path)
 
     app, build, sha1, base_path, install_tags, manifest_path = arguments
 

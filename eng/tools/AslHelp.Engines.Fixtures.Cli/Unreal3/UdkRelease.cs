@@ -28,7 +28,9 @@ internal sealed record UdkRelease(
     /// <summary>
     ///     Gets the installer <c>UDKInstall-&lt;version&gt;.exe</c> of the <c>udkinstaller</c> item, pinned to <see cref="Sha1"/>.
     /// </summary>
-    /// <exception cref="FormatException"><see cref="Sha1"/> is not 40 lowercase hex chars.</exception>
+    /// <exception cref="FormatException">
+    ///     <see cref="Sha1"/> is not 40 lowercase hex chars.
+    /// </exception>
     [JsonIgnore]
     public ArchiveOrgFile File => new(Item, $"{FilePrefix}{Version}{FileSuffix}", PinnedHash.Sha1(Sha1));
 

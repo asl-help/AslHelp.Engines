@@ -44,13 +44,13 @@ public sealed class CommandLineRoutesTests
     public async Task RunAsync_PartlyCoveredGlobal_LogsTheRouteAndTheUncovered()
     {
         int code = await RunAsync(
-            (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret()),
+            (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret()),
             (Second, new CodeBuilder(false).Fillers(1)));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(_output.ToString(), Does.Contain("Global: forward 8B 0D ????????, offset 2, versions 1/2"));
+            Assert.That(_output.ToString(), Does.Contain("Global: forward FC FC FC 8B 0D ???????? C3, offset 5, versions 1/2"));
             Assert.That(_output.ToString(), Does.Contain("Global: uncovered [2.0]"));
             Assert.That(_output.ToString(), Does.Not.Contain("no route"));
         }
@@ -60,14 +60,14 @@ public sealed class CommandLineRoutesTests
     [Test]
     public async Task RunAsync_RawReport_HasThePlainSignatureAndNoExecutablePath()
     {
-        int code = await RunAsync((First, new CodeBuilder(false).MovEcx(GlobalRva).Ret()));
+        int code = await RunAsync((First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret()));
 
         string report = await File.ReadAllTextAsync(_report);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(report, Does.Contain("\"forward\": \"8B 0D ????????\""));
+            Assert.That(report, Does.Contain("\"forward\": \"FC FC FC 8B 0D ???????? C3\""));
             Assert.That(report, Does.Not.Contain("file.bin"));
             Assert.That(report, Does.Not.Contain("executablePath"));
         }
@@ -78,8 +78,8 @@ public sealed class CommandLineRoutesTests
     public async Task RunAsync_CorruptExecutable_StillWritesTheReport()
     {
         int code = await RunAsync(
-            (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret()),
-            (Second, new CodeBuilder(false, rva: 0x8000_0000).MovEcx(GlobalRva).Ret()));
+            (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret()),
+            (Second, new CodeBuilder(false, rva: 0x8000_0000).Fillers(3).MovEcx(GlobalRva).Ret()));
 
         Assert.That(File.Exists(_report), Is.True, _error.ToString());
 
@@ -99,7 +99,7 @@ public sealed class CommandLineRoutesTests
     [SetCulture("de-DE")]
     public async Task RunAsync_CultureWithDecimalComma_LogsTheDurationWithAPeriod()
     {
-        _ = await RunAsync((First, new CodeBuilder(false).MovEcx(GlobalRva).Ret()));
+        _ = await RunAsync((First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret()));
 
         Assert.That(_output.ToString(), Does.Match(@"routes \(\d+\.\d s\)"));
     }
@@ -108,11 +108,11 @@ public sealed class CommandLineRoutesTests
     [Test]
     public async Task RunAsync_TwoGroups_CountsVersionsPerGroup()
     {
-        string first = Executable(First, new CodeBuilder(false).MovEcx(GlobalRva).Ret());
-        string second = Executable(Second, new CodeBuilder(false).MovEcx(GlobalRva).Ret());
+        string first = Executable(First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret());
+        string second = Executable(Second, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret());
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--min-literals", "1"],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
             [
@@ -146,7 +146,7 @@ public sealed class CommandLineRoutesTests
         }
 
         return CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--min-literals", "1"],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
             [

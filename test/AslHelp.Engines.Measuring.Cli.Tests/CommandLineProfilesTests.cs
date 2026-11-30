@@ -61,8 +61,8 @@ public sealed class CommandLineProfilesTests
     {
         int code = await RunAsync(
             ["--profiles", _profiles],
-            (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28),
-            (Second, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x2C));
+            (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28),
+            (Second, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x2C));
 
         using (Assert.EnterMultipleScope())
         {
@@ -77,7 +77,7 @@ public sealed class CommandLineProfilesTests
     [Test]
     public async Task RunAsync_WithoutProfiles_WritesOnlyTheReport()
     {
-        int code = await RunAsync([], (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28));
+        int code = await RunAsync([], (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28));
 
         using (Assert.EnterMultipleScope())
         {
@@ -94,8 +94,8 @@ public sealed class CommandLineProfilesTests
     {
         int code = await RunAsync(
             ["--profiles", _profiles],
-            ("engine-2.0-BETA-0123456789abcdef", new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28),
-            ("engine-2.0-beta-fedcba9876543210", new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x2C));
+            ("engine-2.0-BETA-0123456789abcdef", new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28),
+            ("engine-2.0-beta-fedcba9876543210", new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x2C));
 
         using (Assert.EnterMultipleScope())
         {
@@ -110,7 +110,7 @@ public sealed class CommandLineProfilesTests
     [Test]
     public async Task RunAsync_FailedPlayer_StillWritesTheProfilesOfTheRest()
     {
-        int code = await RunAsync(["-p", _profiles], (First, null, 0x28), (Second, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28));
+        int code = await RunAsync(["-p", _profiles], (First, null, 0x28), (Second, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28));
 
         using (Assert.EnterMultipleScope())
         {
@@ -123,15 +123,15 @@ public sealed class CommandLineProfilesTests
     [Test]
     public async Task RunAsync_RawProfile_HasThePlainSignature()
     {
-        int code = await RunAsync(["--profiles", _profiles], (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28));
+        int code = await RunAsync(["--profiles", _profiles], (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28));
 
         string profile = await File.ReadAllTextAsync(Path.Combine(_profiles, "engine-1.0.json"));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(profile, Does.Contain("\"forward\": \"8B 0D ????????\""));
-            Assert.That(profile, Does.Contain("\"offset\": 2"));
+            Assert.That(profile, Does.Contain("\"forward\": \"FC FC FC 8B 0D ???????? C3\""));
+            Assert.That(profile, Does.Contain("\"offset\": 5"));
             Assert.That(profile, Does.Contain("\"read\": \"global\""));
             Assert.That(profile, Does.Not.Contain("reached"));
             Assert.That(profile, Does.Not.Contain("file.bin"));
@@ -142,7 +142,7 @@ public sealed class CommandLineProfilesTests
     [Test]
     public async Task RunAsync_X64Route_LocatesTheGlobalWithMemoryLocator()
     {
-        var builder = new CodeBuilder(true).MovRax(GlobalRva).Ret();
+        var builder = new CodeBuilder(true).Fillers(2).MovRax(GlobalRva).Ret();
 
         int code = await RunAsync(["--profiles", _profiles], (First, builder, 0x28));
 
@@ -157,7 +157,7 @@ public sealed class CommandLineProfilesTests
     [Test]
     public async Task RunAsync_X86Route_LocatesTheGlobalWithMemoryLocator()
     {
-        var builder = new CodeBuilder(false).MovEcx(GlobalRva).Ret();
+        var builder = new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret();
 
         int code = await RunAsync(["--profiles", _profiles], (First, builder, 0x28));
 
@@ -172,11 +172,11 @@ public sealed class CommandLineProfilesTests
     [Test]
     public async Task RunAsync_RegisterWildcardRoute_ParsesAndLocates()
     {
-        var builder = new CodeBuilder(false).Raw(0xB8).MovEdx(GlobalRva).Ret();
+        var builder = new CodeBuilder(false).Raw(0xB8).MovEdx(GlobalRva).Fillers(4).Ret();
 
         int code = await RunAsync(
             ["--profiles", _profiles],
-            (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28),
+            (First, new CodeBuilder(false).MovEcx(GlobalRva).Fillers(4).Ret(), 0x28),
             (Second, builder, 0x28));
 
         string profile = await File.ReadAllTextAsync(Path.Combine(_profiles, "engine-1.0.json"));
@@ -184,7 +184,7 @@ public sealed class CommandLineProfilesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(profile, Does.Contain("\"forward\": \"8B ?? ????????\""));
+            Assert.That(profile, Does.Contain("\"forward\": \"8B ?? ???????? FC FC FC FC C3\""));
             Assert.That(await LocateAsync("engine-1.0.json", builder, MemoryLayout.X86), Is.EqualTo(_globalAddress));
         }
     }
@@ -196,7 +196,7 @@ public sealed class CommandLineProfilesTests
         _ = Directory.CreateDirectory(Path.GetDirectoryName(_profiles)!);
         await File.WriteAllTextAsync(_profiles, "file");
 
-        int code = await RunAsync(["--profiles", _profiles], (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28));
+        int code = await RunAsync(["--profiles", _profiles], (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28));
 
         using (Assert.EnterMultipleScope())
         {
@@ -213,7 +213,7 @@ public sealed class CommandLineProfilesTests
     {
         _ = Directory.CreateDirectory(Path.Combine(_profiles, "engine-1.0.json"));
 
-        int code = await RunAsync(["--profiles", _profiles], (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28));
+        int code = await RunAsync(["--profiles", _profiles], (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28));
 
         using (Assert.EnterMultipleScope())
         {
@@ -246,7 +246,7 @@ public sealed class CommandLineProfilesTests
         string older = Path.Combine(_profiles, "engine-0.9.json");
         await File.WriteAllTextAsync(older, "old");
 
-        int code = await RunAsync(["--profiles", _profiles], (First, new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28));
+        int code = await RunAsync(["--profiles", _profiles], (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28));
 
         using (Assert.EnterMultipleScope())
         {
@@ -263,8 +263,8 @@ public sealed class CommandLineProfilesTests
 
         int code = await RunAsync(
             ["--profiles", _profiles],
-            ("engine-1.0-win-x64-0123456789abcdef", new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28),
-            ("engine-2.0-win-x64-fedcba9876543210", new CodeBuilder(false).MovEcx(GlobalRva).Ret(), 0x28));
+            ("engine-1.0-win-x64-0123456789abcdef", new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28),
+            ("engine-2.0-win-x64-fedcba9876543210", new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28));
 
         using var json = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(_profiles, "engine-1.0-win-x64.json")));
         var root = json.RootElement;
@@ -287,7 +287,7 @@ public sealed class CommandLineProfilesTests
     public async Task RunAsync_X64GlobalBelowCode_LocatesTheReachedRva()
     {
         const uint CodeRva = 0x3000;
-        var builder = new CodeBuilder(true, rva: CodeRva).MovRax(GlobalRva).Ret();
+        var builder = new CodeBuilder(true, rva: CodeRva).Fillers(2).MovRax(GlobalRva).Ret();
 
         int code = await RunAsync(["--profiles", _profiles], (First, builder, 0x28));
 
@@ -304,7 +304,7 @@ public sealed class CommandLineProfilesTests
     [Test]
     public async Task RunAsync_X86ImmediateRoute_LocatesTheReachedRva()
     {
-        var builder = new CodeBuilder(false).Push(GlobalRva).Ret();
+        var builder = new CodeBuilder(false).Fillers(4).Push(GlobalRva).Ret();
 
         int code = await RunAsync(["--profiles", _profiles], (First, builder, 0x28));
 
@@ -339,7 +339,7 @@ public sealed class CommandLineProfilesTests
         }
 
         return CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--min-literals", "1", .. options],
+            ["engine", _folder.Root, "--output", _report, .. options],
             _output,
             _error,
             [
@@ -349,7 +349,7 @@ public sealed class CommandLineProfilesTests
 
                     if (!measured.TryGetValue(Path.GetFileName(directory), out var player))
                     {
-                        return new TextError("not measured");
+                        return new MeasureError("not measured");
                     }
 
                     return new PlayerMeasurement(

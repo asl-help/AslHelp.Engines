@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Pdb.Errors;
 using AsmResolver.Symbols.Pdb.Leaves;
 using System;
 using System.Collections.Generic;
@@ -88,7 +87,9 @@ internal sealed class LayoutIndex
 
             if (!_complete.TryGetValue(scoped, out records))
             {
-                return _forward.Contains(name) || _forward.Contains(scoped) ? PdbError.TypeForwardOnly(typeName) : PdbError.TypeNotFound(typeName);
+                return new MeasureError(_forward.Contains(name) || _forward.Contains(scoped)
+                    ? SR.FormatPdbTypeForwardOnly(typeName)
+                    : SR.FormatPdbTypeNotFound(typeName));
             }
         }
 
@@ -98,7 +99,7 @@ internal sealed class LayoutIndex
         }
         catch (Exception exception) when (PdbFile.IsBadData(exception))
         {
-            return PdbError.TypeUnreadable(typeName, exception.Message);
+            return new MeasureError(SR.FormatPdbTypeUnreadable(typeName, exception.Message));
         }
     }
 

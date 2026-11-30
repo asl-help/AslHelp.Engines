@@ -36,23 +36,18 @@ internal sealed class FakeToolchain(
     /// <summary>
     ///     Gets the call that throws <see cref="StepException"/> or <see langword="null"/> for none.
     ///     A method name such as <c>BuildAsync</c> fails every call of that method and a full line such as
-    ///     <c>CheckAsync folder</c> fails 1 call.
+    ///     <c>CheckAsync folder</c> fails 1 call. <c>AddKeyInputs 1.0</c> fails the key of 1 player without a record in
+    ///     <see cref="Calls"/>.
     /// </summary>
     public string? FailingStep { get; init; }
 
-    /// <summary>
-    ///     Gets the version that <see cref="AddKeyInputs"/> adds as the input <c>version</c> or <see langword="null"/> to add
-    ///     the one it returns. A test sets it to check that a mismatch throws.
-    /// </summary>
-    public string? HashedVersion { get; init; }
-
-    /// <summary>
-    ///     Gets the players that <see cref="ListPlayers"/> returns or <see langword="null"/> to list them from the option.
-    /// </summary>
-    public IReadOnlyList<string>? ListedPlayers { get; init; }
-
     /// <inheritdoc/>
     public string Name => name;
+
+    /// <summary>
+    ///     Gets the bytes that <see cref="NeededBytes"/> returns. The default is 1 GiB.
+    /// </summary>
+    public long NeededSpace { get; init; } = 1L << 30;
 
     /// <inheritdoc/>
     public IReadOnlyList<Option> Options => [_variantOption];
@@ -69,32 +64,17 @@ internal sealed class FakeToolchain(
     public TransferProgress? Progress { get; init; }
 
     /// <summary>
-    ///     Gets the folders that <see cref="BuildAsync"/> returns or <see langword="null"/> to return the ones it builds.
-    /// </summary>
-    public IReadOnlyList<string>? ReturnedFolders { get; init; }
-
-    /// <summary>
-    ///     Gets the space that <see cref="InstallAsync"/> makes room for before it installs. The default needs nothing.
-    /// </summary>
-    public InstallSpace Space { get; init; } = new(0, 0, [], []);
-
-    /// <summary>
     ///     Gets the exception that <see cref="FailingStep"/> throws or <see langword="null"/> for an <see cref="InvalidOperationException"/>.
     /// </summary>
     public Exception? StepException { get; init; }
 
     /// <inheritdoc/>
     /// <remarks>
-    ///     Without <see cref="ListedPlayers"/>, the list has the pinned version without any variant and otherwise
-    ///     <c>&lt;pinned&gt;-&lt;variant&gt;</c> per variant, in typed order.
+    ///     Without a variant, the list has the pinned version and otherwise <c>&lt;pinned&gt;-&lt;variant&gt;</c> per variant,
+    ///     in typed order.
     /// </remarks>
     public IReadOnlyList<string> ListPlayers(string version, ParseResult parseResult)
     {
-        if (ListedPlayers is { } listed)
-        {
-            return listed;
-        }
-
         string pinned = PinnedVersion ?? version;
 
         return parseResult.GetValue(_variantOption) is { Length: > 0 } variants
@@ -111,9 +91,11 @@ internal sealed class FakeToolchain(
         string pinned = PinnedVersion ?? player;
 
         // Skip Record, because every build computes the key and the tests of a cache hit expect no calls.
+        ThrowIfFailing($"{nameof(AddKeyInputs)} {player}");
+
         _ = builder
             .AddDirectory("project", projectDirectory)
-            .Add("version", HashedVersion ?? pinned)
+            .Add("version", pinned)
             .Add("extra", ExtraKeyInput);
 
         return pinned;
@@ -121,16 +103,20 @@ internal sealed class FakeToolchain(
 
     /// <inheritdoc/>
     /// <remarks>
-    ///     The call makes room for <see cref="Space"/> before it goes into <see cref="Calls"/>, so a drive without room fails before the install.
+    ///     The call doesn't go into <see cref="Calls"/>, so the calls of a build stay the steps it runs.
     /// </remarks>
+    public long NeededBytes(string player, string outputDirectory)
+    {
+        return NeededSpace;
+    }
+
+    /// <inheritdoc/>
     public Task<string> InstallAsync(
         string player,
         string outputDirectory,
-        DriveRoom room,
         IProgress<TransferProgress>? progress,
         CancellationToken cancellationToken)
     {
-        room.MakeFor(Space);
         Record($"{nameof(InstallAsync)} {player} {outputDirectory}");
 
         if (Progress is { } value)
@@ -164,7 +150,7 @@ internal sealed class FakeToolchain(
             TestFolder.WriteBytes(folders[i], "file.bin", Encoding.UTF8.GetBytes(players[i]));
         }
 
-        return Task.FromResult(ReturnedFolders ?? folders);
+        return Task.FromResult<IReadOnlyList<string>>(folders);
     }
 
     /// <inheritdoc/>
@@ -179,11 +165,25 @@ internal sealed class FakeToolchain(
     ///     Adds <paramref name="call"/> to <see cref="Calls"/> and throws if it or its method is <see cref="FailingStep"/>.
     /// </summary>
     /// <param name="call">The method name and its arguments, separated by spaces.</param>
-    /// <exception cref="Exception">The call or its method is <see cref="FailingStep"/>.</exception>
+    /// <exception cref="Exception">
+    ///     The call or its method is <see cref="FailingStep"/>.
+    /// </exception>
     private void Record(string call)
     {
         Calls.Add(call);
+        ThrowIfFailing(call);
+    }
 
+    /// <summary>
+    ///     Throws <see cref="StepException"/> or an <see cref="InvalidOperationException"/> if <paramref name="call"/> or its method
+    ///     is <see cref="FailingStep"/>.
+    /// </summary>
+    /// <param name="call">The method name and its arguments, separated by spaces.</param>
+    /// <exception cref="InvalidOperationException">
+    ///     The call or its method is <see cref="FailingStep"/> and <see cref="StepException"/> is <see langword="null"/>.
+    /// </exception>
+    private void ThrowIfFailing(string call)
+    {
         if (FailingStep is { } step && (call.Equals(step, StringComparison.Ordinal) || call.StartsWith($"{step} ", StringComparison.Ordinal)))
         {
             throw StepException ?? new InvalidOperationException($"{FailingStep} failed in the fake toolchain.");

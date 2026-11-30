@@ -70,7 +70,9 @@ internal static class FakeCabinet
     /// </remarks>
     /// <param name="cabinetPath">The cabinet to create. Its folder must exist.</param>
     /// <param name="sourceFiles">The files to store, in cabinet order.</param>
-    /// <exception cref="InvalidOperationException"><c>makecab.exe</c> exits with a code other than 0.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     <c>makecab.exe</c> exits with a code other than 0.
+    /// </exception>
     public static void Make(string cabinetPath, params string[] sourceFiles)
     {
         string directory = Path.GetDirectoryName(Path.GetFullPath(cabinetPath))!;
@@ -122,7 +124,9 @@ internal static class FakeCabinet
     /// <returns>
     ///     The cabinet bytes.
     /// </returns>
-    /// <exception cref="InvalidOperationException"><c>makecab.exe</c> exits with a code other than 0.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     <c>makecab.exe</c> exits with a code other than 0.
+    /// </exception>
     public static byte[] Make(TestFolder folder, params (string Name, byte[] Bytes)[] files)
     {
         string sources = folder.NewFolder();

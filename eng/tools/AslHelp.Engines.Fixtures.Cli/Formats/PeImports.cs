@@ -27,8 +27,12 @@ internal static class PeImports
     /// <returns>
     ///     The DLL names in table order, as the file spells them. Empty for a file with no import directory.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException"><paramref name="path"/> does not exist.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="path"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="path"/> does not exist.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The file is not a PE file, the table or a name lies outside every section, the table doesn't have a null
     ///     descriptor within its directory size or a name is longer than 260 bytes.
@@ -128,7 +132,9 @@ internal static class PeImports
     /// <returns>
     ///     The file offset.
     /// </returns>
-    /// <exception cref="InvalidDataException">No section has the bytes of <paramref name="rva"/> in the file.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     No section has the bytes of <paramref name="rva"/> in the file.
+    /// </exception>
     private static long ToFileOffset(PEHeaders headers, int rva, long length, string path)
     {
         int index = headers.GetContainingSectionIndex(rva);

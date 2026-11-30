@@ -1,5 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Files.Errors;
-using AslHelp.Engines.Measuring.Cli.Pdb.Errors;
 using AsmResolver;
 using AsmResolver.IO;
 using AsmResolver.Symbols.Pdb;
@@ -67,7 +65,7 @@ internal sealed class PdbFile : IDisposable
             // Refuse an empty file, because mapping one throws and leaves the file open until a finalizer runs.
             if (new FileInfo(path).Length == 0)
             {
-                return PdbError.NotPdb(path, SR.PdbEmpty);
+                return new MeasureError(SR.FormatPdbInvalid(path, SR.PdbEmpty));
             }
 
             file = new MemoryMappedInputFile(path);
@@ -84,15 +82,15 @@ internal sealed class PdbFile : IDisposable
         catch (Exception exception) when (file is null && exception is ArgumentException or NotSupportedException)
         {
             // Report a path that the file APIs refuse like a missing file, because the mapping is not open yet.
-            return FileError.Unreadable(path, exception.Message);
+            return new MeasureError(SR.FormatFileUnreadable(path, exception.Message));
         }
         catch (Exception exception) when (IsBadData(exception))
         {
-            return PdbError.NotPdb(path, exception.Message);
+            return new MeasureError(SR.FormatPdbInvalid(path, exception.Message));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return FileError.Unreadable(path, exception.Message);
+            return new MeasureError(SR.FormatFileUnreadable(path, exception.Message));
         }
         finally
         {
@@ -123,7 +121,9 @@ internal sealed class PdbFile : IDisposable
     }
 
     /// <inheritdoc cref="ConstantIndex.Find(string)"/>
-    /// <exception cref="ObjectDisposedException">The file is closed.</exception>
+    /// <exception cref="ObjectDisposedException">
+    ///     The file is closed.
+    /// </exception>
     public Result<long> ConstantValue(string name)
     {
         // Refuse a closed file, because enum field lists read from the mapping and an unmapped address ends the process.
@@ -133,7 +133,9 @@ internal sealed class PdbFile : IDisposable
     }
 
     /// <inheritdoc cref="LayoutIndex.Find(string)"/>
-    /// <exception cref="ObjectDisposedException">The file is closed.</exception>
+    /// <exception cref="ObjectDisposedException">
+    ///     The file is closed.
+    /// </exception>
     public Result<IReadOnlyList<TypeLayout>> FindLayouts(string typeName)
     {
         // Refuse a closed file, because field lists read from the mapping and an unmapped address ends the process.
@@ -182,13 +184,13 @@ internal sealed class PdbFile : IDisposable
 
         if (sectionRvas is null)
         {
-            return PdbError.NoSectionHeaders(path);
+            return new MeasureError(SR.FormatPdbSectionHeadersMissing(path));
         }
 
         // Refuse OMAP, because symbol offsets then point at the image from before a post-link tool rewrote it and each RVA would be wrong.
         if (SectionHeaders.HasOmap(dbi))
         {
-            return PdbError.OmapUnsupported(path);
+            return new MeasureError(SR.FormatPdbOmapUnsupported(path));
         }
 
         var types = TpiStream.FromReader(msf.Streams[TpiStream.TpiStreamIndex].CreateReader());
@@ -196,7 +198,10 @@ internal sealed class PdbFile : IDisposable
         // Refuse more types than the records have room for, because AsmResolver sizes an array by the count and a bad count runs out of memory.
         if (types.TypeIndexEnd - (long)types.TypeIndexBegin > types.TypeRecordsByteCount / MinimumRecordSize)
         {
-            return PdbError.NotPdb(path, SR.FormatPdbTypeCountTooLarge(types.TypeIndexEnd - (long)types.TypeIndexBegin, types.TypeRecordsByteCount));
+            return new MeasureError(
+                SR.FormatPdbInvalid(
+                    path,
+                    SR.FormatPdbTypeCountTooLarge(types.TypeIndexEnd - (long)types.TypeIndexBegin, types.TypeRecordsByteCount)));
         }
 
         var layouts = LayoutIndex.Build(Class2Records.Translate(image), new FieldListContinuations(image, types).Next);

@@ -1,5 +1,4 @@
 using AslHelp.Engines.Fixtures.Cli.Unreal4;
-using AslHelp.Engines.Fixtures.Unreal4;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
@@ -14,7 +13,6 @@ public sealed partial class UnrealFixtureTreeTests
 {
     private const string BuildFile = "Source/Fixture/Fixture.Build.cs";
     private const string CharacterHeader = "Source/Fixture/FixtureCharacter.h";
-    private const UnrealConfig Configuration = UnrealConfig.Shipping;
     private const string DataHeader = "Source/Fixture/FixtureData.h";
     private const string DataSource = "Source/Fixture/FixtureData.cpp";
     private const string DefaultEngine = "Config/DefaultEngine.ini";
@@ -27,7 +25,6 @@ public sealed partial class UnrealFixtureTreeTests
     private const string ItemHeader = "Source/Fixture/FixtureItem.h";
     private const string ModuleSource = "Source/Fixture/Fixture.cpp";
     private const string PchHeader = "Source/Fixture/FixturePCH.h";
-    private const string Player = "win-x64-shipping";
     private const string RunningStateHeader = "Source/Fixture/FixtureRunningState.h";
     private const string StateHeader = "Source/Fixture/FixtureState.h";
     private const string SubsystemHeader = "Source/Fixture/FixtureSubsystem.h";
@@ -581,39 +578,21 @@ public sealed partial class UnrealFixtureTreeTests
         }
     }
 
-    // The manifest lists 1 property per UPROPERTY of the data actor on every engine, so nothing silently goes missing from it.
+    // Each feature shows up from the first engine that has it, so a player of an older engine still compiles.
     [TestCaseSource(nameof(Minors))]
-    public void FromProject_EveryMinor_ListsOnePropertyPerUproperty(Version version)
+    public void Render_EveryMinor_KeepsFeaturesFromTheirFirstEngine(Version version)
     {
-        var manifest = FromRendered(version);
-        string header = Text(version, DataHeader);
-        string actor = header[header.IndexOf("class AFixtureData", StringComparison.Ordinal)..];
-        int count = UpropertyRegex().Count(actor);
+        string data = Text(version, DataHeader);
+        string headers = string.Concat(ReflectedHeaders(version).Select(File.ReadAllText));
+        string[] classes = [.. ReflectedClassRegex().Matches(headers).Select(match => match.Groups[1].Value)];
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(manifest.Properties, Has.Count.EqualTo(count));
-            Assert.That(manifest.Properties, Is.Unique);
-            Assert.That(manifest.Properties, Has.None.Empty);
-            Assert.That(manifest.Properties[0], Is.EqualTo("IntValue"));
-            Assert.That(manifest.Properties[^1], Is.EqualTo("Hp"));
-        }
-    }
-
-    // Measure skips what the manifest leaves out, so each feature shows up from the first engine that has it.
-    [TestCaseSource(nameof(Minors))]
-    public void FromProject_EveryMinor_ListsFeaturesFromTheirFirstEngine(Version version)
-    {
-        var manifest = FromRendered(version);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(manifest.Properties.Contains("Dict"), Is.EqualTo(version >= new Version(4, 8)));
-            Assert.That(manifest.Properties.Contains("IntDict"), Is.EqualTo(version >= new Version(4, 8)));
-            Assert.That(manifest.Properties.Contains("IntSet"), Is.EqualTo(version >= new Version(4, 13)));
-            Assert.That(manifest.Classes.Contains("FixtureSubsystem"), Is.EqualTo(version >= new Version(4, 22)));
-            Assert.That(manifest.Classes.Contains("FixtureViewportClient"), Is.EqualTo(version == new Version(4, 17)));
-            Assert.That(manifest.Classes, Has.Count.EqualTo(ReflectedClassCount(version)));
+            Assert.That(data.Contains("TMap<FString, int32> Dict;", StringComparison.Ordinal), Is.EqualTo(version >= new Version(4, 8)));
+            Assert.That(data.Contains("TMap<int32, int32> IntDict;", StringComparison.Ordinal), Is.EqualTo(version >= new Version(4, 8)));
+            Assert.That(data.Contains("TSet<int32> IntSet;", StringComparison.Ordinal), Is.EqualTo(version >= new Version(4, 13)));
+            Assert.That(classes.Contains("UFixtureSubsystem"), Is.EqualTo(version >= new Version(4, 22)));
+            Assert.That(classes.Contains("UFixtureViewportClient"), Is.EqualTo(version == new Version(4, 17)));
         }
     }
 
@@ -628,9 +607,6 @@ public sealed partial class UnrealFixtureTreeTests
 
     [GeneratedRegex(@"^\s*UCLASS\(", RegexOptions.Multiline)]
     private static partial Regex UclassRegex();
-
-    [GeneratedRegex(@"\bUPROPERTY\(")]
-    private static partial Regex UpropertyRegex();
 
     private static bool HasOnlyCrlf(string text)
     {
@@ -669,11 +645,6 @@ public sealed partial class UnrealFixtureTreeTests
     {
         return Directory.EnumerateFiles(Path.Combine(Rendered(version), "Source", "Fixture"), "*.h")
             .Where(header => UclassRegex().IsMatch(File.ReadAllText(header)));
-    }
-
-    private UnrealFixtureManifest FromRendered(Version version)
-    {
-        return UnrealFixtureManifest.FromProject(Rendered(version), $"{version}", Player, Configuration);
     }
 
     private string Rendered(Version version)

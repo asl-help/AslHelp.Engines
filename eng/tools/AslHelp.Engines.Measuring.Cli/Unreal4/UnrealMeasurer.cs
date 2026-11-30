@@ -1,13 +1,11 @@
 using AslHelp.Engines.Fixtures.Unreal4;
 using AslHelp.Engines.Measuring.Cli.Pdb;
 using AslHelp.Engines.Measuring.Cli.Routes;
-using AslHelp.Engines.Measuring.Cli.Unreal4.Errors;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,32 +16,35 @@ namespace AslHelp.Engines.Measuring.Cli.Unreal4;
 /// </summary>
 internal sealed class UnrealMeasurer : IEngineMeasurer
 {
-    private readonly Option<Architecture?> _archOption = UnrealPlayerOptions.Arch(UnrealSR.ArchDescription);
-    private readonly Option<UnrealConfig?> _configOption = UnrealPlayerOptions.Config(UnrealSR.ConfigDescription);
-
     // Keeps the scope and the name of each constant, because the grouping checks every offset of every row and a joined name
     // would allocate each time.
     private readonly HashSet<(string Scope, string Member)> _constantKeys = [];
 
+    // Keeps the values that replace targets.json, because the tests measure their own lists.
+    private readonly IReadOnlyDictionary<string, UnrealTarget>? _replacementTargets;
+
     /// <summary>
-    ///     Initializes a new instance of the <see cref="UnrealMeasurer"/> class.
+    ///     Initializes a new instance of the <see cref="UnrealMeasurer"/> class that finds the values of <c>targets.json</c>.
     /// </summary>
     public UnrealMeasurer()
     {
-        Options = [_archOption, _configOption];
     }
 
-    /// <inheritdoc/>
-    /// <remarks>
-    ///     Measures 4 players at a time, because a player only reads files and keeps its PDB and its code in memory, about 1 GB each.
-    /// </remarks>
-    public int MaxDegreeOfParallelism => 4;
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="UnrealMeasurer"/> class that finds <paramref name="targets"/> instead of
+    ///     the values of <c>targets.json</c>.
+    /// </summary>
+    /// <param name="targets">The values to find by name.</param>
+    public UnrealMeasurer(IReadOnlyDictionary<string, UnrealTarget> targets)
+    {
+        _replacementTargets = targets;
+    }
 
     /// <inheritdoc/>
     public string Name => "unreal4";
 
     /// <inheritdoc/>
-    public IReadOnlyList<Option> Options { get; }
+    public IReadOnlyList<Option> Options => [];
 
     /// <summary>
     ///     Gets the values to find, which <see cref="LoadTargets"/> sets.
@@ -51,9 +52,9 @@ internal sealed class UnrealMeasurer : IEngineMeasurer
     public IReadOnlyDictionary<string, UnrealTarget> Targets { get; private set; } = new Dictionary<string, UnrealTarget>();
 
     /// <inheritdoc/>
-    public Result LoadTargets(string? path)
+    public Result LoadTargets()
     {
-        var read = UnrealTargets.Read(path);
+        var read = _replacementTargets is null ? UnrealTargets.ReadEmbedded() : Result.Ok(_replacementTargets);
 
         if (!read.TryUnwrap(out var targets, out var error))
         {
@@ -77,17 +78,15 @@ internal sealed class UnrealMeasurer : IEngineMeasurer
     /// <inheritdoc/>
     public IReadOnlyList<PlayerFolder> SelectPlayers(IReadOnlyList<PlayerFolder> players, ParseResult parseResult, ILogger logger)
     {
-        var arch = parseResult.GetValue(_archOption);
-        var config = parseResult.GetValue(_configOption);
         List<PlayerFolder> selected = [];
 
         foreach (var player in players)
         {
-            if (!UnrealPlayer.TryParseId(player.Version, out _, out var parsed))
+            if (!UnrealPlayer.TryParseId(player.Version, out _, out _))
             {
                 logger.PlayerSkipped(player.Version, UnrealSR.FormatPlayerIdInvalid(player.Version));
             }
-            else if ((arch is null || parsed.Arch == arch) && (config is null || parsed.Config == config))
+            else
             {
                 selected.Add(player);
             }
@@ -122,7 +121,7 @@ internal sealed class UnrealMeasurer : IEngineMeasurer
     {
         if (!UnrealPlayer.TryParseId(player.Version, out var version, out var parsed))
         {
-            return UnrealPlayerError.PlayerIdInvalid(player.Version);
+            return new MeasureError(UnrealSR.FormatPlayerIdInvalid(player.Version));
         }
 
         string executablePath = parsed.ExecutablePath(player.Directory, version);
@@ -130,12 +129,12 @@ internal sealed class UnrealMeasurer : IEngineMeasurer
 
         if (!File.Exists(executablePath))
         {
-            return UnrealPlayerError.ExecutableNotFound(executablePath);
+            return new MeasureError(UnrealSR.FormatExecutableNotFound(executablePath));
         }
 
         if (!File.Exists(pdbPath))
         {
-            return UnrealPlayerError.PdbNotFound(pdbPath);
+            return new MeasureError(UnrealSR.FormatPdbNotFound(pdbPath));
         }
 
         if (!ExecutableIdentity.Read(executablePath).TryUnwrap(out var identity, out var error))

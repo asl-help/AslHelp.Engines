@@ -17,9 +17,15 @@ internal interface IBuildHost
     /// <returns>
     ///     <see langword="true"/> if the host has the image.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="image"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">The host is not ready to run anything.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="image"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The host is not ready to run anything.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     Task<bool> HasImageAsync(string image, CancellationToken cancellationToken);
 
     /// <summary>
@@ -30,9 +36,15 @@ internal interface IBuildHost
     /// <returns>
     ///     The running step. Disposing it removes its container, also a running one.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="step"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">The host is not ready to run anything or refuses the step.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="step"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The host is not ready to run anything or refuses the step.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     Task<IHostedRun> StartAsync(BuildStep step, CancellationToken cancellationToken);
 
     /// <summary>
@@ -46,9 +58,15 @@ internal interface IBuildHost
     /// <returns>
     ///     A task that completes once every container of <paramref name="owner"/> is gone.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="owner"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">The host is not ready to run anything.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="owner"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The host is not ready to run anything.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     Task RemoveStepsAsync(string owner, CancellationToken cancellationToken);
 
     /// <summary>
@@ -58,7 +76,11 @@ internal interface IBuildHost
     ///     Call it before the 1st step that mounts the folder, because the files a step writes keep the rules of the folder.
     /// </remarks>
     /// <param name="directory">The host folder that steps mount.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="directory"/> is <see langword="null"/>.</exception>
-    /// <exception cref="UnauthorizedAccessException">This user cannot change the rules of the folder.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="directory"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     This user cannot change the rules of the folder.
+    /// </exception>
     void GrantCurrentUser(string directory);
 }

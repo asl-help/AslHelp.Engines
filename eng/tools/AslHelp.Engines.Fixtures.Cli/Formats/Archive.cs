@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Formats.Tar;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
-using ZstdSharp;
-using ZstdSharp.Unsafe;
 
 namespace AslHelp.Engines.Fixtures.Cli.Formats;
 
@@ -14,9 +13,17 @@ namespace AslHelp.Engines.Fixtures.Cli.Formats;
 internal static class Archive
 {
     /// <summary>
-    ///     Sets the zstd level to 3, because engine builds are tens of GB and a higher level is too slow.
+    ///     Sets the zstd quality to 3, because engine builds are tens of GB and a higher quality is too slow.
     /// </summary>
-    public const int CompressionLevel = 3;
+    public const int ZstdQuality = 3;
+
+    // TarFile throws its own IOException with COR_E_IO, such as for a path outside the folder.
+    private const int COR_E_IO = unchecked((int)0x80131620);
+
+    // Windows fails a file entry under the path of an earlier file with HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS) and a
+    // symbolic link without the privilege with HRESULT_FROM_WIN32(ERROR_PRIVILEGE_NOT_HELD).
+    private const int HRESULT_ALREADY_EXISTS = unchecked((int)0x800700B7);
+    private const int HRESULT_PRIVILEGE_NOT_HELD = unchecked((int)0x80070522);
 
     private const int TarBlockSize = 512;
 
@@ -26,6 +33,7 @@ internal static class Archive
     /// <remarks>
     ///     Entries are sorted by their relative path and keep the last write time from disk,
     ///     so the same folder gives the same bytes.
+    ///     Each folder comes right before what is in it, because the unpack only restores the time of a folder in that order.
     ///     Unix mode bits are not stored, so files unpacked on Linux or macOS lose their exec bit.
     ///     A file link is packed as a copy of its target.
     ///     Every zstd frame ends with a checksum of its content, so a damaged archive fails to unpack instead of giving wrong files.
@@ -37,7 +45,9 @@ internal static class Archive
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="sourceDirectory"/> or <paramref name="archivePath"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="sourceDirectory"/> does not exist.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="sourceDirectory"/> does not exist.
+    /// </exception>
     /// <exception cref="IOException">
     ///     A folder sits at <paramref name="archivePath"/>, <paramref name="sourceDirectory"/> has a folder link,
     ///     a file under <paramref name="sourceDirectory"/> cannot be read,
@@ -95,15 +105,18 @@ internal static class Archive
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="archivePath"/> or <paramref name="destinationDirectory"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="FileNotFoundException"><paramref name="archivePath"/> does not exist.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="archivePath"/> does not exist.
+    /// </exception>
     /// <exception cref="IOException">
     ///     <paramref name="destinationDirectory"/> is not empty or is a file,
     ///     or the complete temp folder cannot be moved to <paramref name="destinationDirectory"/>.
     /// </exception>
     /// <exception cref="InvalidDataException">
-    ///     An entry resolves outside <paramref name="destinationDirectory"/> or is neither a file nor a folder,
-    ///     or the archive is cut short, its tar header is damaged, its zstd stream is damaged or its checksum does not match.
-    ///     The message of a damaged archive has <paramref name="archivePath"/> in it.
+    ///     The archive is cut short, its tar header is damaged, its zstd stream is damaged or its checksum does not match. An entry
+    ///     that resolves outside <paramref name="destinationDirectory"/>, takes the path of an earlier entry, is a link that can't be
+    ///     made or is a special file such as a fifo makes a damaged archive too. The message has <paramref name="archivePath"/> in it
+    ///     and the inner exception has the reason.
     /// </exception>
     public static void Unpack(string archivePath, string destinationDirectory)
     {
@@ -169,7 +182,9 @@ internal static class Archive
     /// <returns>
     ///     The entries, sorted ordinally by relative path. A folder path ends in '/'.
     /// </returns>
-    /// <exception cref="IOException">A folder under <paramref name="sourceDirectory"/> is a link.</exception>
+    /// <exception cref="IOException">
+    ///     A folder under <paramref name="sourceDirectory"/> is a link.
+    /// </exception>
     private static List<(string Name, FileSystemInfo Info)> CollectEntries(string sourceDirectory)
     {
         // Skip no attributes and fail on unreadable folders, so hidden and system files are packed too.
@@ -214,11 +229,10 @@ internal static class Archive
     private static void WriteArchive(List<(string Name, FileSystemInfo Info)> entries, string archivePath)
     {
         using FileStream file = new(archivePath, FileMode.Create, FileAccess.Write, FileShare.None);
-        using CompressionStream compression = new(file, CompressionLevel, leaveOpen: false);
-        compression.SetParameter(ZSTD_cParameter.ZSTD_c_nbWorkers, Environment.ProcessorCount);
 
         // Add a content checksum to every frame, because a flipped byte in a raw block would otherwise unpack into a wrong file with no error.
-        compression.SetParameter(ZSTD_cParameter.ZSTD_c_checksumFlag, 1);
+        ZstandardCompressionOptions options = new() { AppendChecksum = true, Quality = ZstdQuality };
+        using ZstandardStream compression = new(file, options, leaveOpen: false);
 
         using (TarWriter writer = new(compression, TarEntryFormat.Pax, leaveOpen: true))
         {
@@ -272,221 +286,47 @@ internal static class Archive
     /// <param name="archivePath">The archive to read.</param>
     /// <param name="rootDirectory">The existing, empty folder to extract into.</param>
     /// <exception cref="InvalidDataException">
-    ///     An entry is refused, the archive is cut short, its tar header or zstd stream is damaged or its checksum does not match.
+    ///     The archive is cut short, its tar header or zstd stream is damaged, its checksum does not match or it has an entry
+    ///     that <see cref="IsRefusedEntry"/> counts.
     /// </exception>
     private static void ExtractArchive(string archivePath, string rootDirectory)
     {
-        string root = Path.GetFullPath(rootDirectory) + Path.DirectorySeparatorChar;
-        List<(string Path, DateTime Time)> folders = [];
-        string? lastFolder = null;
+        using FileStream file = new(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read);
 
         try
         {
-            using FileStream file = new(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using DecompressionStream decompression = new(file, leaveOpen: false);
-            using TarReader reader = new(decompression, leaveOpen: false);
-
-            while (ReadEntry(reader, archivePath) is { } entry)
-            {
-                ExtractEntry(entry, root, folders, ref lastFolder);
-            }
+            using ZstandardStream decompression = new(file, CompressionMode.Decompress);
+            TarFile.ExtractToDirectory(decompression, rootDirectory, overwriteFiles: false);
 
             // Read the stream to its end, because the decoder checks the checksum only at the end of the frame and the tar
             // reader stops at the end mark.
             decompression.CopyTo(Stream.Null);
         }
-        catch (Exception exception) when (exception is ZstdException or EndOfStreamException)
+        catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException || IsRefusedEntry(exception))
         {
-            throw NewDamagedException(archivePath, exception);
-        }
-
-        // Set folder times after all files, because writing a file into a folder changes the folder's time.
-        foreach ((string path, var time) in folders)
-        {
-            Directory.SetLastWriteTimeUtc(path, time);
+            throw new InvalidDataException(SR.FormatArchiveDamaged(archivePath), exception);
         }
     }
 
     /// <summary>
-    ///     Reads the next entry header from <paramref name="reader"/>.
-    /// </summary>
-    /// <param name="reader">The tar reader.</param>
-    /// <param name="archivePath">The archive that <paramref name="reader"/> reads, for the message.</param>
-    /// <returns>
-    ///     The entry with its data still in the stream or <see langword="null"/> at the end of the tar.
-    /// </returns>
-    /// <exception cref="InvalidDataException">The tar header is damaged.</exception>
-    private static TarEntry? ReadEntry(TarReader reader, string archivePath)
-    {
-        // Catch only the header read here, because ExtractEntry throws InvalidDataException with the entry name on purpose.
-        try
-        {
-            return reader.GetNextEntry(copyData: false);
-        }
-        catch (InvalidDataException exception)
-        {
-            throw NewDamagedException(archivePath, exception);
-        }
-    }
-
-    /// <summary>
-    ///     Creates the exception for an archive that is damaged or cut short.
-    /// </summary>
-    /// <param name="archivePath">The archive, for the message.</param>
-    /// <param name="inner">The exception from the decoder or the tar reader.</param>
-    /// <returns>
-    ///     The exception, with <paramref name="archivePath"/> in its message and <paramref name="inner"/> as its inner exception.
-    /// </returns>
-    private static InvalidDataException NewDamagedException(string archivePath, Exception inner)
-    {
-        return new InvalidDataException(SR.FormatArchiveDamaged(archivePath), inner);
-    }
-
-    /// <summary>
-    ///     Extracts <paramref name="entry"/> under <paramref name="root"/>.
-    /// </summary>
-    /// <param name="entry">The entry to extract.</param>
-    /// <param name="root">The full path of the folder to extract into, ending in a separator.</param>
-    /// <param name="folders">The folders whose last write times are set after all entries.</param>
-    /// <param name="lastFolder">
-    ///     The folder that the last entry created or wrote into, so the files of 1 folder create it only once.
-    /// </param>
-    /// <exception cref="InvalidDataException">
-    ///     The entry resolves outside <paramref name="root"/>, is neither a file nor a folder or uses a path that an earlier
-    ///     entry took.
-    /// </exception>
-    private static void ExtractEntry(TarEntry entry, string root, List<(string Path, DateTime Time)> folders, ref string? lastFolder)
-    {
-        string path = ResolveInside(root, entry.Name);
-
-        switch (entry.EntryType)
-        {
-            case TarEntryType.Directory:
-            {
-                CreateFolder(root, path, entry.Name);
-                folders.Add((path, entry.ModificationTime.UtcDateTime));
-                lastFolder = Path.TrimEndingDirectorySeparator(path);
-
-                break;
-            }
-            case TarEntryType.RegularFile:
-            case TarEntryType.V7RegularFile:
-            {
-                string folder = Path.GetDirectoryName(path)!;
-
-                // Create the folder only when it changes, because the pack puts each folder before the files in it.
-                if (!string.Equals(folder, lastFolder, StringComparison.Ordinal))
-                {
-                    CreateFolder(root, folder, entry.Name);
-                    lastFolder = folder;
-                }
-
-                using var file = CreateFile(root, path, entry.Name);
-                entry.DataStream?.CopyTo(file);
-
-                // Set the time on the open handle after the last write, because a 2nd open by path costs 3 more calls per file.
-                file.Flush();
-                File.SetLastWriteTimeUtc(file.SafeFileHandle, entry.ModificationTime.UtcDateTime);
-
-                break;
-            }
-            default:
-            {
-                // Refuse links and every other kind, because a link can point outside the destination.
-                throw new InvalidDataException(SR.FormatArchiveEntryKind(entry.Name, entry.EntryType));
-            }
-        }
-    }
-
-    /// <summary>
-    ///     Creates the folder <paramref name="path"/> of the entry <paramref name="name"/>.
-    /// </summary>
-    /// <param name="root">The full path of the folder to extract into, ending in a separator.</param>
-    /// <param name="path">The full path of the folder.</param>
-    /// <param name="name">The entry name, for the message.</param>
-    /// <exception cref="InvalidDataException">An earlier entry put a file on the path.</exception>
-    private static void CreateFolder(string root, string path, string name)
-    {
-        try
-        {
-            _ = Directory.CreateDirectory(path);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && IsTaken(root, path))
-        {
-            throw new InvalidDataException(SR.FormatArchiveEntryTaken(name), exception);
-        }
-    }
-
-    /// <summary>
-    ///     Creates the file <paramref name="path"/> of the entry <paramref name="name"/> for writing.
-    /// </summary>
-    /// <param name="root">The full path of the folder to extract into, ending in a separator.</param>
-    /// <param name="path">The full path of the file.</param>
-    /// <param name="name">The entry name, for the message.</param>
-    /// <returns>
-    ///     The new, empty file.
-    /// </returns>
-    /// <exception cref="InvalidDataException">An earlier entry took the path.</exception>
-    private static FileStream CreateFile(string root, string path, string name)
-    {
-        try
-        {
-            return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && IsTaken(root, path))
-        {
-            throw new InvalidDataException(SR.FormatArchiveEntryTaken(name), exception);
-        }
-    }
-
-    /// <summary>
-    ///     Checks whether an earlier entry took <paramref name="path"/> or put a file on a folder above it.
+    ///     Checks whether <paramref name="exception"/> comes from an entry that the extraction refuses and not from the disk.
     /// </summary>
     /// <remarks>
-    ///     The unpack writes into a fresh folder, so only the entries of the archive can be there.
+    ///     <see cref="TarFile"/> refuses a path outside the folder, a link target outside it and a path that an earlier entry
+    ///     took. Windows refuses a fifo, a device and a symbolic link without the privilege. A hard link can point at an entry
+    ///     the archive doesn't have. <see cref="Pack"/> writes none of them, so a store copy with one is damaged.
     /// </remarks>
-    /// <param name="root">The full path of the folder to extract into, ending in a separator.</param>
-    /// <param name="path">The full path of the entry under <paramref name="root"/>.</param>
+    /// <param name="exception">The exception of the extraction.</param>
     /// <returns>
-    ///     <see langword="true"/> if something exists at <paramref name="path"/> or a folder above it under
-    ///     <paramref name="root"/> is a file.
+    ///     <see langword="true"/> for a refused entry and <see langword="false"/> for a failure such as a full disk.
     /// </returns>
-    private static bool IsTaken(string root, string path)
+    private static bool IsRefusedEntry(Exception exception)
     {
-        if (Path.Exists(path))
+        return exception switch
         {
-            return true;
-        }
-
-        for (string? folder = Path.GetDirectoryName(path); folder is not null && folder.Length >= root.Length; folder = Path.GetDirectoryName(folder))
-        {
-            if (File.Exists(folder))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    ///     Resolves <paramref name="name"/> against <paramref name="root"/> and checks that the result stays under it.
-    /// </summary>
-    /// <param name="root">The full path of the folder to extract into, ending in a separator.</param>
-    /// <param name="name">The entry name.</param>
-    /// <returns>
-    ///     The full path of the entry.
-    /// </returns>
-    /// <exception cref="InvalidDataException">The entry resolves outside <paramref name="root"/>.</exception>
-    private static string ResolveInside(string root, string name)
-    {
-        string path = Path.GetFullPath(Path.Combine(root, name));
-
-        if (!path.StartsWith(root, StringComparison.Ordinal))
-        {
-            throw new InvalidDataException(SR.FormatArchiveEntryOutside(name));
-        }
-
-        return path;
+            InvalidOperationException or FileNotFoundException or DirectoryNotFoundException => true,
+            IOException io => io.HResult is COR_E_IO or HRESULT_ALREADY_EXISTS or HRESULT_PRIVILEGE_NOT_HELD,
+            _ => false,
+        };
     }
 }

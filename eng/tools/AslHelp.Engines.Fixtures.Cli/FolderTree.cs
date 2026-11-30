@@ -26,8 +26,12 @@ internal static class FolderTree
     ///     Clears the read-only attribute of <paramref name="directory"/> and of every file and folder in it.
     /// </summary>
     /// <param name="directory">The folder.</param>
-    /// <exception cref="IOException"><paramref name="directory"/> does not exist.</exception>
-    /// <exception cref="UnauthorizedAccessException">The user can't change the attributes of an entry.</exception>
+    /// <exception cref="IOException">
+    ///     <paramref name="directory"/> does not exist.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     The user can't change the attributes of an entry.
+    /// </exception>
     public static void ClearReadOnly(string directory)
     {
         DirectoryInfo root = new(directory);
@@ -49,8 +53,12 @@ internal static class FolderTree
     ///     Clears read-only first, because <see cref="Directory.Delete(string, bool)"/> refuses a read-only entry.
     /// </remarks>
     /// <param name="directory">The folder.</param>
-    /// <exception cref="IOException"><paramref name="directory"/> does not exist or a file is in use.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file is in use or the user can't delete it.</exception>
+    /// <exception cref="IOException">
+    ///     <paramref name="directory"/> does not exist or a file is in use.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     A file is in use or the user can't delete it.
+    /// </exception>
     public static void Delete(string directory)
     {
         ClearReadOnly(directory);

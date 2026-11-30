@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Unreal3.Errors;
 using AslHelp.Engines.Unreal;
 using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Objects;
@@ -249,7 +248,7 @@ internal sealed class UdkMembers
             }
         }
 
-        return best == UnknownOffset ? UdkMemberError.NameOffsetNotFound() : best;
+        return best == UnknownOffset ? new MeasureError(UdkSR.NameOffsetNotFound) : best;
     }
 
     /// <summary>
@@ -280,7 +279,7 @@ internal sealed class UdkMembers
             }
         }
 
-        return UdkMemberError.ClassOffsetNotFound();
+        return new MeasureError(UdkSR.ClassOffsetNotFound);
     }
 
     /// <summary>
@@ -343,7 +342,7 @@ internal sealed class UdkMembers
             }
         }
 
-        return found == UnknownOffset ? UdkMemberError.OuterOffsetNotFound() : found;
+        return found == UnknownOffset ? new MeasureError(UdkSR.OuterOffsetNotFound) : found;
     }
 
     private int FindSuperOffset(Address[] chain)
@@ -559,7 +558,7 @@ internal sealed class UdkMembers
     {
         var found = FindClass(classClass, name);
 
-        return found == Address.Zero ? UdkMemberError.ClassNotFound(name) : found;
+        return found == Address.Zero ? new MeasureError(UdkSR.FormatClassNotFound(name)) : found;
     }
 
     private int Record(string member, int offset, string reason)

@@ -30,8 +30,12 @@ internal static class UnrealImage
     /// <returns>
     ///     The image with its tag, such as <c>asl-help/unreal4-build:0123456789abcdef</c>.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="imageDirectory"/> is <see langword="null"/>.</exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="imageDirectory"/> does not exist.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="imageDirectory"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="imageDirectory"/> does not exist.
+    /// </exception>
     public static string Tag(string imageDirectory)
     {
         var key = new CacheKeyBuilder("image").AddDirectory("image", imageDirectory).Build();
@@ -52,7 +56,9 @@ internal static class UnrealImage
     /// <exception cref="InvalidOperationException">
     ///     The host doesn't have the image or isn't ready. For a missing image the message has the <c>docker build</c> command.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static async Task ThrowIfMissingAsync(IBuildHost host, string image, string imageDirectory, CancellationToken cancellationToken)
     {
         if (!await host.HasImageAsync(image, cancellationToken).ConfigureAwait(false))

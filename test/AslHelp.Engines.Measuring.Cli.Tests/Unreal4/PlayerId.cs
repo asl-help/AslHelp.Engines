@@ -19,7 +19,9 @@ internal sealed record PlayerId(
     /// <returns>
     ///     The parts of the id.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="id"/> isn't a player id.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="id"/> isn't a player id.
+    /// </exception>
     public static PlayerId Parse(string id)
     {
         return UnrealPlayer.TryParseId(id, out var version, out var player)

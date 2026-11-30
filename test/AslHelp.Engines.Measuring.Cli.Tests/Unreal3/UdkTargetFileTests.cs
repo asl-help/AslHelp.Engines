@@ -15,22 +15,6 @@ public sealed class UdkTargetFileTests
         }
         """;
 
-    private TestFolder _folder = null!;
-
-    private string FilePath => Path.Combine(_folder.Root, TargetsPath);
-
-    [SetUp]
-    public void SetUp()
-    {
-        _folder = new TestFolder();
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        _folder.Delete();
-    }
-
     // A file cut off at any byte fails with the path, because a person or a copy can stop in the middle of a save.
     [Test]
     public void Read_FileCutAtAnyByte_FailsWithThePath()
@@ -77,24 +61,5 @@ public sealed class UdkTargetFileTests
         using MemoryStream stream = new(Encoding.UTF8.GetBytes(new string('[', 100_000)));
 
         Assert.That(UdkTargets.Read(stream, TargetsPath).UnwrapErr().Message, Does.Contain(TargetsPath));
-    }
-
-    // A failed load keeps the list from before, so the targets never end up half read.
-    [Test]
-    public void LoadTargets_BadFileAfterGoodFile_KeepsTheFirstList()
-    {
-        File.WriteAllText(FilePath, ValidFile);
-        UdkMeasurer measurer = new();
-        measurer.LoadTargets(FilePath).Unwrap();
-        var first = measurer.Targets;
-        File.WriteAllText(FilePath, "{}");
-
-        var loaded = measurer.LoadTargets(FilePath);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(loaded.IsErr, Is.True);
-            Assert.That(measurer.Targets, Is.SameAs(first));
-        }
     }
 }

@@ -28,7 +28,9 @@ public sealed class UdkLogScan
     ///     Initializes a new instance of the <see cref="UdkLogScan"/> class.
     /// </summary>
     /// <param name="logPath">The path of the log, which the running engine keeps open.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="logPath"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="logPath"/> is <see langword="null"/>.
+    /// </exception>
     public UdkLogScan(string logPath)
     {
         ArgumentNullException.ThrowIfNull(logPath);

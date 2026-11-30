@@ -17,7 +17,9 @@ internal sealed class UnrealPlayerConverter : JsonConverter<UnrealPlayer>
     public override bool HandleNull => true;
 
     /// <inheritdoc/>
-    /// <exception cref="JsonException">The value isn't a player tag.</exception>
+    /// <exception cref="JsonException">
+    ///     The value isn't a player tag.
+    /// </exception>
     public override UnrealPlayer Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         string? tag = reader.GetString();

@@ -1,5 +1,4 @@
 using AslHelp.Engines.Measuring.Cli.Files;
-using AslHelp.Engines.Measuring.Cli.Files.Errors;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
@@ -130,13 +129,13 @@ internal sealed class CodeImage : IDisposable
 
         if (is64Bit is null)
         {
-            return FileError.MachineUnsupported(path);
+            return new MeasureError(SR.FormatExecutableMachineUnsupported(path));
         }
 
         // Refuse a negative header size, because PEReader does not check it and the slice below would throw.
         if (peHeader.SizeOfHeaders < 0)
         {
-            return FileError.NotPe(path);
+            return new MeasureError(SR.FormatExecutableNotPe(path));
         }
 
         PEMemoryBlock file;
@@ -147,7 +146,7 @@ internal sealed class CodeImage : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return FileError.Unreadable(path, exception.Message);
+            return new MeasureError(SR.FormatFileUnreadable(path, exception.Message));
         }
 
         var block = MappedBlock.Of(file);
@@ -168,7 +167,7 @@ internal sealed class CodeImage : IDisposable
             {
                 block.Dispose();
 
-                return FileError.NotPe(path);
+                return new MeasureError(SR.FormatExecutableNotPe(path));
             }
 
             CodeSection part = new((uint)section.VirtualAddress, bytes.Slice(section.PointerToRawData, length));

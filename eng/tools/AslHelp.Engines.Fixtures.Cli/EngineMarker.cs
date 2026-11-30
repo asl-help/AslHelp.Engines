@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 
 namespace AslHelp.Engines.Fixtures.Cli;
@@ -35,17 +34,5 @@ internal static class EngineMarker
     public static void Write(string engineDirectory, string sha1)
     {
         File.WriteAllText(Path.Combine(engineDirectory, FileName), sha1);
-    }
-
-    /// <summary>
-    ///     Gets the time the marker of <paramref name="engineDirectory"/> was written.
-    /// </summary>
-    /// <param name="engineDirectory">The engine folder, with a marker.</param>
-    /// <returns>
-    ///     The time in UTC.
-    /// </returns>
-    public static DateTime WrittenAt(string engineDirectory)
-    {
-        return File.GetLastWriteTimeUtc(Path.Combine(engineDirectory, FileName));
     }
 }

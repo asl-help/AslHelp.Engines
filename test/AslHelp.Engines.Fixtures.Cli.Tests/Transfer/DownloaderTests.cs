@@ -19,9 +19,6 @@ public sealed class DownloaderTests
     // sha1 of "abc" from FIPS 180.
     private const string AbcSha1 = "a9993e364706816aba3e25717850c26c9cd0d89d";
 
-    // sha1 of "abcde".
-    private const string AbcdeSha1 = "03de6c570bfe24bfc328ccd7ca46b76eadaf4334";
-
     // sha1 of "abd", 1 byte off "abc".
     private const string AbdSha1Hex = "cb4cc28df0fdbe0ecf9d9662e294b118092a5735";
 
@@ -137,65 +134,43 @@ public sealed class DownloaderTests
         }
     }
 
-    // A server that ignores the range sends the whole file, which replaces the partial instead of following it.
+    // A server that ignores the range sends the whole file, so the resume fails with the partial to delete and keeps it.
     [Test]
-    public async Task DownloadAsync_PartialPresentAndServer200_RestartsWithoutDuplicatingPrefix()
+    public async Task DownloadAsync_PartialPresentAndServer200_ThrowsWithThePartialAndKeepsIt()
     {
         await File.WriteAllBytesAsync(_partial, "ab"u8.ToArray());
         var downloader = NewDownloader(_ => Ok(_abc));
-
-        await downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), null, CancellationToken.None);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(await File.ReadAllBytesAsync(_destination), Is.EqualTo(_abc));
-            Assert.That(File.Exists(_partial), Is.False);
-        }
-    }
-
-    // A 206 that starts somewhere other than the partial length is refused and the partial is kept.
-    [Test]
-    public async Task DownloadAsync_PartialPresentAndServer206WrongStart_ThrowsHttpRequestExceptionAndKeepsPartial()
-    {
-        await File.WriteAllBytesAsync(_partial, "ab"u8.ToArray());
-        var downloader = NewDownloader(_ => Range206(_abc, 0));
 
         var exception = await Assert.ThrowsAsync<HttpRequestException>(
             () => downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), null, CancellationToken.None));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(exception!.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
-            Assert.That(exception.Message, Does.Contain(_partial));
+            Assert.That(exception!.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(exception.Message, Does.Contain("byte 2").And.Contain(_partial));
             Assert.That(await File.ReadAllBytesAsync(_partial), Is.EqualTo("ab"u8.ToArray()));
             Assert.That(File.Exists(_destination), Is.False);
         }
     }
 
-    // A 206 that starts at the partial length but ends before the file is refused and the partial is kept, because the
-    // part it leaves out would read as a wrong hash.
+    // A destination that another process has open fails the move with both paths and keeps the complete partial.
     [Test]
-    public async Task DownloadAsync_PartialPresentAndServer206EndsEarly_ThrowsHttpRequestExceptionAndKeepsPartial()
+    [Platform("Win")]
+    public async Task DownloadAsync_OpenDestination_ThrowsIOExceptionWithBothPathsAndKeepsPartial()
     {
-        await File.WriteAllBytesAsync(_partial, "ab"u8.ToArray());
-        var downloader = NewDownloader(_ =>
+        await File.WriteAllBytesAsync(_destination, "old"u8.ToArray());
+        var downloader = NewDownloader(_ => Ok(_abc));
+
+        // Share the read, because the download hashes an existing destination before it downloads.
+        await using (FileStream open = new(_destination, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            HttpResponseMessage response = new(HttpStatusCode.PartialContent) { Content = new ByteArrayContent("cd"u8.ToArray()) };
-            response.Content.Headers.ContentRange = new ContentRangeHeaderValue(2, 3, 5);
+            var exception = await Assert.ThrowsAsync<IOException>(
+                () => downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), null, CancellationToken.None));
 
-            return response;
-        });
-
-        var exception = await Assert.ThrowsAsync<HttpRequestException>(
-            () => downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcdeSha1), null, CancellationToken.None));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(exception!.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
-            Assert.That(exception.Message, Does.Contain("bytes 2-3/5").And.Contain(_partial));
-            Assert.That(await File.ReadAllBytesAsync(_partial), Is.EqualTo("ab"u8.ToArray()));
-            Assert.That(File.Exists(_destination), Is.False);
+            Assert.That(exception!.Message, Does.Contain(_partial).And.Contain(_destination));
         }
+
+        Assert.That(await File.ReadAllBytesAsync(_partial), Is.EqualTo(_abc));
     }
 
     // A partial that already has the pinned hash is moved without a request, so a run that stopped after its last write
@@ -237,22 +212,47 @@ public sealed class DownloaderTests
         Assert.That(await File.ReadAllBytesAsync(_partial), Is.EqualTo(_abc));
     }
 
-    // 416 with a wrong partial deletes it, so the next run starts fresh.
+    // A server answers a range that starts at the end of the file with 416, so the resume of a partial that is as long as the
+    // file but has another hash fails with the partial to delete and keeps it.
     [Test]
-    public async Task DownloadAsync_Status416WithWrongPartial_DeletesPartialAndThrowsInvalidDataException()
+    public async Task DownloadAsync_Status416ToAResume_ThrowsWithThePartialAndKeepsIt()
     {
-        byte[] abd = "abd"u8.ToArray();
-        await File.WriteAllBytesAsync(_partial, abd);
-        var pin = PinnedHash.Sha1(AbcSha1);
+        await File.WriteAllBytesAsync(_partial, "abd"u8.ToArray());
         var downloader = NewDownloader(_ => Status(HttpStatusCode.RequestedRangeNotSatisfiable));
 
-        var exception = await Assert.ThrowsAsync<InvalidDataException>(
-            () => downloader.DownloadAsync(new Uri(Url), _destination, pin, null, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(
+            () => downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), null, CancellationToken.None));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(exception!.Message, Does.Contain(AbcSha1).And.Contain(AbdSha1Hex));
-            Assert.That(Directory.GetFileSystemEntries(_folder.Root), Is.Empty);
+            Assert.That(exception!.StatusCode, Is.EqualTo(HttpStatusCode.RequestedRangeNotSatisfiable));
+            Assert.That(exception.Message, Does.Contain("byte 3").And.Contain(_partial));
+            Assert.That(await File.ReadAllBytesAsync(_partial), Is.EqualTo("abd"u8.ToArray()));
+        }
+    }
+
+    // A 206 that doesn't start at the end of the partial or stops before the end of the file fails with the partial to delete and
+    // keeps it, because the hash of the appended range would fail and delete a good partial.
+    [TestCase(1L, 4L, 5L)]
+    [TestCase(2L, 3L, 5L)]
+    public async Task DownloadAsync_ResumeGetsAnotherRange_ThrowsWithThePartialAndKeepsIt(long from, long to, long length)
+    {
+        await File.WriteAllBytesAsync(_partial, "ab"u8.ToArray());
+        var downloader = NewDownloader(_ =>
+        {
+            HttpResponseMessage response = new(HttpStatusCode.PartialContent) { Content = new ByteArrayContent(new byte[to - from + 1]) };
+            response.Content.Headers.ContentRange = new ContentRangeHeaderValue(from, to, length);
+
+            return response;
+        });
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(
+            () => downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), null, CancellationToken.None));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception!.Message, Does.Contain("byte 2").And.Contain(_partial));
+            Assert.That(await File.ReadAllBytesAsync(_partial), Is.EqualTo("ab"u8.ToArray()));
         }
     }
 
@@ -504,6 +504,15 @@ public sealed class DownloaderTests
             Assert.That(_handler.Requests, Is.Empty);
             Assert.That(Directory.GetFileSystemEntries(_folder.Root), Is.Empty);
         }
+    }
+
+    // The default handler follows redirects, because file hosts redirect a download to a mirror.
+    [Test]
+    public void CreateHandler_Always_FollowsRedirects()
+    {
+        using var handler = Downloader.CreateHandler();
+
+        Assert.That(handler.AllowAutoRedirect, Is.True);
     }
 
     private Downloader NewDownloader(Func<RecordedRequest, HttpResponseMessage> respond)

@@ -178,8 +178,8 @@ public sealed class UdkEdgeCaseTests
                 opened = true;
                 return null;
             },
-            _projects,
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -209,8 +209,8 @@ public sealed class UdkEdgeCaseTests
                 opened = true;
                 return null;
             },
-            _projects,
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -245,7 +245,7 @@ public sealed class UdkEdgeCaseTests
     {
         string[] arguments = ["build", udk.Name, version, "--output", _output];
 
-        return CommandLine.RunAsync(arguments, output, error, [udk], _ => store, _projects, _ => long.MaxValue);
+        return CommandLine.RunAsync(arguments, output, error, [udk], _ => store, _ => long.MaxValue, _projects);
     }
 
     // Write the files every build step reads at the install folder that InstallAsync finds, so nothing gets downloaded.

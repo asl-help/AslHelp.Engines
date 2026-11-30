@@ -64,13 +64,21 @@ internal static class ProcessRunner
     /// <returns>
     ///     A task that completes once the tool exits with code 0.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="info"/> does not redirect both standard output and standard error.</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="info"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="info"/> does not redirect both standard output and standard error.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="info"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     The tool exits with a code other than 0. The message has the command line, the code and the kept lines.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="Win32Exception">The tool cannot be started.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="Win32Exception">
+    ///     The tool cannot be started.
+    /// </exception>
     public static async Task RunAsync(ProcessStartInfo info, CancellationToken cancellationToken)
     {
         Queue<string> tail = new(TailLineCount);
@@ -113,10 +121,18 @@ internal static class ProcessRunner
     /// <returns>
     ///     The exit code.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="info"/> does not redirect both standard output and standard error.</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="info"/> or <paramref name="onLine"/> is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="Win32Exception">The tool cannot be started.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="info"/> does not redirect both standard output and standard error.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="info"/> or <paramref name="onLine"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="Win32Exception">
+    ///     The tool cannot be started.
+    /// </exception>
     public static async Task<int> RunWithLinesAsync(ProcessStartInfo info, Action<string> onLine, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(info);

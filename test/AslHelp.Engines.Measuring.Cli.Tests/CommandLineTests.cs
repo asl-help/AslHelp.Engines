@@ -48,18 +48,6 @@ public sealed class CommandLineTests
         (7, 0),
     ];
 
-    // Players, then for each of 2 players its start line, the line its measurer logged and its done line, both inside the scope of the player.
-    private static readonly (int EventId, int Scopes)[] _linesOfTwoParallelPlayers =
-    [
-        (8, 0),
-        (1, 0),
-        (3, 1),
-        (2, 1),
-        (1, 0),
-        (3, 1),
-        (2, 1),
-    ];
-
     private static readonly string[] _globalKeys = ["Global"];
     private static readonly string[] _groupKeys = ["versions", "offsets", "routes"];
     private static readonly string[] _groupKeysWithShapes = ["versions", "offsets", "shapes", "routes"];
@@ -118,190 +106,6 @@ public sealed class CommandLineTests
         }
     }
 
-    // 2 players at once keep their rows, their lines and their scopes in version order, although the 2nd player finishes first.
-    [Test]
-    public async Task RunAsync_ParallelPlayersFinishOutOfOrder_KeepsVersionOrder()
-    {
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Second));
-        using ManualResetEventSlim secondMeasured = new();
-        bool overlapped = false;
-        ScopeLogger logger = new();
-
-        ScriptedMeasurer measurer = new(directory =>
-        {
-            if (directory.EndsWith(First, StringComparison.Ordinal))
-            {
-                overlapped = secondMeasured.Wait(TimeSpan.FromSeconds(30));
-            }
-            else
-            {
-                secondMeasured.Set();
-            }
-
-            return new PlayerMeasurement(
-                new Dictionary<string, IReadOnlyList<uint>>(),
-                new Dictionary<string, int> { ["Type.Member"] = 0x28 },
-                new Dictionary<string, string>(),
-                "file.bin");
-        })
-        {
-            MaxDegreeOfParallelism = 2,
-            Log = static (directory, log) => log.NotFound(Path.GetFileName(directory), "reason"),
-        };
-
-        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report, "--min-literals", "1"], _output, _error, [measurer], logger);
-
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
-        var players = report.RootElement.GetProperty("players");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(overlapped, Is.True);
-            Assert.That(players[0].GetProperty("version").GetString(), Is.EqualTo("1.0"));
-            Assert.That(players[1].GetProperty("version").GetString(), Is.EqualTo("2.0-BETA"));
-            Assert.That(logger.Lines.Take(_linesOfTwoParallelPlayers.Length), Is.EqualTo(_linesOfTwoParallelPlayers));
-            Assert.That(logger.Messages[2], Does.StartWith($"not found: {First}:"));
-            Assert.That(logger.Messages[5], Does.StartWith($"not found: {Second}:"));
-        }
-    }
-
-    // --jobs 1 measures 1 player at a time, also on a measurer that allows more.
-    [Test]
-    public async Task RunAsync_JobsOne_MeasuresOnePlayerAtATime()
-    {
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Second));
-        Lock gate = new();
-        int running = 0;
-        int mostRunning = 0;
-
-        ScriptedMeasurer measurer = new(_ =>
-        {
-            lock (gate)
-            {
-                running++;
-                mostRunning = Math.Max(mostRunning, running);
-            }
-
-            Thread.Sleep(50);
-
-            lock (gate)
-            {
-                running--;
-            }
-
-            return new PlayerMeasurement(
-                new Dictionary<string, IReadOnlyList<uint>>(),
-                new Dictionary<string, int>(),
-                new Dictionary<string, string>(),
-                "file.bin");
-        })
-        {
-            MaxDegreeOfParallelism = 2,
-        };
-
-        int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "-o", _report, "-j", "1"],
-            _output,
-            _error,
-            [measurer],
-            NullLogger.Instance);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(mostRunning, Is.EqualTo(1));
-        }
-    }
-
-    // --jobs above the limit of the measurer drops to the limit and logs both values.
-    [Test]
-    public async Task RunAsync_JobsAboveLimit_LogsTheLimit()
-    {
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Second));
-        Lock gate = new();
-        int running = 0;
-        int mostRunning = 0;
-
-        ScriptedMeasurer measurer = new(_ =>
-        {
-            lock (gate)
-            {
-                running++;
-                mostRunning = Math.Max(mostRunning, running);
-            }
-
-            Thread.Sleep(50);
-
-            lock (gate)
-            {
-                running--;
-            }
-
-            return new PlayerMeasurement(
-                new Dictionary<string, IReadOnlyList<uint>>(),
-                new Dictionary<string, int>(),
-                new Dictionary<string, string>(),
-                "file.bin");
-        })
-        {
-            MaxDegreeOfParallelism = 1,
-        };
-
-        int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "-j", "5"],
-            _output,
-            _error,
-            [measurer],
-            new WriterLogger(_output, _error));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(mostRunning, Is.EqualTo(1));
-            Assert.That(_output.ToString(), Does.StartWith($"jobs: 1, requested: 5{Environment.NewLine}"));
-        }
-    }
-
-    // --jobs below 1 fails the parse with its message.
-    [Test]
-    public async Task RunAsync_JobsZero_FailsWithMessage()
-    {
-        int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--jobs", "0"],
-            _output,
-            _error,
-            [new FakeMeasurer()],
-            NullLogger.Instance);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Not.Zero);
-            Assert.That(_error.ToString(), Does.Contain(SR.JobsBelowOne));
-        }
-    }
-
-    // --min-literals below 1 fails the parse with its message.
-    [Test]
-    public async Task RunAsync_MinLiteralsZero_FailsWithMessage()
-    {
-        int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--min-literals", "0"],
-            _output,
-            _error,
-            [new FakeMeasurer()],
-            NullLogger.Instance);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Not.Zero);
-            Assert.That(_error.ToString(), Does.Contain(SR.MinLiteralsBelowOne));
-        }
-    }
-
     // A player that fails gets its error in its row and the others still run, because a full run takes minutes.
     [Test]
     public async Task RunAsync_OnePlayerFails_KeepsGoingAndExitsWith1()
@@ -330,7 +134,7 @@ public sealed class CommandLineTests
         const string Chain = "The fields do not read. Can't read the next field after the field at 0x10. No block contains 0x4C.";
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
 
-        int code = await RunAsync(new ScriptedMeasurer(static _ => new TextError(Chain)));
+        int code = await RunAsync(new ScriptedMeasurer(static _ => new MeasureError(Chain)));
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
 
@@ -373,11 +177,10 @@ public sealed class CommandLineTests
     public async Task RunAsync_LoadTargetsFails_LogsTheMessageAndWritesNoReport()
     {
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        string targets = Path.Combine(_folder.Root, "targets.bad");
-        FakeMeasurer measurer = new();
+        FakeMeasurer measurer = new() { TargetsError = "The list is not valid." };
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--targets", targets],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
             [measurer],
@@ -386,7 +189,7 @@ public sealed class CommandLineTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.EqualTo(1));
-            Assert.That(_error.ToString(), Does.Contain($"'{targets}' is not valid."));
+            Assert.That(_error.ToString(), Does.Contain("The list is not valid."));
             Assert.That(File.Exists(_report), Is.False);
         }
     }
@@ -412,7 +215,7 @@ public sealed class CommandLineTests
         string players = Path.Combine(_folder.Root, "missing");
 
         int code = await CommandLine.RunAsync(
-            ["engine", players, "--output", _report, "--min-literals", "1"],
+            ["engine", players, "--output", _report],
             _output,
             _error,
             [new FakeMeasurer()],
@@ -462,16 +265,15 @@ public sealed class CommandLineTests
         }
     }
 
-    // A bad targets file fails before the 1st player starts, because a full run takes minutes.
+    // A bad list fails before the 1st player starts, because a full run takes minutes.
     [Test]
-    public async Task RunAsync_BadTargetsFile_FailsBeforeTheFirstPlayer()
+    public async Task RunAsync_BadTargets_FailsBeforeTheFirstPlayer()
     {
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        string targets = Path.Combine(_folder.Root, "targets.bad");
-        FakeMeasurer measurer = new();
+        FakeMeasurer measurer = new() { TargetsError = "The list is not valid." };
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--targets", targets],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
             [measurer],
@@ -481,47 +283,8 @@ public sealed class CommandLineTests
         {
             Assert.That(code, Is.EqualTo(1));
             Assert.That(measurer.Measured, Is.Zero);
-            Assert.That(_error.ToString(), Does.Contain(targets));
+            Assert.That(_error.ToString(), Does.Contain("The list is not valid."));
             Assert.That(File.Exists(_report), Is.False);
-        }
-    }
-
-    // A file given with --targets reaches the measurer, which then uses it instead of its built-in list.
-    [Test]
-    public async Task RunAsync_TargetsOption_PassesThePathToTheMeasurer()
-    {
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        string targets = Path.Combine(_folder.Root, "targets.json");
-        FakeMeasurer measurer = new();
-
-        int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "-t", targets],
-            _output,
-            _error,
-            [measurer],
-            new WriterLogger(_output, _error));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(measurer.TargetsPath, Is.EqualTo(targets));
-        }
-    }
-
-    // Without --targets the measurer gets null, which selects its built-in list.
-    [Test]
-    public async Task RunAsync_NoTargetsOption_PassesNullToTheMeasurer()
-    {
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        FakeMeasurer measurer = new();
-        _ = measurer.LoadTargets("earlier.json");
-
-        int code = await RunAsync(measurer);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(measurer.TargetsPath, Is.Null);
         }
     }
 
@@ -690,13 +453,12 @@ public sealed class CommandLineTests
     {
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
         await File.WriteAllTextAsync(_report, "earlier");
-        string targets = Path.Combine(_folder.Root, "targets.bad");
 
         _ = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--targets", targets],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
-            [new FakeMeasurer()],
+            [new FakeMeasurer() { TargetsError = "The list is not valid." }],
             new WriterLogger(_output, _error));
 
         Assert.That(await File.ReadAllTextAsync(_report), Is.EqualTo("earlier"));
@@ -706,11 +468,10 @@ public sealed class CommandLineTests
     [Test]
     public async Task RunAsync_BadTargetsAndNoPlayers_FailsWithTheTargets()
     {
-        string targets = Path.Combine(_folder.Root, "targets.bad");
-        FakeMeasurer measurer = new();
+        FakeMeasurer measurer = new() { TargetsError = "The list is not valid." };
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--targets", targets],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
             [measurer],
@@ -719,7 +480,7 @@ public sealed class CommandLineTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.EqualTo(1));
-            Assert.That(_error.ToString(), Does.Contain(targets));
+            Assert.That(_error.ToString(), Does.Contain("The list is not valid."));
         }
     }
 
@@ -770,10 +531,9 @@ public sealed class CommandLineTests
         }
     }
 
-    // A bug in a measurer fails its row with the message and logs the whole exception, on 1 and on several jobs.
-    [TestCase(1)]
-    [TestCase(2)]
-    public async Task RunAsync_MeasurerThrowsBug_LogsTheException(int jobs)
+    // A bug in a measurer fails its row with the message and logs the whole exception.
+    [Test]
+    public async Task RunAsync_MeasurerThrowsBug_LogsTheException()
     {
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Second));
@@ -786,12 +546,9 @@ public sealed class CommandLineTests
                 new Dictionary<string, IReadOnlyList<uint>>(),
                 new Dictionary<string, int> { ["Type.Member"] = 0x28 },
                 new Dictionary<string, string>(),
-                "file.bin"))
-        {
-            MaxDegreeOfParallelism = jobs,
-        };
+                "file.bin"));
 
-        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report, "--min-literals", "1"], _output, _error, [measurer], logger);
+        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report], _output, _error, [measurer], logger);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
         var players = report.RootElement.GetProperty("players");
@@ -815,7 +572,7 @@ public sealed class CommandLineTests
 
         ScriptedMeasurer measurer = new(static _ => throw new TimeoutException("The server was not ready."));
 
-        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report, "--min-literals", "1"], _output, _error, [measurer], logger);
+        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report], _output, _error, [measurer], logger);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
 
@@ -853,65 +610,6 @@ public sealed class CommandLineTests
         }
     }
 
-    // A canceled run with players at once returns only after every started player has ended, also a player that is slow to stop.
-    [Test]
-    public async Task RunAsync_ParallelRunCanceled_WaitsForSlowPlayers()
-    {
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Second));
-        using CancellationTokenSource run = new();
-        SlowStopMeasurer measurer = new(run, First);
-
-        int code = await RunAsync(measurer, run.Token);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Not.Zero);
-            Assert.That(measurer.Started, Is.EqualTo(2));
-            Assert.That(measurer.Ended, Is.EqualTo(measurer.Started));
-            Assert.That(File.Exists(_report), Is.False);
-        }
-    }
-
-    // A canceled run with players at once leaves no failed task behind, because the run awaits only the results up to the cancel.
-    [Test]
-    public async Task RunAsync_ParallelRunCanceled_LeavesNoUnobservedFailure()
-    {
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Second));
-        List<Exception> unobserved = [];
-
-        void addUnobserved(object? sender, UnobservedTaskExceptionEventArgs args)
-        {
-            lock (unobserved)
-            {
-                unobserved.Add(args.Exception);
-            }
-        }
-
-        TaskScheduler.UnobservedTaskException += addUnobserved;
-
-        try
-        {
-            using CancellationTokenSource run = new();
-            _ = await RunAsync(new SlowStopMeasurer(run, First), run.Token);
-
-            // Collect twice, because the 1st collection only queues the finalizer that reports a failed task.
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-        }
-        finally
-        {
-            TaskScheduler.UnobservedTaskException -= addUnobserved;
-        }
-
-        lock (unobserved)
-        {
-            Assert.That(unobserved, Is.Empty);
-        }
-    }
-
     // A cancel from inside the measurer, such as a timeout, fails only its row while the run token stays live.
     [Test]
     public async Task RunAsync_MeasurerCanceledOnItsOwn_FailsOnlyThatRow()
@@ -926,37 +624,6 @@ public sealed class CommandLineTests
                 new Dictionary<string, int> { ["Type.Member"] = 0x28 },
                 new Dictionary<string, string>(),
                 "file.bin")));
-
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
-        var players = report.RootElement.GetProperty("players");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(players[0].GetProperty("error").GetString(), Is.EqualTo("The read timed out."));
-            Assert.That(players[1].TryGetProperty("error", out _), Is.False);
-        }
-    }
-
-    // A cancel from inside the measurer fails only its row also when the players run at once.
-    [Test]
-    public async Task RunAsync_ParallelMeasurerCanceledOnItsOwn_FailsOnlyThatRow()
-    {
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Second));
-
-        ScriptedMeasurer measurer = new(static directory => directory.EndsWith(First, StringComparison.Ordinal)
-            ? throw new OperationCanceledException("The read timed out.")
-            : new PlayerMeasurement(
-                new Dictionary<string, IReadOnlyList<uint>>(),
-                new Dictionary<string, int> { ["Type.Member"] = 0x28 },
-                new Dictionary<string, string>(),
-                "file.bin"))
-        {
-            MaxDegreeOfParallelism = 2,
-        };
-
-        int code = await RunAsync(measurer);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
         var players = report.RootElement.GetProperty("players");
@@ -1085,7 +752,7 @@ public sealed class CommandLineTests
         ScopeLogger logger = new();
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--min-literals", "1"],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
             [
@@ -1224,7 +891,7 @@ public sealed class CommandLineTests
         string first = Path.Combine(_folder.Root, First);
         _ = Directory.CreateDirectory(first);
         string executable = Path.Combine(first, "file.bin");
-        CodeBuilder.WritePe(executable, new CodeBuilder(false).MovEcx(0x2000).Ret().Build());
+        CodeBuilder.WritePe(executable, new CodeBuilder(false).Fillers(3).MovEcx(0x2000).Ret().Build());
 
         int code = await RunAsync(new ScriptedMeasurer(_ => new PlayerMeasurement(
             new Dictionary<string, IReadOnlyList<uint>> { ["Global"] = [0x2000] },
@@ -1239,11 +906,11 @@ public sealed class CommandLineTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(route.GetProperty("forward").GetString(), Is.EqualTo("8B 0D ????????"));
-            Assert.That(route.GetProperty("offset").GetInt32(), Is.EqualTo(2));
+            Assert.That(route.GetProperty("forward").GetString(), Is.EqualTo("FC FC FC 8B 0D ???????? C3"));
+            Assert.That(route.GetProperty("offset").GetInt32(), Is.EqualTo(5));
             Assert.That(route.GetProperty("reached").GetProperty("1.0").GetString(), Is.EqualTo("0x2000"));
             Assert.That(global.TryGetProperty("uncovered", out _), Is.False);
-            Assert.That(_output.ToString(), Does.Contain("Global: forward 8B 0D ????????, offset 2, versions 1/1"));
+            Assert.That(_output.ToString(), Does.Contain("Global: forward FC FC FC 8B 0D ???????? C3, offset 5, versions 1/1"));
         }
     }
 
@@ -1275,7 +942,7 @@ public sealed class CommandLineTests
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Third));
         ScopeLogger logger = new();
 
-        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report, "--min-literals", "1"], _output, _error, [new FakeMeasurer()], logger);
+        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report], _output, _error, [new FakeMeasurer()], logger);
 
         using (Assert.EnterMultipleScope())
         {
@@ -1288,7 +955,7 @@ public sealed class CommandLineTests
     [Test]
     public async Task RunAsync_EngineSubcommandHelp_ListsTheMeasurerOptions()
     {
-        ScriptedMeasurer measurer = new(static _ => new TextError("The player did not start."))
+        ScriptedMeasurer measurer = new(static _ => new MeasureError("The player did not start."))
         {
             Options = [new Option<string?>("--extra") { Description = "The extra value." }],
         };
@@ -1300,7 +967,7 @@ public sealed class CommandLineTests
             Assert.That(code, Is.Zero, _error.ToString());
             Assert.That(
                 _output.ToString(),
-                Does.Contain("--extra").And.Contain("The extra value.").And.Contain("--targets").And.Contain("<players>"));
+                Does.Contain("--extra").And.Contain("The extra value.").And.Contain("--profiles").And.Contain("<players>"));
         }
     }
 
@@ -1352,7 +1019,7 @@ public sealed class CommandLineTests
     {
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
 
-        int code = await RunAsync(new ScriptedMeasurer(static _ => new TextError("The player did not start."))
+        int code = await RunAsync(new ScriptedMeasurer(static _ => new MeasureError("The player did not start."))
         {
             Select = static _ => [],
         });
@@ -1374,7 +1041,7 @@ public sealed class CommandLineTests
         ScopeLogger logger = new();
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--min-literals", "1"],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
             [
@@ -1441,77 +1108,12 @@ public sealed class CommandLineTests
     private Task<int> RunAsync(IEngineMeasurer measurer, CancellationToken cancellationToken = default)
     {
         return CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, "--min-literals", "1"],
+            ["engine", _folder.Root, "--output", _report],
             _output,
             _error,
             [measurer],
             new WriterLogger(_output, _error),
             cancellationToken);
-    }
-}
-
-// Waits in every player until the run stops, then takes a while to end, because a real player stops its process first.
-// The player of the canceling folder cancels the run once every player has started.
-file sealed class SlowStopMeasurer(CancellationTokenSource run, string canceling) : IEngineMeasurer
-{
-    private readonly TaskCompletionSource _allStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private int _ended;
-    private int _started;
-
-    public int Ended => Volatile.Read(ref _ended);
-
-    public int MaxDegreeOfParallelism => 2;
-
-    public string Name => "engine";
-
-    public IReadOnlyList<Option> Options => [];
-
-    public int Started => Volatile.Read(ref _started);
-
-    public Result LoadTargets(string? path)
-    {
-        return Result.Ok();
-    }
-
-    public IReadOnlyList<PlayerFolder> SelectPlayers(IReadOnlyList<PlayerFolder> players, ParseResult parseResult, ILogger logger)
-    {
-        return players;
-    }
-
-    public string? GroupOf(string version)
-    {
-        return null;
-    }
-
-    public bool IsNeeded(string type, string member)
-    {
-        return true;
-    }
-
-    public async Task<Result<PlayerMeasurement>> MeasureAsync(PlayerFolder player, ILogger logger, CancellationToken cancellationToken)
-    {
-        if (Interlocked.Increment(ref _started) == MaxDegreeOfParallelism)
-        {
-            _allStarted.SetResult();
-        }
-
-        try
-        {
-            if (player.Directory.EndsWith(canceling, StringComparison.Ordinal))
-            {
-                await _allStarted.Task.ConfigureAwait(false);
-                await run.CancelAsync().ConfigureAwait(false);
-            }
-
-            await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
-
-            return new TextError("The delay ended without a cancel.");
-        }
-        finally
-        {
-            await Task.Delay(500, CancellationToken.None).ConfigureAwait(false);
-            _ = Interlocked.Increment(ref _ended);
-        }
     }
 }
 

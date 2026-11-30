@@ -144,7 +144,7 @@ public sealed class CommandLineEnvironmentTests
             error,
             [toolchain],
             DavStore.FromEnvironmentIfSet,
-            _projects,
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            _projects);
     }
 }

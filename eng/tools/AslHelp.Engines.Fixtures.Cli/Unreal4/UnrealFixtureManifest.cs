@@ -24,9 +24,15 @@ internal sealed record UnrealFixtureManifest(
     /// <returns>
     ///     The manifest.
     /// </returns>
-    /// <exception cref="FileNotFoundException">The folder doesn't have the file.</exception>
-    /// <exception cref="InvalidDataException">The file is the JSON <c>null</c>.</exception>
-    /// <exception cref="JsonException">The file isn't the JSON of a manifest.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The folder doesn't have the file.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     The file is the JSON <c>null</c>.
+    /// </exception>
+    /// <exception cref="JsonException">
+    ///     The file isn't the JSON of a manifest.
+    /// </exception>
     public static UnrealFixtureManifest Read(string playerDirectory)
     {
         string path = Path.Combine(playerDirectory, FileName);
@@ -40,7 +46,9 @@ internal sealed record UnrealFixtureManifest(
     ///     Writes <see cref="FileName"/> into <paramref name="playerDirectory"/>.
     /// </summary>
     /// <param name="playerDirectory">The folder of the player.</param>
-    /// <exception cref="IOException">The write fails.</exception>
+    /// <exception cref="IOException">
+    ///     The write fails.
+    /// </exception>
     public void Write(string playerDirectory)
     {
         using var stream = File.Create(Path.Combine(playerDirectory, FileName));

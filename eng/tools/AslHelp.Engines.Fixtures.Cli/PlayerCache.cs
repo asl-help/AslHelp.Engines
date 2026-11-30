@@ -59,8 +59,12 @@ internal sealed class PlayerCache(
     /// <exception cref="ArgumentException">
     ///     <paramref name="toolchain"/> adds an input called <c>toolchain</c>.
     /// </exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="projectDirectory"/> does not exist.</exception>
-    /// <exception cref="IOException">A file of the project folder cannot be read.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="projectDirectory"/> does not exist.
+    /// </exception>
+    /// <exception cref="IOException">
+    ///     A file of the project folder cannot be read.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     <paramref name="toolchain"/> doesn't have a release of <paramref name="version"/>.
     /// </exception>
@@ -92,7 +96,9 @@ internal sealed class PlayerCache(
     /// <exception cref="IOException">
     ///     The download, the unpack or the upload of a leftover archive failed. A failed unpack deletes the downloaded copy.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public async Task<string?> TryRestoreAsync(PlayerKey key, CancellationToken cancellationToken)
     {
         string player = PlayerPath(key);
@@ -180,8 +186,12 @@ internal sealed class PlayerCache(
     /// <returns>
     ///     The full path of the player folder.
     /// </returns>
-    /// <exception cref="IOException">The move, the manifest write, the pack or an upload failed.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="IOException">
+    ///     The move, the manifest write, the pack or an upload failed.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public async Task<string> StoreAsync(PlayerKey key, string playerDirectory, CancellationToken cancellationToken)
     {
         string player = PlayerPath(key);

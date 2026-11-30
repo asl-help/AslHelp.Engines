@@ -37,10 +37,18 @@ internal static partial class UnrealFixtureSource
     /// <param name="sourceDirectory">The gated project.</param>
     /// <param name="targetDirectory">The folder to replace.</param>
     /// <param name="engineVersion">The engine version. Only the major and minor parts count.</param>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="sourceDirectory"/> does not exist.</exception>
-    /// <exception cref="IOException">A read or a write fails.</exception>
-    /// <exception cref="InvalidDataException">A directive line is bad. The message has the path and the line.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     An argument is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="sourceDirectory"/> does not exist.
+    /// </exception>
+    /// <exception cref="IOException">
+    ///     A read or a write fails.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     A directive line is bad. The message has the path and the line.
+    /// </exception>
     public static void Render(string sourceDirectory, string targetDirectory, Version engineVersion)
     {
         ArgumentNullException.ThrowIfNull(targetDirectory);
@@ -98,10 +106,18 @@ internal static partial class UnrealFixtureSource
     /// <returns>
     ///     The rendered files, each with its path relative to <paramref name="sourceDirectory"/> with '/' separators.
     /// </returns>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="sourceDirectory"/> does not exist.</exception>
-    /// <exception cref="IOException">A read fails.</exception>
-    /// <exception cref="InvalidDataException">A directive line is bad. The message has the path and the line.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     An argument is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="sourceDirectory"/> does not exist.
+    /// </exception>
+    /// <exception cref="IOException">
+    ///     A read fails.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     A directive line is bad. The message has the path and the line.
+    /// </exception>
     public static IReadOnlyList<CacheKeyFile> RenderFiles(string sourceDirectory, Version engineVersion)
     {
         ArgumentNullException.ThrowIfNull(sourceDirectory);
@@ -270,7 +286,9 @@ internal static partial class UnrealFixtureSource
     /// <returns>
     ///     <see langword="true"/> if the condition is true for the version.
     /// </returns>
-    /// <exception cref="InvalidDataException">The condition isn't an op and a major.minor.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The condition isn't an op and a major.minor.
+    /// </exception>
     private static bool IsTaken(string condition, Version engineVersion, string source, int lineNumber)
     {
         var match = ConditionRegex.Match(condition);

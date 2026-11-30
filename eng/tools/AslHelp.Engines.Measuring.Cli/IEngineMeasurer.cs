@@ -78,11 +78,23 @@ internal interface IEngineMeasurer
     /// <returns>
     ///     The values found or a failure with what failed. A player that the measurer started has ended by then.
     /// </returns>
-    /// <exception cref="InvalidOperationException">The player exits before it is ready.</exception>
-    /// <exception cref="IOException">A file of the player is missing or does not read.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The player is not ready in time.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file or a lock of the player is not accessible.</exception>
-    /// <exception cref="Win32Exception">The process of the player cannot be created.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The player exits before it is ready.
+    /// </exception>
+    /// <exception cref="IOException">
+    ///     A file of the player is missing or does not read.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The player is not ready in time.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     A file or a lock of the player is not accessible.
+    /// </exception>
+    /// <exception cref="Win32Exception">
+    ///     The process of the player cannot be created.
+    /// </exception>
     Task<Result<PlayerMeasurement>> MeasureAsync(PlayerFolder player, ILogger logger, CancellationToken cancellationToken);
 }

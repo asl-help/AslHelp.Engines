@@ -23,7 +23,9 @@ internal static class MissingImportExecutable
     /// <returns>
     ///     The path of the executable.
     /// </returns>
-    /// <exception cref="InvalidDataException">The import table points outside every section.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The import table points outside every section.
+    /// </exception>
     public static string Create(string folder)
     {
         string path = Path.Combine(folder, "player.exe");

@@ -171,7 +171,9 @@ internal static class CommandLine
     /// <returns>
     ///     0 once every player folder is ready or 1 after a failed step. Players cached before the failed step stay cached.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     private static async Task<int> BuildAsync(
         IToolchain toolchain,
         string version,
@@ -261,7 +263,9 @@ internal static class CommandLine
     /// <returns>
     ///     The open lock file, which is deleted once it is disposed.
     /// </returns>
-    /// <exception cref="IOException">Another run has the folder or the lock file cannot be created.</exception>
+    /// <exception cref="IOException">
+    ///     Another run has the folder or the lock file cannot be created.
+    /// </exception>
     private static FileStream LockOutput(string outputDirectory)
     {
         string folder = Directory.CreateDirectory(outputDirectory).FullName;

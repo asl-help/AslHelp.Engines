@@ -83,7 +83,9 @@ internal static class UnrealStatics
     ///     The RVA of the static or a failure with the type when the PDB doesn't have the constructor, no call passes a static
     ///     or 2 calls pass different statics.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static Result<uint> FindThroughConstructor(PdbFile pdb, CodeImage image, string type, CancellationToken cancellationToken)
     {
         // Build the decorated name, because the PDB lists a constructor only under it. QEAA and QAE are the public members of x64 and x86.

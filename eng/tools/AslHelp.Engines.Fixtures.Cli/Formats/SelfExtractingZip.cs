@@ -25,8 +25,12 @@ internal static class SelfExtractingZip
     /// <returns>
     ///     The archive. Disposing it closes the file.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException"><paramref name="path"/> does not exist.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="path"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="path"/> does not exist.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The file doesn't have an end of central directory record or its offsets point outside the file.
     /// </exception>
@@ -66,12 +70,16 @@ internal static class SelfExtractingZip
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="path"/> or <paramref name="destinationDirectory"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="FileNotFoundException"><paramref name="path"/> does not exist.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="path"/> does not exist.
+    /// </exception>
     /// <exception cref="IOException">
     ///     <paramref name="destinationDirectory"/> exists, an entry resolves outside it,
     ///     or the temp folder cannot be moved to it.
     /// </exception>
-    /// <exception cref="InvalidDataException">The zip cannot be found or an entry is damaged.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The zip cannot be found or an entry is damaged.
+    /// </exception>
     public static void Extract(string path, string destinationDirectory)
     {
         ArgumentNullException.ThrowIfNull(path);

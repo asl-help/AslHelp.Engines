@@ -21,9 +21,15 @@ internal static class ProfileDocuments
     /// <returns>
     ///     The number of documents written or the error for 2 groups with the same file name or 2 routes with the same name. It doesn't write any document in that case.
     /// </returns>
-    /// <exception cref="IOException">A document can't be written.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="UnauthorizedAccessException">A document can't be written.</exception>
+    /// <exception cref="IOException">
+    ///     A document can't be written.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     A document can't be written.
+    /// </exception>
     public static async Task<Result<int>> WriteAsync(MeasureReport report, string directory, CancellationToken cancellationToken)
     {
         // Compare without case, because Windows treats a.json and A.json as 1 file.

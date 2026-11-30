@@ -39,13 +39,21 @@ internal static class UdkServer
     /// <returns>
     ///     A task that completes once the server has logged the ready line.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="installDirectory"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException">The install doesn't have <c>UDK.exe</c> or a map.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="installDirectory"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The install doesn't have <c>UDK.exe</c> or a map.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     The host cannot run anything or the server exits before the check finds the ready line.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The ready line is not in the log within <paramref name="timeout"/>.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The ready line is not in the log within <paramref name="timeout"/>.
+    /// </exception>
     public static async Task CheckAsync(IPlayerHost host, string installDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(installDirectory);
@@ -92,9 +100,15 @@ internal static class UdkServer
     /// <returns>
     ///     A task that completes once the log has the ready line.
     /// </returns>
-    /// <exception cref="InvalidOperationException">The server exits before the wait finds the ready line.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The ready line is not in the log within <paramref name="timeout"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The server exits before the wait finds the ready line.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The ready line is not in the log within <paramref name="timeout"/>.
+    /// </exception>
     private static async Task WaitForReadyLineAsync(
         IHostedRun player,
         string serverPath,

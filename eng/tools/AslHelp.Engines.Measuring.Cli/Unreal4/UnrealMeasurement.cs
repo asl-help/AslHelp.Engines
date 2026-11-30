@@ -28,7 +28,9 @@ internal static class UnrealMeasurement
     ///     The values of the targets and members inside their ranges
     ///     or a failure when one of them is not found, 2 layouts of a type disagree on a value or the table of shapes starts after the version.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static Result<PlayerMeasurement> Measure(
         PdbFile pdb,
         CodeImage image,

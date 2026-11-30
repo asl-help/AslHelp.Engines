@@ -45,7 +45,9 @@ internal static class Archive
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="sourceDirectory"/> or <paramref name="archivePath"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="sourceDirectory"/> does not exist.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="sourceDirectory"/> does not exist.
+    /// </exception>
     /// <exception cref="IOException">
     ///     A folder sits at <paramref name="archivePath"/>, <paramref name="sourceDirectory"/> has a folder link,
     ///     a file under <paramref name="sourceDirectory"/> cannot be read,
@@ -103,7 +105,9 @@ internal static class Archive
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="archivePath"/> or <paramref name="destinationDirectory"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="FileNotFoundException"><paramref name="archivePath"/> does not exist.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="archivePath"/> does not exist.
+    /// </exception>
     /// <exception cref="IOException">
     ///     <paramref name="destinationDirectory"/> is not empty or is a file,
     ///     or the complete temp folder cannot be moved to <paramref name="destinationDirectory"/>.
@@ -178,7 +182,9 @@ internal static class Archive
     /// <returns>
     ///     The entries, sorted ordinally by relative path. A folder path ends in '/'.
     /// </returns>
-    /// <exception cref="IOException">A folder under <paramref name="sourceDirectory"/> is a link.</exception>
+    /// <exception cref="IOException">
+    ///     A folder under <paramref name="sourceDirectory"/> is a link.
+    /// </exception>
     private static List<(string Name, FileSystemInfo Info)> CollectEntries(string sourceDirectory)
     {
         // Skip no attributes and fail on unreadable folders, so hidden and system files are packed too.

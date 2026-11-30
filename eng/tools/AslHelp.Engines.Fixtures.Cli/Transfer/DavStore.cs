@@ -116,7 +116,9 @@ internal sealed class DavStore : ICacheStore
     ///     <see langword="null"/> when all 3 variables are missing or empty, otherwise the store from <see cref="FromEnvironment()"/>.
     ///     The caller disposes it.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="output"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     Only some of the variables are set or <see cref="UrlVariable"/> is not an absolute http or https URL
     ///     with no query or fragment.
@@ -155,8 +157,12 @@ internal sealed class DavStore : ICacheStore
     /// <exception cref="ArgumentException">
     ///     <paramref name="destinationFile"/> is empty or <paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.
     /// </exception>
-    /// <exception cref="ArgumentNullException"><paramref name="path"/> or <paramref name="destinationFile"/> is <see langword="null"/>.</exception>
-    /// <exception cref="HttpRequestException">The server rejected the credentials or returned another status.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="path"/> or <paramref name="destinationFile"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="HttpRequestException">
+    ///     The server rejected the credentials or returned another status.
+    /// </exception>
     /// <exception cref="IOException">
     ///     The connection dropped, the file cannot be written, another download has the partial file open or the download
     ///     cannot replace <paramref name="destinationFile"/>. The partial file is deleted unless another download has it open.
@@ -239,9 +245,15 @@ internal sealed class DavStore : ICacheStore
     /// <returns>
     ///     A task that completes once the server stored the file.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="sourceFile"/> or <paramref name="path"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException"><paramref name="sourceFile"/> does not exist.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="sourceFile"/> or <paramref name="path"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="sourceFile"/> does not exist.
+    /// </exception>
     /// <exception cref="HttpRequestException">
     ///     The server rejected the credentials or returned another status to a MKCOL, the PUT or the MOVE.
     /// </exception>
@@ -390,8 +402,12 @@ internal sealed class DavStore : ICacheStore
     /// <returns>
     ///     The segments, at least 1.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.</exception>
-    /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="path"/> is empty, absolute or has an empty, '.' or '..' segment.
+    /// </exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="path"/> is <see langword="null"/>.
+    /// </exception>
     private static string[] SplitPath(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -483,7 +499,9 @@ internal sealed class DavStore : ICacheStore
     /// <returns>
     ///     A task that completes once the whole body is in <paramref name="file"/>.
     /// </returns>
-    /// <exception cref="IOException">The connection dropped or the file cannot be written.</exception>
+    /// <exception cref="IOException">
+    ///     The connection dropped or the file cannot be written.
+    /// </exception>
     private static async Task WriteBodyAsync(
         HttpResponseMessage response,
         FileStream file,

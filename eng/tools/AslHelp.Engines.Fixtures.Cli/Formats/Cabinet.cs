@@ -35,7 +35,9 @@ internal static class Cabinet
     /// <returns>
     ///     The file names in cabinet order.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="cabinet"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="cabinet"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The stream does not start with <c>MSCF</c>, the file entries start inside the header, the stream ends before the
     ///     last name or a name is longer than 260 bytes.
@@ -100,8 +102,12 @@ internal static class Cabinet
     /// <returns>
     ///     A task that completes once <c>expand.exe</c> exits with code 0.
     /// </returns>
-    /// <exception cref="InvalidOperationException"><c>expand.exe</c> exits with a code other than 0.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     <c>expand.exe</c> exits with a code other than 0.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static Task ExpandAsync(string cabinetPath, string filter, string targetDirectory, CancellationToken cancellationToken)
     {
         return ProcessRunner.RunAsync(ProcessRunner.NewStartInfo(_expandPath, cabinetPath, $"-F:{filter}", targetDirectory), cancellationToken);
@@ -115,8 +121,12 @@ internal static class Cabinet
     /// <returns>
     ///     The length of the name without the 0 byte.
     /// </returns>
-    /// <exception cref="EndOfStreamException">The stream ends before the 0 byte.</exception>
-    /// <exception cref="InvalidDataException">The name is longer than 260 bytes.</exception>
+    /// <exception cref="EndOfStreamException">
+    ///     The stream ends before the 0 byte.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     The name is longer than 260 bytes.
+    /// </exception>
     private static int ReadName(Stream cabinet, Span<byte> name)
     {
         for (int length = 0; length < name.Length; length++)

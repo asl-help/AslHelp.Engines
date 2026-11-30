@@ -26,12 +26,16 @@ internal static class UnrealRuntimes
     /// <param name="executablePath">The path of the executable.</param>
     /// <param name="poolDirectory">The folder with the runtime DLLs, searched with its subfolders. A missing folder counts as empty.</param>
     /// <param name="systemDirectory">The system folder of the architecture of the executable, such as <c>C:\Windows\System32</c>.</param>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     An argument is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="FileNotFoundException">
     ///     The executable does not exist or a DLL is in neither the folder, the pool nor Windows. The message lists every missing
     ///     DLL.
     /// </exception>
-    /// <exception cref="IOException">A copy or a move fails.</exception>
+    /// <exception cref="IOException">
+    ///     A copy or a move fails.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The executable or a DLL it loads is not a PE file or the pool has 2 different files of a DLL it loads.
     /// </exception>

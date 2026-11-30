@@ -165,7 +165,9 @@ internal sealed class FakeToolchain(
     ///     Adds <paramref name="call"/> to <see cref="Calls"/> and throws if it or its method is <see cref="FailingStep"/>.
     /// </summary>
     /// <param name="call">The method name and its arguments, separated by spaces.</param>
-    /// <exception cref="Exception">The call or its method is <see cref="FailingStep"/>.</exception>
+    /// <exception cref="Exception">
+    ///     The call or its method is <see cref="FailingStep"/>.
+    /// </exception>
     private void Record(string call)
     {
         Calls.Add(call);

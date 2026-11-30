@@ -28,7 +28,9 @@ internal sealed record PlayerFolder(
     /// <returns>
     ///     The player folders in natural order of their versions, with 4.9 before 4.10.
     /// </returns>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="directory"/> does not exist.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="directory"/> does not exist.
+    /// </exception>
     public static IReadOnlyList<PlayerFolder> Find(string directory, string engine)
     {
         return

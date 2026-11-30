@@ -72,7 +72,9 @@ internal sealed class Udk(
     ///     the key is built before the install exists. The installer sha1 pins the import tables they are read from and the
     ///     redist they come from. <c>BuildVersion</c> pins the code that reads them.
     /// </remarks>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="projectDirectory"/> does not exist. Nothing is added.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="projectDirectory"/> does not exist. Nothing is added.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     <see cref="EmbeddedReleases{UdkRelease}.All"/> doesn't have a row of <paramref name="player"/>.
     /// </exception>
@@ -179,11 +181,15 @@ internal sealed class Udk(
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="installDirectory"/>, <paramref name="projectDirectory"/> or <paramref name="players"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="projectDirectory"/> doesn't have a <c>Classes</c> folder.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="projectDirectory"/> doesn't have a <c>Classes</c> folder.
+    /// </exception>
     /// <exception cref="FileNotFoundException">
     ///     The install doesn't have a config file, <c>UDK.com</c>, <c>UDK.exe</c> or a redist for a missing DLL.
     /// </exception>
-    /// <exception cref="IOException">A copy or the write fails.</exception>
+    /// <exception cref="IOException">
+    ///     A copy or the write fails.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The config file doesn't have a <c>ModEditPackages</c> line to change, a file that <c>UDK.exe</c> or a DLL it
     ///     loads imports is not a PE file or the redist does not give every DLL.
@@ -193,8 +199,12 @@ internal sealed class Udk(
     ///     redist lists a missing DirectX DLL, the host cannot run anything or a runtime tool or <c>UDK.com</c> exits with a
     ///     code other than 0. <c>UDK.com</c> exits with 0 but does not write <c>UDKGame/Script/Fixture.u</c>.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The compile runs longer than <see cref="UdkProject.DefaultMakeTimeout"/>.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The compile runs longer than <see cref="UdkProject.DefaultMakeTimeout"/>.
+    /// </exception>
     public async Task<IReadOnlyList<string>> BuildAsync(
         string installDirectory,
         string projectDirectory,
@@ -220,12 +230,18 @@ internal sealed class Udk(
     /// <remarks>
     ///     <see cref="UdkServer.CheckAsync"/> runs the server and waits up to <see cref="CheckTimeout"/> for the ready line.
     /// </remarks>
-    /// <exception cref="FileNotFoundException">The install doesn't have <c>UDK.exe</c> or a map.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The install doesn't have <c>UDK.exe</c> or a map.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     The host cannot run anything or the server exits before the check finds the ready line.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The ready line is not in the log within <see cref="CheckTimeout"/>.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The ready line is not in the log within <see cref="CheckTimeout"/>.
+    /// </exception>
     public Task CheckAsync(string playerDirectory, CancellationToken cancellationToken)
     {
         return UdkServer.CheckAsync(host, playerDirectory, CheckTimeout, cancellationToken);

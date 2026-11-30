@@ -32,7 +32,9 @@ internal interface IToolchain
     ///     The player ids in build order, at least 1 and each once. A player id is the value <see cref="AddKeyInputs"/> returns
     ///     for it.
     /// </returns>
-    /// <exception cref="InvalidOperationException">There is no release of <paramref name="version"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     There is no release of <paramref name="version"/>.
+    /// </exception>
     IReadOnlyList<string> ListPlayers(string version, ParseResult parseResult);
 
     /// <summary>
@@ -57,9 +59,15 @@ internal interface IToolchain
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="builder"/>, <paramref name="player"/> or <paramref name="projectDirectory"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="projectDirectory"/> does not exist. Nothing is added.</exception>
-    /// <exception cref="IOException">A file of <paramref name="projectDirectory"/> cannot be read.</exception>
-    /// <exception cref="InvalidOperationException">There is no release of <paramref name="player"/>. Nothing is added.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="projectDirectory"/> does not exist. Nothing is added.
+    /// </exception>
+    /// <exception cref="IOException">
+    ///     A file of <paramref name="projectDirectory"/> cannot be read.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     There is no release of <paramref name="player"/>. Nothing is added.
+    /// </exception>
     string AddKeyInputs(CacheKeyBuilder builder, string player, string projectDirectory);
 
     /// <summary>
@@ -97,12 +105,18 @@ internal interface IToolchain
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="player"/> or <paramref name="outputDirectory"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="System.Net.Http.HttpRequestException">The download fails.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">
+    ///     The download fails.
+    /// </exception>
     /// <exception cref="IOException">
     ///     The download or the install folder cannot be written.
     /// </exception>
-    /// <exception cref="InvalidDataException">The download is damaged.</exception>
-    /// <exception cref="InvalidOperationException">There is no release of <paramref name="player"/>.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The download is damaged.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     There is no release of <paramref name="player"/>.
+    /// </exception>
     Task<string> InstallAsync(
         string player,
         string outputDirectory,
@@ -123,9 +137,15 @@ internal interface IToolchain
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="installDirectory"/>, <paramref name="projectDirectory"/> or <paramref name="players"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="IOException">The project cannot be copied into the install.</exception>
-    /// <exception cref="InvalidOperationException">The build fails.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="IOException">
+    ///     The project cannot be copied into the install.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The build fails.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     Task<IReadOnlyList<string>> BuildAsync(
         string installDirectory,
         string projectDirectory,
@@ -140,10 +160,20 @@ internal interface IToolchain
     /// <returns>
     ///     A task that completes once the player has set up its fixture and is stopped.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="playerDirectory"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FileNotFoundException">The folder lacks a file the player needs to start.</exception>
-    /// <exception cref="InvalidOperationException">The player exits before it sets up its fixture.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The player did not set up its fixture in time.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="playerDirectory"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The folder lacks a file the player needs to start.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The player exits before it sets up its fixture.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The player did not set up its fixture in time.
+    /// </exception>
     Task CheckAsync(string playerDirectory, CancellationToken cancellationToken);
 }

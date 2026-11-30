@@ -95,7 +95,9 @@ internal sealed class FakeCacheStore : ICacheStore
     /// </summary>
     /// <param name="call">The call, <c>Download</c> or <c>Upload</c>.</param>
     /// <param name="path">The path the call reads or writes.</param>
-    /// <exception cref="IOException">The call or its full line is <see cref="FailingCall"/>.</exception>
+    /// <exception cref="IOException">
+    ///     The call or its full line is <see cref="FailingCall"/>.
+    /// </exception>
     private void Record(string call, string path)
     {
         string line = $"{call} {path}";

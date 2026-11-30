@@ -81,7 +81,9 @@ public sealed class Player : IDisposable
     /// <remarks>
     ///     The process belongs to the player and <see cref="Dispose"/> disposes it, so do not dispose it yourself.
     /// </remarks>
-    /// <exception cref="ObjectDisposedException">The player is disposed.</exception>
+    /// <exception cref="ObjectDisposedException">
+    ///     The player is disposed.
+    /// </exception>
     public Process Process
     {
         get
@@ -105,7 +107,9 @@ public sealed class Player : IDisposable
     /// <returns>
     ///     The running player.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="info"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="info"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="DirectoryNotFoundException">
     ///     The working folder does not exist or its path is not a valid path.
     /// </exception>
@@ -115,7 +119,9 @@ public sealed class Player : IDisposable
     /// <exception cref="TimeoutException">
     ///     Another player kept the machine lock past <see cref="PlayerStartInfo.LockTimeout"/>.
     /// </exception>
-    /// <exception cref="UnauthorizedAccessException">The machine lock exists under another user account.</exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     The machine lock exists under another user account.
+    /// </exception>
     /// <exception cref="Win32Exception">
     ///     Creating the job, the desktop or the process failed. The machine lock is free again.
     /// </exception>

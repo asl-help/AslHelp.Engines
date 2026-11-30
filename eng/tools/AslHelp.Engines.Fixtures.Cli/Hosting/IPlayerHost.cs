@@ -18,8 +18,14 @@ internal interface IPlayerHost
     /// <returns>
     ///     The running executable. Disposing it ends the executable and frees the install.
     /// </returns>
-    /// <exception cref="System.ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="System.InvalidOperationException">The host is not ready to run anything.</exception>
-    /// <exception cref="System.OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="System.ArgumentNullException">
+    ///     An argument is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="System.InvalidOperationException">
+    ///     The host is not ready to run anything.
+    /// </exception>
+    /// <exception cref="System.OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     Task<IHostedRun> StartAsync(string installDirectory, string executablePath, string arguments, CancellationToken cancellationToken);
 }

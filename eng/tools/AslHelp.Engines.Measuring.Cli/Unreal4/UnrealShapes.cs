@@ -64,7 +64,9 @@ internal static class UnrealShapes
     /// <returns>
     ///     The spelling, such as <c>chunked</c>.
     /// </returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="shape"/> is not an <see cref="UnrealShape"/> member.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="shape"/> is not an <see cref="UnrealShape"/> member.
+    /// </exception>
     public static string NameOf(UnrealShape shape)
     {
         return shape switch

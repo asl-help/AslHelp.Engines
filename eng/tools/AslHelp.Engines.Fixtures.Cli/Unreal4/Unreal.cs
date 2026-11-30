@@ -118,8 +118,12 @@ internal sealed class Unreal(
     ///     The build folder doesn't have the image folder or the step scripts or <paramref name="projectDirectory"/> does not
     ///     exist.
     /// </exception>
-    /// <exception cref="FormatException">The tag part of <paramref name="player"/> isn't a player tag.</exception>
-    /// <exception cref="InvalidDataException">A directive line of the project is bad. Nothing is added.</exception>
+    /// <exception cref="FormatException">
+    ///     The tag part of <paramref name="player"/> isn't a player tag.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     A directive line of the project is bad. Nothing is added.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     <see cref="EmbeddedReleases{UnrealRelease}.All"/> doesn't have a row of the version part of <paramref name="player"/>.
     /// </exception>
@@ -170,8 +174,12 @@ internal sealed class Unreal(
     ///     <see cref="UnrealEngine.InstallAsync"/> installs the engine into <c>engines/&lt;app&gt;</c>. The install script prints
     ///     its own progress, so <paramref name="progress"/> doesn't get a report.
     /// </remarks>
-    /// <exception cref="FileNotFoundException">uv is not installed.</exception>
-    /// <exception cref="FormatException">The tag part of <paramref name="player"/> isn't a player tag.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     uv is not installed.
+    /// </exception>
+    /// <exception cref="FormatException">
+    ///     The tag part of <paramref name="player"/> isn't a player tag.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     <see cref="EmbeddedReleases{UnrealRelease}.All"/> doesn't have a row of the version part of <paramref name="player"/>,
     ///     legendary isn't logged in or the install fails.
@@ -218,7 +226,9 @@ internal sealed class Unreal(
     /// <exception cref="FileNotFoundException">
     ///     An archive doesn't have an executable or a player imports a DLL that neither the runtimes nor Windows has.
     /// </exception>
-    /// <exception cref="FormatException">The tag part of a player isn't a player tag.</exception>
+    /// <exception cref="FormatException">
+    ///     The tag part of a player isn't a player tag.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The project has a bad directive, a file an executable loads is not a PE file or the runtimes have 2 different files
     ///     of 1 DLL.
@@ -228,9 +238,15 @@ internal sealed class Unreal(
     ///     isn't on the machine, the host cannot run a step, a step exits with a code other than 0 or a package step doesn't
     ///     archive the player.
     /// </exception>
-    /// <exception cref="IOException">A delete, a copy or a move fails.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">A step runs longer than <see cref="StepTimeout"/>.</exception>
+    /// <exception cref="IOException">
+    ///     A delete, a copy or a move fails.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     A step runs longer than <see cref="StepTimeout"/>.
+    /// </exception>
     public async Task<IReadOnlyList<string>> BuildAsync(
         string installDirectory,
         string projectDirectory,
@@ -317,13 +333,27 @@ internal sealed class Unreal(
     ///     The player and the engine version come from <c>fixture.json</c> in the folder, which <see cref="BuildAsync"/> writes.
     ///     <see cref="UnrealGame.CheckAsync"/> runs the executable and waits up to <see cref="CheckTimeout"/> for the ready file.
     /// </remarks>
-    /// <exception cref="FileNotFoundException">The folder doesn't have <c>fixture.json</c> or the executable.</exception>
-    /// <exception cref="FormatException">The player of <c>fixture.json</c> isn't a player tag or its version isn't a version.</exception>
-    /// <exception cref="InvalidDataException"><c>fixture.json</c> is the JSON <c>null</c>.</exception>
-    /// <exception cref="InvalidOperationException">The host cannot run anything or the player exits during the check.</exception>
-    /// <exception cref="JsonException"><c>fixture.json</c> isn't the JSON of a manifest.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The player doesn't write the ready file within <see cref="CheckTimeout"/>.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The folder doesn't have <c>fixture.json</c> or the executable.
+    /// </exception>
+    /// <exception cref="FormatException">
+    ///     The player of <c>fixture.json</c> isn't a player tag or its version isn't a version.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     <c>fixture.json</c> is the JSON <c>null</c>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The host cannot run anything or the player exits during the check.
+    /// </exception>
+    /// <exception cref="JsonException">
+    ///     <c>fixture.json</c> isn't the JSON of a manifest.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The player doesn't write the ready file within <see cref="CheckTimeout"/>.
+    /// </exception>
     public async Task CheckAsync(string playerDirectory, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(playerDirectory);
@@ -342,8 +372,12 @@ internal sealed class Unreal(
     /// <returns>
     ///     The row and the player.
     /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="id"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormatException">The part after the version isn't a player tag.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="id"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="FormatException">
+    ///     The part after the version isn't a player tag.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     <see cref="EmbeddedReleases{UnrealRelease}.All"/> doesn't have a row of the version.
     /// </exception>

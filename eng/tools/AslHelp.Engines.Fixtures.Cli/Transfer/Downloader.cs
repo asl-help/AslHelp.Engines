@@ -56,7 +56,9 @@ internal sealed class Downloader : IDisposable
     /// <returns>
     ///     A task that completes once <paramref name="destinationFile"/> has the pinned hash.
     /// </returns>
-    /// <exception cref="ArgumentException"><paramref name="url"/> is relative or <paramref name="destinationFile"/> is empty.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="url"/> is relative or <paramref name="destinationFile"/> is empty.
+    /// </exception>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="url"/>, <paramref name="destinationFile"/> or <paramref name="hash"/> is <see langword="null"/>.
     /// </exception>
@@ -67,7 +69,9 @@ internal sealed class Downloader : IDisposable
     ///     The connection dropped, the file cannot be written or the complete partial file cannot replace
     ///     <paramref name="destinationFile"/>. The partial file is kept for the next run.
     /// </exception>
-    /// <exception cref="InvalidDataException">The file does not have the pinned hash. The partial file is deleted.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     The file does not have the pinned hash. The partial file is deleted.
+    /// </exception>
     public async Task DownloadAsync(
         Uri url,
         string destinationFile,

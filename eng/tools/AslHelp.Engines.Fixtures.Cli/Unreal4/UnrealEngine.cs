@@ -72,7 +72,9 @@ internal sealed class UnrealEngine(
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="release"/> or <paramref name="outputDirectory"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="FileNotFoundException">uv is not installed.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     uv is not installed.
+    /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The manifest doesn't match its pin or a file fails the hash check.
     /// </exception>
@@ -82,7 +84,9 @@ internal sealed class UnrealEngine(
     /// <exception cref="InvalidOperationException">
     ///     Legendary isn't logged in, lists the app as installed or the script exits with another code.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public async Task<string> InstallAsync(UnrealRelease release, string outputDirectory, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(release);
@@ -156,7 +160,9 @@ internal sealed class UnrealEngine(
     ///     Writes the embedded install script to <paramref name="path"/>.
     /// </summary>
     /// <param name="path">The file to create.</param>
-    /// <exception cref="FileNotFoundException">The assembly doesn't have the script as a resource.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     The assembly doesn't have the script as a resource.
+    /// </exception>
     public static void WriteScript(string path)
     {
         using var script = typeof(UnrealEngine).Assembly.GetManifestResourceStream(ScriptResource)

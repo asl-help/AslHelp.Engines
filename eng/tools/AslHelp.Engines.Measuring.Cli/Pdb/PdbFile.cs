@@ -121,7 +121,9 @@ internal sealed class PdbFile : IDisposable
     }
 
     /// <inheritdoc cref="ConstantIndex.Find(string)"/>
-    /// <exception cref="ObjectDisposedException">The file is closed.</exception>
+    /// <exception cref="ObjectDisposedException">
+    ///     The file is closed.
+    /// </exception>
     public Result<long> ConstantValue(string name)
     {
         // Refuse a closed file, because enum field lists read from the mapping and an unmapped address ends the process.
@@ -131,7 +133,9 @@ internal sealed class PdbFile : IDisposable
     }
 
     /// <inheritdoc cref="LayoutIndex.Find(string)"/>
-    /// <exception cref="ObjectDisposedException">The file is closed.</exception>
+    /// <exception cref="ObjectDisposedException">
+    ///     The file is closed.
+    /// </exception>
     public Result<IReadOnlyList<TypeLayout>> FindLayouts(string typeName)
     {
         // Refuse a closed file, because field lists read from the mapping and an unmapped address ends the process.

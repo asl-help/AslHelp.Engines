@@ -66,7 +66,9 @@ internal interface IReleaseRow<TRow>
     ///     <see cref="EmbeddedReleases{TRow}.Read"/> calls it before the shared checks, whose messages name <see cref="Version"/>,
     ///     and before it reads <see cref="Keys"/>. A kind of row without values of its own keeps this empty default.
     /// </remarks>
-    /// <exception cref="System.IO.InvalidDataException">A value is bad. The message has <see cref="ReleasesPath"/>.</exception>
+    /// <exception cref="System.IO.InvalidDataException">
+    ///     A value is bad. The message has <see cref="ReleasesPath"/>.
+    /// </exception>
     void ThrowIfInvalid()
     {
     }

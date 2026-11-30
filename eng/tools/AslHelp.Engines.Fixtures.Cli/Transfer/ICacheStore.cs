@@ -26,7 +26,9 @@ internal interface ICacheStore : IDisposable
     ///     <see langword="true"/> when the file was downloaded, <see langword="false"/> when the store doesn't have a file at
     ///     <paramref name="path"/>.
     /// </returns>
-    /// <exception cref="IOException">The file cannot be read from the store or written to disk.</exception>
+    /// <exception cref="IOException">
+    ///     The file cannot be read from the store or written to disk.
+    /// </exception>
     Task<bool> TryDownloadAsync(string path, string destinationFile, IProgress<TransferProgress>? progress, CancellationToken cancellationToken);
 
     /// <summary>
@@ -41,6 +43,8 @@ internal interface ICacheStore : IDisposable
     /// <returns>
     ///     A task that completes once the store has the file.
     /// </returns>
-    /// <exception cref="FileNotFoundException"><paramref name="sourceFile"/> does not exist.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     <paramref name="sourceFile"/> does not exist.
+    /// </exception>
     Task UploadAsync(string sourceFile, string path, IProgress<TransferProgress>? progress, CancellationToken cancellationToken);
 }

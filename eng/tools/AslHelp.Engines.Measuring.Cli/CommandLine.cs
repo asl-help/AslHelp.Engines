@@ -127,7 +127,9 @@ internal static class CommandLine
     /// <returns>
     ///     0 if every player was measured and the profile documents were written or 1 otherwise.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     private static async Task<int> MeasureAsync(
         IEngineMeasurer measurer,
         string playersDirectory,
@@ -275,7 +277,9 @@ internal static class CommandLine
     ///     The values found or the failure, with the time the measurement took.
     ///     A cancel that does not come from <paramref name="cancellationToken"/>, such as a timeout inside the measurer, fails the player.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     private static async Task<PlayerOutcome> MeasurePlayerAsync(
         IEngineMeasurer measurer,
         PlayerFolder player,
@@ -336,7 +340,9 @@ internal static class CommandLine
     /// <returns>
     ///     The group with its routes.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     private static VersionGroup FindRoutes(
         VersionGroup group,
         Dictionary<string, PlayerMeasurement> measurements,

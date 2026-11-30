@@ -66,7 +66,9 @@ public sealed class CacheKeyBuilder
     /// <exception cref="ArgumentException">
     ///     <paramref name="kind"/> is empty or has a character other than lowercase ascii letters, digits and '-'.
     /// </exception>
-    /// <exception cref="ArgumentNullException"><paramref name="kind"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="kind"/> is <see langword="null"/>.
+    /// </exception>
     public CacheKeyBuilder(string kind)
     {
         CacheKey.ThrowIfNotName(kind);
@@ -98,7 +100,9 @@ public sealed class CacheKeyBuilder
     ///     <paramref name="name"/> is empty, has a character other than lowercase ascii letters, digits and '-' or was
     ///     added already.
     /// </exception>
-    /// <exception cref="ArgumentException"><paramref name="value"/> has a lone UTF-16 surrogate.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="value"/> has a lone UTF-16 surrogate.
+    /// </exception>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="name"/> or <paramref name="value"/> is <see langword="null"/>.
     /// </exception>
@@ -144,7 +148,9 @@ public sealed class CacheKeyBuilder
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="name"/> or <paramref name="path"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="DirectoryNotFoundException"><paramref name="path"/> is not an existing folder.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     <paramref name="path"/> is not an existing folder.
+    /// </exception>
     public CacheKeyBuilder AddDirectory(string name, string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -218,12 +224,16 @@ public sealed class CacheKeyBuilder
     /// <returns>
     ///     The key, with a hash of 64 lowercase hex chars.
     /// </returns>
-    /// <exception cref="DirectoryNotFoundException">A folder added with <see cref="AddDirectory"/> is missing at build time.</exception>
+    /// <exception cref="DirectoryNotFoundException">
+    ///     A folder added with <see cref="AddDirectory"/> is missing at build time.
+    /// </exception>
     /// <exception cref="IOException">
     ///     A relative file path has a lone UTF-16 surrogate, a file is open for writing in another process, a file
     ///     ends before its length or a path is too long for the runtime.
     /// </exception>
-    /// <exception cref="UnauthorizedAccessException">A file or subfolder cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     A file or subfolder cannot be read.
+    /// </exception>
     public CacheKey Build()
     {
         // Clear the last list first, so a failed build leaves no list of an older key.
@@ -287,7 +297,9 @@ public sealed class CacheKeyBuilder
     /// <param name="text">The text to check.</param>
     /// <param name="message">The message of the exception.</param>
     /// <param name="paramName">The parameter name of the exception.</param>
-    /// <exception cref="ArgumentException"><paramref name="text"/> has a lone UTF-16 surrogate.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="text"/> has a lone UTF-16 surrogate.
+    /// </exception>
     private static void ThrowIfLoneSurrogate(string text, string message, string paramName)
     {
         try

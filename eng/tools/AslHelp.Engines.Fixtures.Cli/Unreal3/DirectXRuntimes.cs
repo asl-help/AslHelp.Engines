@@ -56,8 +56,12 @@ internal static class DirectXRuntimes
     /// <returns>
     ///     The entry names of the cabinets, each once, in the order of the 1st DLL they give.
     /// </returns>
-    /// <exception cref="InvalidDataException">A cabinet is damaged.</exception>
-    /// <exception cref="InvalidOperationException">No x86 cabinet of the redist lists a DLL.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     A cabinet is damaged.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     No x86 cabinet of the redist lists a DLL.
+    /// </exception>
     public static List<string> FindCabinets(UdkRedist redist, IReadOnlyList<string> runtimes, string binariesDirectory)
     {
         List<string> cabinets = [];
@@ -88,8 +92,12 @@ internal static class DirectXRuntimes
     /// <returns>
     ///     A task that completes once the DLLs of every cabinet are in <paramref name="tempDirectory"/>.
     /// </returns>
-    /// <exception cref="InvalidOperationException"><c>expand.exe</c> exits with a code other than 0.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     <c>expand.exe</c> exits with a code other than 0.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static async Task ExtractAsync(UdkRedist redist, IReadOnlyList<string> cabinets, string tempDirectory, CancellationToken cancellationToken)
     {
         foreach (string cabinet in cabinets)

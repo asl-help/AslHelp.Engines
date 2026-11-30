@@ -26,7 +26,9 @@ public sealed record CacheKey
     /// <exception cref="ArgumentException">
     ///     <paramref name="kind"/> is empty or has a character outside lowercase ascii letters, digits and '-'.
     /// </exception>
-    /// <exception cref="ArgumentException"><paramref name="hash"/> is not 64 lowercase hex chars.</exception>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="hash"/> is not 64 lowercase hex chars.
+    /// </exception>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="kind"/> or <paramref name="hash"/> is <see langword="null"/>.
     /// </exception>
@@ -80,7 +82,9 @@ public sealed record CacheKey
     /// <exception cref="ArgumentException">
     ///     <paramref name="value"/> is empty or has a character outside lowercase ascii letters, digits and '-'.
     /// </exception>
-    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="value"/> is <see langword="null"/>.
+    /// </exception>
     internal static void ThrowIfNotName(string value, [CallerArgumentExpression(nameof(value))] string? paramName = null)
     {
         ArgumentNullException.ThrowIfNull(value, paramName);

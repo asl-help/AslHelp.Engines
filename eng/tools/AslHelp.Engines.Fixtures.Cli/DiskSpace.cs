@@ -32,7 +32,9 @@ internal static class DiskSpace
     /// <returns>
     ///     The free bytes.
     /// </returns>
-    /// <exception cref="IOException">The path doesn't start with a drive letter, such as a folder on a network share.</exception>
+    /// <exception cref="IOException">
+    ///     The path doesn't start with a drive letter, such as a folder on a network share.
+    /// </exception>
     public static long FreeBytes(string directory)
     {
         string root = Path.GetPathRoot(Path.GetFullPath(directory))!;
@@ -124,8 +126,12 @@ internal static class DiskSpace
     ///     Deletes an engine folder and its manifest, also when the folder has read-only files or folders.
     /// </summary>
     /// <param name="engineDirectory">The engine folder.</param>
-    /// <exception cref="IOException">A file is in use.</exception>
-    /// <exception cref="UnauthorizedAccessException">A file is in use or the user can't delete it.</exception>
+    /// <exception cref="IOException">
+    ///     A file is in use.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">
+    ///     A file is in use or the user can't delete it.
+    /// </exception>
     public static void Delete(string engineDirectory)
     {
         // Clear read-only first, also on the marker and the engine folder, because File.Delete and Directory.Delete refuse those.

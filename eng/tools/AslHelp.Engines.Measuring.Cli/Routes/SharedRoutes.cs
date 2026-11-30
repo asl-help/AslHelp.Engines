@@ -29,7 +29,9 @@ internal static class SharedRoutes
     /// <returns>
     ///     The routes by global, in the order of the globals of the versions.
     /// </returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
     public static IReadOnlyDictionary<string, GlobalRoutes> Find(
         IReadOnlyList<RouteVersion> versions,
         int leastLiterals,

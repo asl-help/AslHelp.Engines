@@ -93,8 +93,12 @@ internal static class UnrealBuild
     /// <exception cref="InvalidOperationException">
     ///     The host cannot run the step or the step exits with another code. The message has the last lines of the log.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="TimeoutException">The step runs longer than <paramref name="timeout"/>.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     <paramref name="cancellationToken"/> was canceled.
+    /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     The step runs longer than <paramref name="timeout"/>.
+    /// </exception>
     public static async Task RunAsync(
         IBuildHost host,
         BuildStep step,

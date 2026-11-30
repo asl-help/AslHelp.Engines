@@ -1,7 +1,7 @@
 namespace AslHelp.Engines.Measuring.Cli.Targets.Errors;
 
 /// <summary>
-///     Represents a targets file of any engine that is missing, does not read or breaks a rule that every engine has.
+///     Represents a targets file of any engine that breaks a rule that every engine has.
 /// </summary>
 internal sealed record TargetsError : ResultError
 {
@@ -76,18 +76,6 @@ internal sealed record TargetsError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a targets file that does not exist.
-    /// </summary>
-    /// <param name="path">The path of the file.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static TargetsError NotFound(string path)
-    {
-        return new(SR.FormatTargetsNotFound(path));
-    }
-
-    /// <summary>
     ///     Creates the error for a null target.
     /// </summary>
     /// <param name="path">The path of the file.</param>
@@ -98,18 +86,5 @@ internal sealed record TargetsError : ResultError
     public static TargetsError Null(string path, string name)
     {
         return new(SR.FormatTargetsNull(path, name));
-    }
-
-    /// <summary>
-    ///     Creates the error for a targets file that did not open or read.
-    /// </summary>
-    /// <param name="path">The path of the file.</param>
-    /// <param name="reason">The message of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static TargetsError Unreadable(string path, string reason)
-    {
-        return new(SR.FormatFileUnreadable(path, reason));
     }
 }

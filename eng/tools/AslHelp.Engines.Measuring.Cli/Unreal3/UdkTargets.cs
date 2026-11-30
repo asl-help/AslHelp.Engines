@@ -8,24 +8,12 @@ using System.Linq;
 namespace AslHelp.Engines.Measuring.Cli.Unreal3;
 
 /// <summary>
-///     Reads the UDK targets from <c>targets.json</c> or from a file in its format.
+///     Reads the UDK targets from <c>targets.json</c>.
 /// </summary>
 internal static class UdkTargets
 {
     private const int LeastFirstNames = 2;
     private const string TargetsResource = "Unreal3/targets.json";
-
-    /// <summary>
-    ///     Reads the targets file at <paramref name="path"/> or <c>targets.json</c> from the resources of this assembly.
-    /// </summary>
-    /// <param name="path">The path of the file or <see langword="null"/> for the resource.</param>
-    /// <returns>
-    ///     The targets by global or a failure when the file or the resource is not a valid set of targets.
-    /// </returns>
-    public static Result<IReadOnlyDictionary<string, UdkTarget>> Read(string? path)
-    {
-        return TargetsFile.Read(path, TargetsResource, UdkTargetContext.Default.DictionaryStringUdkTarget, Validate);
-    }
 
     /// <summary>
     ///     Reads <c>targets.json</c> from the resources of this assembly.
@@ -36,19 +24,6 @@ internal static class UdkTargets
     public static Result<IReadOnlyDictionary<string, UdkTarget>> ReadEmbedded()
     {
         return TargetsFile.ReadEmbedded(TargetsResource, UdkTargetContext.Default.DictionaryStringUdkTarget, Validate);
-    }
-
-    /// <summary>
-    ///     Reads the targets file at <paramref name="path"/>.
-    /// </summary>
-    /// <param name="path">The path of the file.</param>
-    /// <returns>
-    ///     The targets by global or a failure with <paramref name="path"/> when the file does not exist, does not read
-    ///     or is not a valid set of targets.
-    /// </returns>
-    public static Result<IReadOnlyDictionary<string, UdkTarget>> ReadFile(string path)
-    {
-        return TargetsFile.ReadFile(path, UdkTargetContext.Default.DictionaryStringUdkTarget, Validate);
     }
 
     /// <summary>

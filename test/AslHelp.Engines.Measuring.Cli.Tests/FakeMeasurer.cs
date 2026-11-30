@@ -11,23 +11,17 @@ namespace AslHelp.Engines.Measuring.Cli.Tests;
 // Returns 1 value of each kind and fails for the player folders the test lists, because a real measurer needs a running engine.
 internal sealed class FakeMeasurer(params string[] failing) : IEngineMeasurer
 {
-    public int MaxDegreeOfParallelism => 1;
-
     public int Measured { get; private set; }
 
     public string Name => "engine";
 
     public IReadOnlyList<Option> Options => [];
 
-    public string? TargetsPath { get; private set; }
+    public string? TargetsError { get; init; }
 
-    public Result LoadTargets(string? path)
+    public Result LoadTargets()
     {
-        TargetsPath = path;
-
-        return path?.EndsWith(".bad", StringComparison.Ordinal) == true
-            ? new TextError($"'{path}' is not valid.")
-            : Result.Ok();
+        return TargetsError is null ? Result.Ok() : new TextError(TargetsError);
     }
 
     public IReadOnlyList<PlayerFolder> SelectPlayers(IReadOnlyList<PlayerFolder> players, ParseResult parseResult, ILogger logger)

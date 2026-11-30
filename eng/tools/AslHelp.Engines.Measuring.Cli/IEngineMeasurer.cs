@@ -29,18 +29,12 @@ internal interface IEngineMeasurer
     IReadOnlyList<Option> Options { get; }
 
     /// <summary>
-    ///     Gets the most players that this measurer measures at once, at least 1. The <c>--jobs</c> option can lower it.
-    /// </summary>
-    int MaxDegreeOfParallelism { get; }
-
-    /// <summary>
     ///     Loads the list of values to find, so a bad list fails before the 1st player starts.
     /// </summary>
-    /// <param name="path">The file with the list or <see langword="null"/> for the list built into the measurer.</param>
     /// <returns>
     ///     A failure when the list is not valid.
     /// </returns>
-    Result LoadTargets(string? path);
+    Result LoadTargets();
 
     /// <summary>
     ///     Picks the players to measure.

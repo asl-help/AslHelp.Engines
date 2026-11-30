@@ -15,22 +15,6 @@ public sealed class UnrealTargetFileTests
         }
         """;
 
-    private TestFolder _folder = null!;
-
-    private string FilePath => Path.Combine(_folder.Root, TargetsPath);
-
-    [SetUp]
-    public void SetUp()
-    {
-        _folder = new TestFolder();
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        _folder.Delete();
-    }
-
     // A file cut off at any byte fails with the path, because a person or a copy can stop in the middle of a save.
     [Test]
     public void Read_FileCutAtAnyByte_FailsWithThePath()
@@ -77,51 +61,5 @@ public sealed class UnrealTargetFileTests
         using MemoryStream stream = new(Encoding.UTF8.GetBytes(new string('[', 100_000)));
 
         Assert.That(UnrealTargets.Read(stream, TargetsPath).UnwrapErr().Message, Does.Contain(TargetsPath));
-    }
-
-    // A file that another program has open is an expected failure of --targets, so it comes back as a result with the path.
-    [Test]
-    public void ReadFile_FileOpenInAnotherProgram_FailsWithThePath()
-    {
-        File.WriteAllText(FilePath, ValidFile);
-
-        using FileStream locked = new(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-
-        Assert.That(UnrealTargets.ReadFile(FilePath).UnwrapErr().Message, Does.Contain(FilePath));
-    }
-
-    // A file in a folder that does not exist fails as a missing file and not as a failed read.
-    [Test]
-    public void ReadFile_MissingFolder_FailsAsMissing()
-    {
-        string missing = Path.Combine(_folder.Root, "missing", TargetsPath);
-
-        Assert.That(UnrealTargets.ReadFile(missing).UnwrapErr().Message, Is.EqualTo(SR.FormatTargetsNotFound(missing)));
-    }
-
-    // A folder at the path exists and does not open, so it fails as a failed read and not as a missing file.
-    [Test]
-    public void ReadFile_PathIsAFolder_FailsAsUnreadable()
-    {
-        Assert.That(UnrealTargets.ReadFile(_folder.Root).UnwrapErr().Message, Does.StartWith($"Can't read '{_folder.Root}': "));
-    }
-
-    // A failed load keeps the list from before, so the targets never end up half read.
-    [Test]
-    public void LoadTargets_BadFileAfterGoodFile_KeepsTheFirstList()
-    {
-        File.WriteAllText(FilePath, ValidFile);
-        UnrealMeasurer measurer = new();
-        measurer.LoadTargets(FilePath).Unwrap();
-        var first = measurer.Targets;
-        File.WriteAllText(FilePath, "{}");
-
-        var loaded = measurer.LoadTargets(FilePath);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(loaded.IsErr, Is.True);
-            Assert.That(measurer.Targets, Is.SameAs(first));
-        }
     }
 }

@@ -484,7 +484,7 @@ public sealed class SharedRoutesTests
 
     // Counts the workers of each parallel step, because a step without the limit starts more workers as long as items are left.
     [Test]
-    public void Find_OneJob_RunsOneWorkerPerStep()
+    public void Find_ParallelismOne_RunsOneWorkerPerStep()
     {
         // Pad the code, because a scan of a few bytes ends before a 2nd worker of a step without the limit starts. Give e
         // another global and no load, because the conflict check then scans a version that the search of the route left uncached.

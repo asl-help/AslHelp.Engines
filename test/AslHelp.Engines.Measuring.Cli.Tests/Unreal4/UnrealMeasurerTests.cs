@@ -9,6 +9,7 @@ using System.CommandLine;
 using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -56,8 +57,6 @@ public sealed class UnrealMeasurerTests
         }
         """;
 
-    private static readonly string[] _archAndConfig = ["4.19.2-win-x86-development"];
-
     private static readonly string[] _everyPlayer =
     [
         "4.19.2-win-x64-development",
@@ -90,84 +89,26 @@ public sealed class UnrealMeasurerTests
         _folder.Delete();
     }
 
-    // A null path loads the built-in list.
+    // A measurer without its own targets loads the built-in list.
     [Test]
-    public void LoadTargets_Null_UsesTheEmbeddedList()
+    public void LoadTargets_WithoutOwnTargets_UsesTheEmbeddedList()
     {
         UnrealMeasurer measurer = new();
 
-        measurer.LoadTargets(null).Unwrap();
+        measurer.LoadTargets().Unwrap();
 
         Assert.That(measurer.Targets, Does.ContainKey("GUObjectArray").And.ContainKey("UProperty"));
     }
 
-    // A file swaps the list without a rebuild.
+    // Targets given to the constructor replace the built-in list.
     [Test]
-    public void LoadTargets_File_ReplacesTheEmbeddedList()
+    public void LoadTargets_OwnTargets_ReplacesTheEmbeddedList()
     {
-        string path = Path.Combine(_folder.Root, "targets.json");
-        File.WriteAllText(path, TargetsFile);
-        UnrealMeasurer measurer = new();
+        UnrealMeasurer measurer = new(ReadTargets(TargetsFile));
 
-        measurer.LoadTargets(path).Unwrap();
+        measurer.LoadTargets().Unwrap();
 
         Assert.That(measurer.Targets, Has.Count.EqualTo(3));
-    }
-
-    // A file in a folder with spaces and letters outside ASCII loads like any other.
-    [Test]
-    public void LoadTargets_PathWithSpacesAndUnicode_Loads()
-    {
-        string folder = Path.Combine(_folder.Root, "tärgets フォルダ");
-        _ = Directory.CreateDirectory(folder);
-        string path = Path.Combine(folder, "targets.json");
-        File.WriteAllText(path, TargetsFile);
-        UnrealMeasurer measurer = new();
-
-        measurer.LoadTargets(path).Unwrap();
-
-        Assert.That(measurer.Targets, Has.Count.EqualTo(3));
-    }
-
-    // A bad list stops the run before any player gets read, so the run doesn't write a report.
-    [TestCase("")]
-    [TestCase("{}")]
-    [TestCase("not JSON")]
-    [TestCase("""{ "Later": { "$type": "layout", "from": "4", "members": {} } }""")]
-    public async Task RunAsync_BadTargetsFile_WritesNoReport(string json)
-    {
-        string targets = Path.Combine(_folder.Root, "targets.example");
-        await File.WriteAllTextAsync(targets, json);
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, $"unreal4-4.19.2-win-x64-shipping-{Hash}"));
-
-        var (code, _, error) = await RunAsync(_folder.Root, "--targets", targets);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error, Does.Contain(targets).And.Not.Contain("Unhandled"));
-            Assert.That(File.Exists(Report), Is.False);
-        }
-    }
-
-    // A folder or a missing file as the list fails without a stack trace or a report.
-    [Test]
-    public async Task RunAsync_TargetsPathNotAFile_WritesNoReport()
-    {
-        string missing = Path.Combine(_folder.Root, "missing.example");
-        _ = Directory.CreateDirectory(Path.Combine(_folder.Root, $"unreal4-4.19.2-win-x64-shipping-{Hash}"));
-
-        var (folderCode, _, folderError) = await RunAsync(_folder.Root, "--targets", _folder.Root);
-        var (missingCode, _, missingError) = await RunAsync(_folder.Root, "--targets", missing);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(folderCode, Is.EqualTo(1));
-            Assert.That(folderError, Does.Not.Contain("Unhandled"));
-            Assert.That(missingCode, Is.EqualTo(1));
-            Assert.That(missingError, Does.Contain(missing).And.Not.Contain("Unhandled"));
-            Assert.That(File.Exists(Report), Is.False);
-        }
     }
 
     // A PDB of another build fails the row with both identities, so a stale PDB never reports offsets of the wrong build.
@@ -256,24 +197,13 @@ public sealed class UnrealMeasurerTests
             Throws.InstanceOf<OperationCanceledException>());
     }
 
-    // Without options every player stays and each option narrows on its own.
-    [TestCase(new string[0], 4)]
-    [TestCase(new[] { "--arch", "x86" }, 2)]
-    [TestCase(new[] { "--config", "development" }, 2)]
-    public void SelectPlayers_ArchAndConfig_NarrowThePlayers(string[] args, int expected)
-    {
-        var selected = Select(args, _everyPlayer);
-
-        Assert.That(selected, Has.Count.EqualTo(expected));
-    }
-
-    // Both options keep the 1 player with both values.
+    // Every folder with a player id stays, whatever its architecture and configuration.
     [Test]
-    public void SelectPlayers_ArchAndConfigTogether_KeepsThePlayerWithBoth()
+    public void SelectPlayers_PlayerIds_KeepsEveryPlayer()
     {
-        var selected = Select(["--arch", "x86", "--config", "development"], _everyPlayer);
+        var selected = Select(_everyPlayer);
 
-        Assert.That(selected.Select(static player => player.Version), Is.EqualTo(_archAndConfig));
+        Assert.That(selected.Select(static player => player.Version), Is.EqualTo(_everyPlayer));
     }
 
     // A folder whose version isn't a player id gets dropped with a log line, because it can't be a player of this engine and the rest can still run.
@@ -323,37 +253,6 @@ public sealed class UnrealMeasurerTests
         Assert.That(Measurer().IsNeeded(type, member), Is.EqualTo(expected));
     }
 
-    // A value that the option doesn't list stops the parse, so a typo doesn't drop every player.
-    [TestCase("--arch", "arm64")]
-    [TestCase("--config", "test")]
-    public async Task RunAsync_OptionWithWrongValue_FailsParse(string option, string value)
-    {
-        var (code, _, error) = await RunAsync(_folder.Root, option, value);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error, Does.Contain(value));
-            Assert.That(File.Exists(Report), Is.False);
-        }
-    }
-
-    // The options show up in the help of the subcommand.
-    [Test]
-    public async Task RunAsync_SubcommandHelp_ListsArchAndConfig()
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-
-        int code = await CommandLine.RunAsync(["unreal4", "--help"], output, error, [new UnrealMeasurer()], new WriterLogger(output, error));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero);
-            Assert.That(output.ToString(), Does.Contain("--arch").And.Contain("--config").And.Contain(UnrealSR.ArchDescription));
-        }
-    }
-
     // 2 players with equal PDBs and another build stay in 2 groups, each with its key, its shapes and the route of its global.
     [Test]
     public async Task RunAsync_ReportJson_HasKeyAndShapesPerGroup()
@@ -361,10 +260,7 @@ public sealed class UnrealMeasurerTests
         // Put fillers in front of the load, because a window ends at the return and a route needs 6 literals.
         _ = WritePlayer("4.19.2-win-x64-shipping", new CodeBuilder(true).Fillers(2).MovRax(GlobalRva).Ret(), _guid, 1, _guid, 1);
         _ = WritePlayer("4.19.2-win-x86-shipping", new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), _guid, 1, _guid, 1);
-        string targets = Path.Combine(_folder.Root, "targets.example");
-        await File.WriteAllTextAsync(targets, TargetsFile);
-
-        var (code, output, error) = await RunAsync(_folder.Root, "--targets", targets);
+        var (code, output, error) = await RunAsync(_folder.Root);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
         var row = report.RootElement.GetProperty("players")[0];
@@ -390,36 +286,12 @@ public sealed class UnrealMeasurerTests
         }
     }
 
-    // The option narrows the run, so only 1 of the 2 players gets a row.
-    [Test]
-    public async Task RunAsync_ArchOption_MeasuresOnlyThatArch()
-    {
-        _ = WritePlayer("4.19.2-win-x64-shipping", new CodeBuilder(true).MovRax(GlobalRva).Ret(), _guid, 1, _guid, 1);
-        _ = WritePlayer("4.19.2-win-x86-shipping", new CodeBuilder(false).MovEcx(GlobalRva).Ret(), _guid, 1, _guid, 1);
-        string targets = Path.Combine(_folder.Root, "targets.example");
-        await File.WriteAllTextAsync(targets, TargetsFile);
-
-        var (code, _, error) = await RunAsync(_folder.Root, "--targets", targets, "--arch", "x86");
-
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
-        var players = report.RootElement.GetProperty("players");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero, error);
-            Assert.That(players.GetArrayLength(), Is.EqualTo(1));
-            Assert.That(players[0].GetProperty("version").GetString(), Is.EqualTo("4.19.2-win-x86-shipping"));
-        }
-    }
-
     // The values of the real 4.19 x64 Shipping player, pinned from its PDB and executable.
     [Test]
     public async Task MeasureAsync_RealPlayer_PinsTheValues()
     {
-        string targets = Path.Combine(_folder.Root, "targets.example");
-        await File.WriteAllTextAsync(targets, PinnedTargets);
-        UnrealMeasurer measurer = new();
-        measurer.LoadTargets(targets).Unwrap();
+        UnrealMeasurer measurer = new(ReadTargets(PinnedTargets));
+        measurer.LoadTargets().Unwrap();
 
         var measurement = (await measurer.MeasureAsync(RealPlayer(), NullLogger.Instance, CancellationToken.None)).Unwrap();
 
@@ -458,10 +330,8 @@ public sealed class UnrealMeasurerTests
     [Test]
     public async Task MeasureAsync_RealPlayerThroughTheConstructor_FindsThePublic()
     {
-        string targets = Path.Combine(_folder.Root, "targets.example");
-        await File.WriteAllTextAsync(targets, ConstructedTargets);
-        UnrealMeasurer measurer = new();
-        measurer.LoadTargets(targets).Unwrap();
+        UnrealMeasurer measurer = new(ReadTargets(ConstructedTargets));
+        measurer.LoadTargets().Unwrap();
 
         var measurement = (await measurer.MeasureAsync(RealPlayer(), NullLogger.Instance, CancellationToken.None)).Unwrap();
 
@@ -474,7 +344,7 @@ public sealed class UnrealMeasurerTests
     {
         var player = RealPlayer();
         UnrealMeasurer measurer = new();
-        measurer.LoadTargets(null).Unwrap();
+        measurer.LoadTargets().Unwrap();
 
         var result = await measurer.MeasureAsync(player, NullLogger.Instance, CancellationToken.None);
 
@@ -489,20 +359,27 @@ public sealed class UnrealMeasurerTests
         return new PlayerFolder(player!, "4.19.2-win-x64-shipping");
     }
 
-    private static List<PlayerFolder> Select(string[] args, string[] versions)
+    private static IReadOnlyDictionary<string, UnrealTarget> ReadTargets(string json)
+    {
+        using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
+
+        return UnrealTargets.Read(stream, "targets.example").Unwrap();
+    }
+
+    private static List<PlayerFolder> Select(string[] versions)
     {
         UnrealMeasurer measurer = new();
         RootCommand root = [.. measurer.Options];
 
         PlayerFolder[] players = [.. versions.Select(static version => new PlayerFolder("folder", version))];
 
-        return [.. measurer.SelectPlayers(players, root.Parse(args), NullLogger.Instance)];
+        return [.. measurer.SelectPlayers(players, root.Parse([]), NullLogger.Instance)];
     }
 
     private static UnrealMeasurer Measurer()
     {
         UnrealMeasurer measurer = new();
-        measurer.LoadTargets(null).Unwrap();
+        measurer.LoadTargets().Unwrap();
 
         return measurer;
     }
@@ -523,16 +400,16 @@ public sealed class UnrealMeasurerTests
         return new PlayerFolder(directory, version);
     }
 
-    private async Task<(int Code, string Output, string Error)> RunAsync(string players, params string[] options)
+    private async Task<(int Code, string Output, string Error)> RunAsync(string players)
     {
         using StringWriter output = new();
         using StringWriter error = new();
 
         int code = await CommandLine.RunAsync(
-            ["unreal4", players, "--output", Report, .. options],
+            ["unreal4", players, "--output", Report],
             output,
             error,
-            [new UnrealMeasurer()],
+            [new UnrealMeasurer(ReadTargets(TargetsFile))],
             new WriterLogger(output, error));
 
         return (code, output.ToString(), error.ToString());

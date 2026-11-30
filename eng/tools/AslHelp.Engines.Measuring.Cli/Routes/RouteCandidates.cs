@@ -10,10 +10,10 @@ namespace AslHelp.Engines.Measuring.Cli.Routes;
 internal static class RouteCandidates
 {
     /// <summary>
-    ///     Represents the default of the fewest bytes a route keeps unmasked: 6, so a random match in the writable memory of
-    ///     a module, which a search at run time also reads, is about 1 in 5 million per search of 50 MB.
+    ///     Represents the fewest bytes a route keeps unmasked: 6, so a random match in the writable memory of a module, which a
+    ///     search at run time also reads, is about 1 in 5 million per search of 50 MB.
     /// </summary>
-    public const int DefaultLeastLiterals = 6;
+    public const int LeastLiterals = 6;
 
     /// <summary>
     ///     Represents the largest number of bytes of a candidate.

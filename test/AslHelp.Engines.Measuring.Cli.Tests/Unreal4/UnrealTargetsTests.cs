@@ -230,15 +230,6 @@ public sealed class UnrealTargetsTests
         Assert.That(UnrealTargets.Read(stream, TargetsPath).Unwrap(), Has.Count.EqualTo(1));
     }
 
-    // A path to --targets that does not exist fails with that path.
-    [Test]
-    public void ReadFile_MissingFile_FailsWithThePath()
-    {
-        string missing = Path.Combine(Path.GetTempPath(), "missing-targets.example");
-
-        Assert.That(UnrealTargets.ReadFile(missing).UnwrapErr().Message, Is.EqualTo(SR.FormatTargetsNotFound(missing)));
-    }
-
     // Targets compare ordinally, so 2 targets that differ in case stay 2 keys in the report.
     [Test]
     public void Read_TargetsDifferingInCase_Parses()

@@ -8,23 +8,11 @@ using System.IO;
 namespace AslHelp.Engines.Measuring.Cli.Unreal4;
 
 /// <summary>
-///     Reads the Unreal targets from <c>targets.json</c> or from a file in its format.
+///     Reads the Unreal targets from <c>targets.json</c>.
 /// </summary>
 internal static class UnrealTargets
 {
     private const string TargetsResource = "Unreal4/targets.json";
-
-    /// <summary>
-    ///     Reads the targets file at <paramref name="path"/> or <c>targets.json</c> from the resources of this assembly.
-    /// </summary>
-    /// <param name="path">The path of the file or <see langword="null"/> for the resource.</param>
-    /// <returns>
-    ///     The targets by name or a failure when the file or the resource is not a valid set of targets.
-    /// </returns>
-    public static Result<IReadOnlyDictionary<string, UnrealTarget>> Read(string? path)
-    {
-        return TargetsFile.Read(path, TargetsResource, UnrealTargetContext.Default.DictionaryStringUnrealTarget, Validate);
-    }
 
     /// <summary>
     ///     Reads <c>targets.json</c> from the resources of this assembly.
@@ -35,19 +23,6 @@ internal static class UnrealTargets
     public static Result<IReadOnlyDictionary<string, UnrealTarget>> ReadEmbedded()
     {
         return TargetsFile.ReadEmbedded(TargetsResource, UnrealTargetContext.Default.DictionaryStringUnrealTarget, Validate);
-    }
-
-    /// <summary>
-    ///     Reads the targets file at <paramref name="path"/>.
-    /// </summary>
-    /// <param name="path">The path of the file.</param>
-    /// <returns>
-    ///     The targets by name or a failure with <paramref name="path"/> when the file does not exist, does not read
-    ///     or is not a valid set of targets.
-    /// </returns>
-    public static Result<IReadOnlyDictionary<string, UnrealTarget>> ReadFile(string path)
-    {
-        return TargetsFile.ReadFile(path, UnrealTargetContext.Default.DictionaryStringUnrealTarget, Validate);
     }
 
     /// <summary>

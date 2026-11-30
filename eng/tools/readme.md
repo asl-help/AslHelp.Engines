@@ -121,7 +121,7 @@ Each version's row in `releases.json` declares what's different for that version
 ## Measuring
 
 ```
-just measure <engine> <players> --output <file> [--profiles <folder>] [--targets <file>] [--jobs <n>] [--min-literals <n>]
+just measure <engine> <players> --output <file> [--profiles <folder>]
 ```
 
 | Argument | Value |
@@ -130,11 +130,8 @@ just measure <engine> <players> --output <file> [--profiles <folder>] [--targets
 | `<players>` | The folder with the players from `just fixtures build`. |
 | `--output`, `-o` | The file to write the JSON report to. |
 | `--profiles`, `-p` | The folder to write 1 profile document per group to. Leave it out to skip them. |
-| `--jobs`, `-j` | How many players to measure at once. The default is the engine's limit, which is 4 for `unreal4` and 1 for `unreal3`. Lower it if you run short on memory. |
-| `--min-literals`, `-m` | The fewest bytes a route keeps unmasked, 6 by default. A search at run time also reads the writable memory of the game, where a shorter pattern can match random data. |
-| `--targets`, `-t` | The file with the values to find. It replaces the built-in list, so you can change it without a rebuild. |
 
-`unreal3` starts each player on your machine and reads its memory. `unreal4` only reads the PDB and the executable of each player, so it takes a few seconds per player. It also takes `--arch x64|x86` and `--config shipping|development`, which both default to every player.
+The command measures the players 1 at a time in version order. `unreal3` starts each player on your machine and reads its memory. `unreal4` only reads the PDB and the executable of each player, so it takes a few seconds per player.
 
 If a player fails, its row gets the error and the run keeps going, but the command exits with 1 at the end.
 
@@ -209,7 +206,7 @@ After `players` comes `groups`. 2 versions are in the same group when the offset
 ]
 ```
 
-Each group lists `routes` for the globals of its versions. A route finds a global with a signature search through the code of the executable and then reads the global from the operand at `offset`. `forward` uses the same format as the `forward` step of a `MemoryLocator` route in AslHelp.Memory, with `?` for the bytes of address operands and branch targets. When no such route covers a version, the search also masks the register of the load, 1 nibble at a time: first the low nibble of the REX prefix, as in `4? 8B 0D`, then the high nibble of the ModRM byte, as in `4? 8B ?D`, and last the whole ModRM byte. A route only counts for a version when every match in that version's image reaches the same RVA, which `reached` lists. A match that doesn't load an address at `offset`, like `8B 4D 08` for `8B ?D ????????`, makes the route conflict, because the library reads the bytes at `offset` of every match as an address without decoding the instruction. `uncovered` gives the reason for each version that no route covers.
+Each group lists `routes` for the globals of its versions. A route finds a global with a signature search through the code of the executable and then reads the global from the operand at `offset`. Every route keeps at least 6 bytes unmasked, because a search at run time also reads the writable memory of the game, where a shorter pattern can match random data. `forward` uses the same format as the `forward` step of a `MemoryLocator` route in AslHelp.Memory, with `?` for the bytes of address operands and branch targets. When no such route covers a version, the search also masks the register of the load, 1 nibble at a time: first the low nibble of the REX prefix, as in `4? 8B 0D`, then the high nibble of the ModRM byte, as in `4? 8B ?D`, and last the whole ModRM byte. A route only counts for a version when every match in that version's image reaches the same RVA, which `reached` lists. A match that doesn't load an address at `offset`, like `8B 4D 08` for `8B ?D ????????`, makes the route conflict, because the library reads the bytes at `offset` of every match as an address without decoding the instruction. `uncovered` gives the reason for each version that no route covers.
 
 ### Profiles
 

@@ -12,56 +12,6 @@ public sealed class TargetsFileTests
 {
     private const string TargetsPath = "targets.example";
 
-    private TestFolder _folder = null!;
-
-    [SetUp]
-    public void SetUp()
-    {
-        _folder = new TestFolder();
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        _folder.Delete();
-    }
-
-    // A file that another process keeps open without sharing fails as a targets file that does not read, with the path.
-    [Test]
-    public void ReadFile_OpenWithoutSharing_FailsAsUnreadable()
-    {
-        string path = Path.Combine(_folder.Root, "targets.json");
-        File.WriteAllText(path, """{ "A": "a" }""");
-
-        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
-        {
-            string message = TargetsFile.ReadFile(path, TextTargetContext.Default.DictionaryStringString, Accept).UnwrapErr().Message;
-
-            Assert.That(message, Does.StartWith(SR.FormatFileUnreadable(path, "")));
-        }
-    }
-
-    // A path that does not exist fails as a missing file and not as a failed read, in a folder that exists and in one that does not.
-    [TestCase("targets.json")]
-    [TestCase("missing/targets.json")]
-    public void ReadFile_MissingFile_FailsAsMissing(string relativePath)
-    {
-        string path = Path.Combine(_folder.Root, relativePath);
-
-        string message = TargetsFile.ReadFile(path, TextTargetContext.Default.DictionaryStringString, Accept).UnwrapErr().Message;
-
-        Assert.That(message, Is.EqualTo(SR.FormatTargetsNotFound(path)));
-    }
-
-    // A folder at the path exists and does not open, so it fails as a failed read and not as a missing file.
-    [Test]
-    public void ReadFile_PathIsAFolder_FailsAsUnreadable()
-    {
-        string message = TargetsFile.ReadFile(_folder.Root, TextTargetContext.Default.DictionaryStringString, Accept).UnwrapErr().Message;
-
-        Assert.That(message, Does.StartWith(SR.FormatFileUnreadable(_folder.Root, "")));
-    }
-
     // A missing resource fails with its name.
     [Test]
     public void ReadEmbedded_MissingResource_FailsWithTheName()

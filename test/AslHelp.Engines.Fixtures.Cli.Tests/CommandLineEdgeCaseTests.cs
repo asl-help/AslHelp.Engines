@@ -450,7 +450,7 @@ public sealed class CommandLineEdgeCaseTests
 
         string[] arguments = ["build", "player", "1.0", "--output", typed, "--variant", "a", "--variant", "b"];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _ => long.MaxValue, _projects);
 
         string first = PlayerPath(toolchain, "1.0-a");
         string second = PlayerPath(toolchain, "1.0-b");
@@ -465,7 +465,6 @@ public sealed class CommandLineEdgeCaseTests
     }
 
     // A player id with a non-ASCII char, a space, a bracket or a percent sign reaches the folder, the store path and the manifest as it is.
-    // The bars of the install and the store show it unchanged.
     [TestCase("ü日")]
     [TestCase("a b")]
     [TestCase("[rc]")]
@@ -474,8 +473,8 @@ public sealed class CommandLineEdgeCaseTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { Progress = new TransferProgress(1, 2) };
-        _store = new() { Progress = new TransferProgress(1, 2) };
+        FakeToolchain toolchain = new("player");
+        _store = new();
         string id = $"1.0-{variant}";
         string player = PlayerPath(toolchain, id);
 
@@ -487,7 +486,6 @@ public sealed class CommandLineEdgeCaseTests
             Assert.That(LastLines(output, 1), Is.EqualTo([player]));
             Assert.That(ManifestVersion(player), Is.EqualTo(id));
             Assert.That(_store.Files.ContainsKey(RemotePath(toolchain, id)), Is.True);
-            Assert.That(output.ToString(), Does.Contain($"player {id}: 50%").And.Contain($"{RemotePath(toolchain, id)}: 50%"));
         }
     }
 
@@ -507,7 +505,7 @@ public sealed class CommandLineEdgeCaseTests
         FakeToolchain toolchain = new("player");
         string[] arguments = [.. CommandLineParser.SplitCommandLine(line).Select(token => token == "OUT" ? _output : token)];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -531,7 +529,7 @@ public sealed class CommandLineEdgeCaseTests
 
         string[] arguments = ["build", "second", "1.0", "--output", _output, "--variant", "a"];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [first, second], OpenStore, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [first, second], OpenStore, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -552,7 +550,7 @@ public sealed class CommandLineEdgeCaseTests
 
         string[] arguments = ["build", "player", "1.0", "--output", _output, "--variant", "a"];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [other, toolchain], OpenStore, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [other, toolchain], OpenStore, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -586,7 +584,7 @@ public sealed class CommandLineEdgeCaseTests
     {
         string[] arguments = ["build", toolchain.Name, "1.0", "--output", _output, .. options];
 
-        return CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _projects, _ => long.MaxValue);
+        return CommandLine.RunAsync(arguments, output, error, [toolchain], OpenStore, _ => long.MaxValue, _projects);
     }
 
     private ICacheStore? OpenStore(TextWriter writer)

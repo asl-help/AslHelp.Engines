@@ -150,12 +150,6 @@
   <data name="DownloadNotReplaced" xml:space="preserve">
     <value>The download cannot replace '{0}'. Close what has the file open and run again.</value>
   </data>
-  <data name="DownloadResumeFix" xml:space="preserve">
-    <value>Check the network and run again, which resumes from the {0} bytes so far.</value>
-  </data>
-  <data name="DownloadRetryFix" xml:space="preserve">
-    <value>Check the network and run again.</value>
-  </data>
   <data name="DownloadUrlRelative" xml:space="preserve">
     <value>The URL '{0}' is relative. Pass the absolute URL of the file to download.</value>
   </data>
@@ -216,6 +210,12 @@
   <data name="ProcessOutputNotRedirected" xml:space="preserve">
     <value>The start info of '{0}' does not redirect both output streams. Set RedirectStandardOutput and RedirectStandardError to true.</value>
   </data>
+  <data name="ProgressDownload" xml:space="preserve">
+    <value>download: {0}%, {1} MiB/s</value>
+  </data>
+  <data name="ProgressUpload" xml:space="preserve">
+    <value>upload: {0}%, {1} MiB/s</value>
+  </data>
   <data name="ReleaseNotPinned" xml:space="preserve">
     <value>{0} '{1}' isn't pinned. Pass 1 of: {2}. {3} lists the pins.</value>
   </data>
@@ -244,25 +244,13 @@
     <value>Pass Begin, Current or End.</value>
   </data>
   <data name="SpaceLow" xml:space="preserve">
-    <value>Drive {0} has {1} GiB free and the install needs {2} GiB. Free space on it or pass another --output folder.</value>
-  </data>
-  <data name="SpaceRemoved" xml:space="preserve">
-    <value>Removed {0}</value>
+    <value>Drive {0} has {1} GiB free and the build needs {2} GiB. Free space on it or pass another --output folder.</value>
   </data>
   <data name="StorePathInvalid" xml:space="preserve">
     <value>The path '{0}' is not a relative '/' separated path. Pass a path like 'players/abc.tar.zst' with no empty, '.' or '..' segment.</value>
   </data>
   <data name="ToolchainBuildDescription" xml:space="preserve">
     <value>Builds players with {0}.</value>
-  </data>
-  <data name="TransferNoConnection" xml:space="preserve">
-    <value>{0} '{1}' could not connect to the server. {2}</value>
-  </data>
-  <data name="TransferNoResponse" xml:space="preserve">
-    <value>{0} '{1}' got no response from the server within {2} seconds. {3}</value>
-  </data>
-  <data name="TransferStalled" xml:space="preserve">
-    <value>{0} '{1}' moved no bytes for {2} seconds. {3}</value>
   </data>
   <data name="UnpackDestinationIsFile" xml:space="preserve">
     <value>The destination '{0}' is a file. Delete it or pick another folder to unpack into.</value>

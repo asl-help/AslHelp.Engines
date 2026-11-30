@@ -203,25 +203,6 @@ def new_core():
         write('Ünï/ключ.bin', b'hello')
         return Core([entry('Ünï/ключ.bin', b'hello'), entry('Café/日本語.bin', b'hello')])
 
-    if case.startswith('measure-'):
-        files = [entry('plain.bin', b'hello'), entry('tagged.bin', b'symbols', tags=['editor_symbols'])]
-
-        if case in ('measure-local', 'measure-local-other-build'):
-            with open(manifest_path, 'wb') as file:
-                file.write(DATA)
-
-        if case == 'measure-stale-local':
-            with open(manifest_path, 'wb') as file:
-                file.write(b'manifest of another pin')
-
-        if case in ('measure-local', 'measure-login-false'):
-            return Core(files, login=False, stored=True)
-
-        if case == 'measure-local-other-build':
-            return Core(files, login=False, build='1.2.3-5')
-
-        return Core(files, stored=True)
-
     raise ValueError(case)
 
 
@@ -230,10 +211,6 @@ def run_with_fake_core():
     engine.LegendaryCore = lambda: core
     tags = '0' if case == 'tags-off' else '1'
     arguments = ['app', BUILD, SHA1, base, tags, manifest_path]
-
-    if case.startswith('measure-'):
-        arguments = ['--measure', 'app', BUILD, SHA1, tags, manifest_path]
-
     code = engine.main(arguments)
 
     print(f'manifest requests: {core.requests}')

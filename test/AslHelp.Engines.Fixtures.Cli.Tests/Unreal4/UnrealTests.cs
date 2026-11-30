@@ -197,13 +197,30 @@ public sealed class UnrealTests
         FakeUv uv = new(_folder.NewFolder(), 99);
         string engine = WriteEngine("UE_4.19");
 
-        string installed = await NewUnreal(uv: uv).InstallAsync("4.19.2-win-x64-shipping", _outputPath, Room(), null, CancellationToken.None);
+        string installed = await NewUnreal(uv: uv).InstallAsync("4.19.2-win-x64-shipping", _outputPath, null, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(installed, Is.EqualTo(engine));
             Assert.That(uv.Ran, Is.False);
         }
+    }
+
+    // A player of an installed engine needs the cook scratch, the same for every player of the version.
+    [TestCase("4.19.2-win-x64-shipping")]
+    [TestCase("4.19.2-win-x86-development")]
+    public void NeededBytes_PlayerOfAnInstalledEngine_NeedsTheCook(string player)
+    {
+        _ = WriteEngine("UE_4.19");
+
+        Assert.That(NewUnreal().NeededBytes(player, _outputPath), Is.EqualTo(UnrealEngine.CookBytes));
+    }
+
+    // A player of an unpinned version throws, so a typo fails before the drive check.
+    [Test]
+    public void NeededBytes_UnpinnedVersion_Throws()
+    {
+        Assert.That(() => NewUnreal().NeededBytes("3.99.0-win-x64-shipping", _outputPath), Throws.InvalidOperationException);
     }
 
     // A missing image fails with its docker build command before any step and before the scratch folder exists.
@@ -462,8 +479,8 @@ public sealed class UnrealTests
                 opened = true;
                 return null;
             },
-            Path.Combine(AppContext.BaseDirectory, "projects"),
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            Path.Combine(AppContext.BaseDirectory, "projects"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -480,7 +497,14 @@ public sealed class UnrealTests
     {
         using StringWriter error = new();
 
-        _ = await CommandLine.RunAsync(["build", "unreal4", "--help"], _output, error, [NewUnreal()], _ => null, _projectDirectory, _ => long.MaxValue);
+        _ = await CommandLine.RunAsync(
+            ["build", "unreal4", "--help"],
+            _output,
+            error,
+            [NewUnreal()],
+            _ => null,
+            _ => long.MaxValue,
+            _projectDirectory);
 
         Assert.That(_output.ToString(), Does.Contain("--arch").And.Contains("x64").And.Contains("x86")
             .And.Contains("--config").And.Contains("shipping").And.Contains("development"));
@@ -505,8 +529,8 @@ public sealed class UnrealTests
             error,
             [unreal],
             _ => null,
-            Path.Combine(AppContext.BaseDirectory, "projects"),
-            _ => long.MaxValue);
+            DiskSpace.FreeBytes,
+            Path.Combine(AppContext.BaseDirectory, "projects"));
 
         string[] folders = [.. _output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).TakeLast(expected)];
 
@@ -639,12 +663,6 @@ public sealed class UnrealTests
         }
 
         return engine;
-    }
-
-    // Make room on a drive with the given free space, which by default always has room.
-    private DriveRoom Room(long freeBytes = long.MaxValue)
-    {
-        return new DriveRoom(_outputPath, _ => freeBytes, _output);
     }
 
     private Unreal NewUnreal(FakeBuildHost? buildHost = null, FakeUv? uv = null, string? buildDirectory = null)

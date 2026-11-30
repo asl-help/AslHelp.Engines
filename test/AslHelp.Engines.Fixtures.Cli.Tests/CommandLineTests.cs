@@ -11,6 +11,8 @@ namespace AslHelp.Engines.Fixtures.Cli.Tests;
 
 public sealed class CommandLineTests
 {
+    private const long Gib = 1L << 30;
+
     private TestFolder _folder = null!;
     private string _output = null!;
     private string _projects = null!;
@@ -43,7 +45,7 @@ public sealed class CommandLineTests
         {
             opened = true;
             return null;
-        }, _projects, _ => long.MaxValue);
+        }, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -67,7 +69,7 @@ public sealed class CommandLineTests
         {
             opened = true;
             return null;
-        }, _projects, _ => long.MaxValue);
+        }, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -93,7 +95,7 @@ public sealed class CommandLineTests
         {
             opened = true;
             return null;
-        }, _projects, _ => long.MaxValue);
+        }, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -123,8 +125,8 @@ public sealed class CommandLineTests
                 opened = true;
                 return null;
             },
-            _projects,
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -150,7 +152,7 @@ public sealed class CommandLineTests
 
         string[] arguments = ["build", "player", "1.0", "--output", _output];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [other, toolchain], _ => null, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [other, toolchain], _ => null, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -164,87 +166,44 @@ public sealed class CommandLineTests
         }
     }
 
-    // A drive short for what the toolchain measures fails before the install of any toolchain, with the needed space in the message.
+    // A drive 1 byte short of what the toolchain needs and the 20 GiB margin fails before the install with both numbers and deletes nothing.
     [Test]
-    public async Task RunAsync_DriveShortForTheMeasuredInstall_FailsBeforeTheInstall()
+    public async Task RunAsync_DriveShortForWhatTheToolchainNeeds_FailsBeforeTheInstallAndDeletesNothing()
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { Space = new InstallSpace(10L << 30, 0, [], []) };
+        TestFolder.WriteBytes(Path.Combine(_output, "downloads"), "other.exe", [1]);
+        FakeToolchain toolchain = new("player") { NeededSpace = 10 * Gib };
 
         string[] arguments = ["build", "player", "1.0", "--output", _output];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], _ => null, _projects, _ => 0);
+        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], _ => null, _ => (30 * Gib) - 1, _projects);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.EqualTo(1));
             Assert.That(toolchain.Calls, Is.Empty);
-            Assert.That(error.ToString(), Does.Contain("needs 30 GiB"));
+            Assert.That(error.ToString(), Does.Contain($"Drive {Path.GetPathRoot(_output)} has 29 GiB free and the build needs 30 GiB."));
+            Assert.That(Path.Combine(_output, "downloads", "other.exe"), Does.Exist);
         }
     }
 
-    // The leftovers that the toolchain lists go before the install, so every toolchain frees the drive the same way.
+    // A drive with exactly what the toolchain needs and the 20 GiB margin runs the install.
     [Test]
-    public async Task RunAsync_ShortDriveWithLeftover_RemovesItAndInstalls()
+    public async Task RunAsync_DriveWithWhatTheToolchainNeeds_Installs()
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        string leftover = _folder.NewFolder();
-        TestFolder.WriteBytes(leftover, "file.bin", [1]);
-        FakeToolchain toolchain = new("player") { Space = new InstallSpace(0, 0, [], [leftover]) };
+        FakeToolchain toolchain = new("player") { NeededSpace = 10 * Gib };
 
         string[] arguments = ["build", "player", "1.0", "--output", _output];
 
-        int code = await CommandLine.RunAsync(
-            arguments,
-            output,
-            error,
-            [toolchain],
-            _ => null,
-            _projects,
-            _ => Directory.Exists(leftover) ? 0 : long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], _ => null, _ => 30 * Gib, _projects);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, error.ToString());
-            Assert.That(leftover, Does.Not.Exist);
-            Assert.That(output.ToString(), Does.Contain($"Removed {leftover}"));
             Assert.That(toolchain.Calls[0], Is.EqualTo($"InstallAsync 1.0 {_output}"));
-        }
-    }
-
-    // A download the toolchain keeps stays while an older one goes, also when the toolchain spells the kept path another way.
-    [Test]
-    public async Task RunAsync_ShortDriveWithKeptDownload_RemovesOnlyTheOther()
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        string downloads = Path.Combine(_output, "downloads");
-        TestFolder.WriteBytes(downloads, "kept.exe", [1]);
-        TestFolder.WriteBytes(downloads, "other.exe", [1]);
-        string kept = Path.Combine(downloads, "kept.exe");
-        string other = Path.Combine(downloads, "other.exe");
-        File.SetLastWriteTimeUtc(kept, DateTime.UtcNow.AddDays(-9));
-        string spelling = Path.Combine(_output, "downloads", ".", "KEPT.EXE");
-        FakeToolchain toolchain = new("player") { Space = new InstallSpace(0, 0, [spelling], []) };
-
-        string[] arguments = ["build", "player", "1.0", "--output", _output];
-
-        int code = await CommandLine.RunAsync(
-            arguments,
-            output,
-            error,
-            [toolchain],
-            _ => null,
-            _projects,
-            _ => DiskSpace.MarginBytes - (File.Exists(other) ? 1 : 0));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.Zero, error.ToString());
-            Assert.That(kept, Does.Exist);
-            Assert.That(other, Does.Not.Exist);
         }
     }
 
@@ -419,7 +378,7 @@ public sealed class CommandLineTests
 
         string[] arguments = ["build", "player", "1.0-beta", "--output", _output];
 
-        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], _ => null, _projects, _ => long.MaxValue);
+        int code = await CommandLine.RunAsync(arguments, output, error, [toolchain], _ => null, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -524,8 +483,8 @@ public sealed class CommandLineTests
                 writer.WriteLine("no store");
                 return null;
             },
-            _projects,
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            _projects);
 
         string[] lines = output.ToString().Split(Environment.NewLine);
 
@@ -701,8 +660,8 @@ public sealed class CommandLineTests
                 opened = true;
                 return null;
             },
-            _projects,
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -726,7 +685,7 @@ public sealed class CommandLineTests
         {
             opened = true;
             return null;
-        }, _projects, _ => long.MaxValue);
+        }, _ => long.MaxValue, _projects);
 
         using (Assert.EnterMultipleScope())
         {
@@ -737,9 +696,9 @@ public sealed class CommandLineTests
         }
     }
 
-    // A build draws the bar of the install between the install line and the build line.
+    // A build writes the progress line of the install between the install line and the build line.
     [Test]
-    public async Task RunAsync_BuildWithInstallProgress_PrintsTheBarBetweenTheSteps()
+    public async Task RunAsync_BuildWithInstallProgress_PrintsTheProgressLineBetweenTheSteps()
     {
         using StringWriter output = new();
         using StringWriter error = new();
@@ -748,13 +707,13 @@ public sealed class CommandLineTests
         _ = await RunBuildAsync(output, error, toolchain, null);
 
         string[] lines = output.ToString().Split(Environment.NewLine);
-        int bar = Array.IndexOf(lines, "player 1.0: 50%");
+        int progress = Array.IndexOf(lines, "download: 50%, 0.0 MiB/s");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(bar, Is.GreaterThan(0));
-            Assert.That(lines[bar - 1], Does.StartWith("Installing "));
-            Assert.That(lines[bar + 1], Does.StartWith("Building "));
+            Assert.That(progress, Is.GreaterThan(0));
+            Assert.That(lines[progress - 1], Does.StartWith("Installing "));
+            Assert.That(lines[progress + 1], Does.StartWith("Building "));
         }
     }
 
@@ -779,7 +738,7 @@ public sealed class CommandLineTests
     {
         string[] arguments = ["build", toolchain.Name, "1.0", "--output", _output, .. options];
 
-        return CommandLine.RunAsync(arguments, output, error, [toolchain], _ => store, _projects, _ => long.MaxValue);
+        return CommandLine.RunAsync(arguments, output, error, [toolchain], _ => store, _ => long.MaxValue, _projects);
     }
 
     private string BuiltPath(string player)

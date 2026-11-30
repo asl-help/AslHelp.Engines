@@ -506,6 +506,15 @@ public sealed class DownloaderTests
         }
     }
 
+    // The default handler follows redirects, because file hosts redirect a download to a mirror.
+    [Test]
+    public void CreateHandler_Always_FollowsRedirects()
+    {
+        using var handler = Downloader.CreateHandler();
+
+        Assert.That(handler.AllowAutoRedirect, Is.True);
+    }
+
     private Downloader NewDownloader(Func<RecordedRequest, HttpResponseMessage> respond)
     {
         _handler = new FakeHttpHandler(respond);

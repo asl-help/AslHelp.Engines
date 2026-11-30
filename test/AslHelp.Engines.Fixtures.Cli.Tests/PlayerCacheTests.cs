@@ -157,7 +157,7 @@ public sealed class PlayerCacheTests
         var key = PlayerCache.KeyOf(new FakeToolchain("player") { PinnedVersion = "1.0-PINNED" }, "1.0-pinned", _project);
         FakeCacheStore store = new();
         string output = _folder.NewFolder();
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         string player = await cache.StoreAsync(key, NewInstall(), CancellationToken.None);
 
@@ -193,7 +193,7 @@ public sealed class PlayerCacheTests
         var key = PlayerCache.KeyOf(new FakeToolchain("player"), "1.0", _project);
         FakeCacheStore store = new();
         string output = _folder.NewFolder();
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         string player = await cache.StoreAsync(key, NewInstall(), CancellationToken.None);
 
@@ -215,7 +215,7 @@ public sealed class PlayerCacheTests
     {
         var key = PlayerCache.KeyOf(new FakeToolchain("player"), "1.0", _project);
         FakeCacheStore store = new();
-        PlayerCache cache = new(store, _folder.NewFolder(), TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, _folder.NewFolder(), TextWriter.Null);
 
         _ = await cache.StoreAsync(key, NewInstall(), CancellationToken.None);
 
@@ -252,7 +252,7 @@ public sealed class PlayerCacheTests
         }
 
         using StringWriter lines = new();
-        PlayerCache cache = new(null, output, lines, QuietBars());
+        PlayerCache cache = new(null, output, lines);
 
         string player = await cache.StoreAsync(key, NewInstall(), CancellationToken.None);
 
@@ -271,7 +271,7 @@ public sealed class PlayerCacheTests
     {
         var key = PlayerCache.KeyOf(new FakeToolchain("player"), "1.0", _project);
         string output = _folder.NewFolder();
-        PlayerCache cache = new(null, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(null, output, TextWriter.Null);
 
         string player = await cache.StoreAsync(key, NewInstall(), CancellationToken.None);
 
@@ -288,7 +288,7 @@ public sealed class PlayerCacheTests
     public async Task StoreAsync_InputWithAngleBracket_WritesItUnescaped()
     {
         var key = PlayerCache.KeyOf(new FakeToolchain("player") { ExtraKeyInput = "a -> b" }, "1.0", _project);
-        PlayerCache cache = new(null, _folder.NewFolder(), TextWriter.Null, QuietBars());
+        PlayerCache cache = new(null, _folder.NewFolder(), TextWriter.Null);
 
         string player = await cache.StoreAsync(key, NewInstall(), CancellationToken.None);
 
@@ -303,7 +303,7 @@ public sealed class PlayerCacheTests
         string output = _folder.NewFolder();
         string install = NewInstall();
         using CancellationTokenSource source = new();
-        PlayerCache cache = new(null, output, new CancelingWriter("Writing ", source), QuietBars());
+        PlayerCache cache = new(null, output, new CancelingWriter("Writing ", source));
 
         _ = await Assert.CatchAsync<OperationCanceledException>(() => cache.StoreAsync(key, install, source.Token));
 
@@ -322,7 +322,7 @@ public sealed class PlayerCacheTests
         var key = PlayerCache.KeyOf(new FakeToolchain("player"), "1.0", _project);
         FakeCacheStore store = new() { FailingCall = $"Upload {RemotePath(key, ".json")}" };
         string output = _folder.NewFolder();
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         var exception = await Assert.ThrowsAsync<IOException>(() => cache.StoreAsync(key, NewInstall(), CancellationToken.None));
 
@@ -347,7 +347,7 @@ public sealed class PlayerCacheTests
         FakeCacheStore store = new();
         store.Files[remote] = await File.ReadAllBytesAsync(packed);
         string output = _folder.NewFolder();
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         string? player = await cache.TryRestoreAsync(key, CancellationToken.None);
 
@@ -361,9 +361,9 @@ public sealed class PlayerCacheTests
         }
     }
 
-    // A restore draws the bar of the archive download between the download line and the unpack line.
+    // A restore writes the progress line of the archive download between the download line and the unpack line.
     [Test]
-    public async Task TryRestoreAsync_StoreReportsProgress_PrintsTheBarBeforeTheUnpack()
+    public async Task TryRestoreAsync_StoreReportsProgress_PrintsTheProgressLineBeforeTheUnpack()
     {
         var key = PlayerCache.KeyOf(new FakeToolchain("player"), "1.0", _project);
         string remote = RemotePath(key, ".tar.zst");
@@ -372,7 +372,7 @@ public sealed class PlayerCacheTests
         FakeCacheStore store = new() { Progress = new TransferProgress(1, 2) };
         store.Files[remote] = await File.ReadAllBytesAsync(packed);
         using StringWriter output = new();
-        PlayerCache cache = new(store, _folder.NewFolder(), output, TransferBars.Create(output));
+        PlayerCache cache = new(store, _folder.NewFolder(), output);
 
         _ = await cache.TryRestoreAsync(key, CancellationToken.None);
 
@@ -381,28 +381,28 @@ public sealed class PlayerCacheTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(lines[0], Does.StartWith("Downloading "));
-            Assert.That(lines[1], Is.EqualTo($"{remote}: 50%"));
+            Assert.That(lines[1], Is.EqualTo("download: 50%, 0.0 MiB/s"));
             Assert.That(lines[2], Does.StartWith("Unpacking "));
         }
     }
 
-    // A new build draws a bar for the archive upload only, because the manifest is about 1 KB.
+    // A new build writes a progress line for the archive upload only, because the manifest is about 1 KB.
     [Test]
-    public async Task StoreAsync_StoreReportsProgress_PrintsTheBarOfTheArchiveOnly()
+    public async Task StoreAsync_StoreReportsProgress_PrintsTheProgressLineOfTheArchiveOnly()
     {
         var key = PlayerCache.KeyOf(new FakeToolchain("player"), "1.0", _project);
         FakeCacheStore store = new() { Progress = new TransferProgress(1, 2) };
         using StringWriter output = new();
-        PlayerCache cache = new(store, _folder.NewFolder(), output, TransferBars.Create(output));
+        PlayerCache cache = new(store, _folder.NewFolder(), output);
 
         _ = await cache.StoreAsync(key, NewInstall(), CancellationToken.None);
 
-        string text = output.ToString();
+        string[] lines = output.ToString().Split(Environment.NewLine);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(text, Does.Contain($"{RemotePath(key, ".tar.zst")}: 50%"));
-            Assert.That(text, Does.Not.Contain($"{RemotePath(key, ".json")}: 50%"));
+            Assert.That(lines, Has.One.EqualTo("upload: 50%, 0.0 MiB/s"));
+            Assert.That(lines[Array.IndexOf(lines, "upload: 50%, 0.0 MiB/s") - 1], Does.EndWith(RemotePath(key, ".tar.zst")));
         }
     }
 
@@ -415,7 +415,7 @@ public sealed class PlayerCacheTests
         string output = _folder.NewFolder();
         string expected = PlayerPath(output, key);
         _ = Directory.CreateDirectory(expected);
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         string? player = await cache.TryRestoreAsync(key, CancellationToken.None);
 
@@ -433,11 +433,11 @@ public sealed class PlayerCacheTests
         var key = PlayerCache.KeyOf(new FakeToolchain("player"), "1.0", _project);
         string output = _folder.NewFolder();
         FakeCacheStore failing = new() { FailingCall = $"Upload {RemotePath(key, ".tar.zst")}" };
-        PlayerCache firstRun = new(failing, output, TextWriter.Null, QuietBars());
+        PlayerCache firstRun = new(failing, output, TextWriter.Null);
         _ = await Assert.ThrowsAsync<IOException>(() => firstRun.StoreAsync(key, NewInstall(), CancellationToken.None));
 
         FakeCacheStore store = new();
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         string? player = await cache.TryRestoreAsync(key, CancellationToken.None);
 
@@ -471,7 +471,7 @@ public sealed class PlayerCacheTests
         string player = PlayerPath(output, key);
         string archive = player + ".tar.zst";
         using StringWriter lines = new();
-        PlayerCache cache = new(store, output, lines, QuietBars());
+        PlayerCache cache = new(store, output, lines);
 
         string? restored = await cache.TryRestoreAsync(key, CancellationToken.None);
 
@@ -504,7 +504,7 @@ public sealed class PlayerCacheTests
 
         string output = _folder.NewFolder();
         string player = PlayerPath(output, key);
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         // Put a file where the unpack creates its temp folder, so the unpack fails before any entry.
         await File.WriteAllBytesAsync(player + ".partial", [1]);
@@ -534,7 +534,7 @@ public sealed class PlayerCacheTests
 
         string output = _folder.NewFolder();
         string archive = PlayerPath(output, key) + ".tar.zst";
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         string? restored = await cache.TryRestoreAsync(key, CancellationToken.None);
 
@@ -561,7 +561,7 @@ public sealed class PlayerCacheTests
 
         string output = _folder.NewFolder();
         string player = PlayerPath(output, key);
-        PlayerCache cache = new(store, output, TextWriter.Null, QuietBars());
+        PlayerCache cache = new(store, output, TextWriter.Null);
 
         string? restored = await cache.TryRestoreAsync(key, CancellationToken.None);
 
@@ -579,12 +579,6 @@ public sealed class PlayerCacheTests
         TestFolder.WriteBytes(install, "file.bin", [1, 2, 3]);
 
         return install;
-    }
-
-    // Draw the bars on no output, because the tests check the step lines and the files.
-    private static TransferBars QuietBars()
-    {
-        return TransferBars.Create(TextWriter.Null);
     }
 
     private static string PlayerPath(string output, PlayerKey key)

@@ -491,10 +491,69 @@ public sealed class DavStoreTests
             Throws.TypeOf<ArgumentException>().With.Property(nameof(ArgumentException.ParamName)).EqualTo("baseUri"));
     }
 
+    // A PUT body sent twice, as the handler does when it retries a request on a new connection, is the whole file both times.
+    [Test]
+    public async Task UploadAsync_BodySentTwice_SendsTheWholeFileEachTime()
+    {
+        byte[] bytes = [1, 2, 3, 4, 5];
+        string source = WriteSource(bytes);
+        using MemoryStream first = new();
+        using MemoryStream second = new();
+        var store = NewStore(new CallbackHandler(async (request, token) =>
+        {
+            // Copy the PUT body only, because the MOVE after it has none.
+            if (request.Content is not null)
+            {
+                await request.Content.CopyToAsync(first, token);
+                await request.Content.CopyToAsync(second, token);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        }));
+
+        await store.UploadAsync(source, "f.tar.zst", null, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.ToArray(), Is.EqualTo(bytes));
+            Assert.That(second.ToArray(), Is.EqualTo(bytes));
+        }
+    }
+
+    // A cancel while the PUT body goes out stops the upload as a cancel.
+    [Test]
+    public async Task UploadAsync_CanceledDuringPutBody_ThrowsOperationCanceledException()
+    {
+        string source = WriteSource([1, 2, 3]);
+        using CancellationTokenSource caller = new();
+        var store = NewStore(new CallbackHandler(async (request, token) =>
+        {
+            // Wait during the PUT only, because the MOVE after it sends no body.
+            if (request.Content is not null)
+            {
+                await caller.CancelAsync();
+                await Task.Delay(Timeout.Infinite, token);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        }));
+
+        await Assert.ThatAsync(
+            () => store.UploadAsync(source, "f.tar.zst", null, caller.Token),
+            Throws.InstanceOf<OperationCanceledException>());
+    }
+
     private DavStore NewStore(Func<RecordedRequest, HttpResponseMessage> respond, string baseUrl = Base)
     {
         _handler = new FakeDavHandler(respond);
         _store = new DavStore(new Uri(baseUrl), User, Token, _handler);
+
+        return _store;
+    }
+
+    private DavStore NewStore(HttpMessageHandler handler)
+    {
+        _store = new DavStore(new Uri(Base), User, Token, handler);
 
         return _store;
     }

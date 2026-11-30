@@ -22,7 +22,7 @@ just fixtures build <toolchain> <version> --output <folder>
 
 1 version can have several players. The `build` command installs the toolchain once, builds all the players in 1 pass and checks that each one starts. Each player ends up in `<output>/<toolchain>-<version>-<hash>` and the command prints those folders at the end, 1 per line. A download that stops picks up where it left off on the next run.
 
-Before each download and each extraction of an install, the `build` command makes sure the drive has room for that step, the build and 20 GiB on top. It reads each size when the step starts: a download from the server's response, an extraction from the file list of the installer and an engine from its manifest. When the drive doesn't have the room, the command removes what failed runs left behind, then the oldest installers in `<output>/downloads` and then the oldest finished engines in `<output>/engines`, until it fits. Player folders always stay. If removing all of that still wouldn't be enough, nothing gets removed and the command fails with the free and the needed space.
+Before the install, the `build` command checks that the drive has room for the install, the build and 20 GiB on top. A release doesn't have its size before its download, so an install that isn't there yet counts with the largest pinned install of its toolchain. When the drive is short, the command fails with the free and the needed space and doesn't remove anything.
 
 ### Cache
 
@@ -47,7 +47,7 @@ just fixtures build unreal3 2015-02 --output ../fixtures
 just fixtures-all unreal3 ../fixtures
 ```
 
-`just fixtures-all` builds every pinned version of the toolchain, 1 at a time. Its exit code is the number of versions that failed.
+`just fixtures-all` builds every pinned version of the toolchain, 1 at a time. Its exit code is the number of versions that failed to build or to delete their engine.
 
 You need a Docker engine with Windows containers that your user can reach. The 1st build pulls `mcr.microsoft.com/windows/server:ltsc2025`, which is about 16 GB.
 
@@ -82,7 +82,7 @@ docker build -t asl-help/unreal4-build:<tag> "<repo>\artifacts\bin\AslHelp.Engin
 
 The image needs Docker with Windows containers and about 40 GiB free under the Docker data root. Its tag is a hash of the image folder, so you need a new image whenever a file there changes.
 
-Engines get installed to `<output>/engines/UE_<minor>`. All 37 engines take 563 GiB together and the biggest one is 5.3 at 35 GiB. A build needs the engine's size plus 20 GiB of cook scratch, on top of the 20 GiB every build keeps free. The scratch folders of failed builds of other versions count as leftovers. If long paths are off in Windows, keep `--output` at 28 characters or less.
+Engines get installed to `<output>/engines/UE_<minor>`. All 37 engines take 563 GiB together and the biggest one is 5.3 at 35 GiB, so the drive check counts 36 GiB for an engine that isn't installed yet, minus the files that a stopped install left for its resume. A build also needs 20 GiB of cook scratch, on top of the 20 GiB every build keeps free. `just fixtures-all unreal4` deletes each engine once the store has the players of its version, so it only needs room for 1 engine at a time. Without a store it keeps every engine. If long paths are off in Windows, keep `--output` at 28 characters or less.
 
 The build runs the scripts in `eng/fixtures/unreal4/build` in containers of the image and writes each step's log to `<output>/unreal4-<version>-build/logs`. When a build fails it keeps that folder. The top of each script shows the `docker run` line for running the step by hand.
 
@@ -115,7 +115,8 @@ Each version's row in `releases.json` declares what's different for that version
 #### Adding an Unreal Engine version
 
 1. Add a row to `eng/fixtures/unreal4/releases.json` with `version`, `app` (like `UE_4.19`), `build`, the `sha1` of the manifest, `installTags`, `players`, `editorFlags`, `packageFlags`, `pathPrepend` (or `null`) and `runtimes`. Add it to the table above too.
-2. Run the build command for it.
+2. If the new engine is bigger than `UnrealEngine.EngineBytes`, raise that constant and the size in the text above, so the drive check still counts the biggest engine.
+3. Run the build command for it.
 
 ## Measuring
 

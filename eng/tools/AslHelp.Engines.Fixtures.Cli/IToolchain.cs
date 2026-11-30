@@ -63,34 +63,49 @@ internal interface IToolchain
     string AddKeyInputs(CacheKeyBuilder builder, string player, string projectDirectory);
 
     /// <summary>
+    ///     Gets the most bytes that the install of the release of <paramref name="player"/> and the build of its players still
+    ///     write under <paramref name="outputDirectory"/>.
+    /// </summary>
+    /// <remarks>
+    ///     A build checks the drive for these bytes before <see cref="InstallAsync"/>, so a short drive fails before the download
+    ///     starts.
+    /// </remarks>
+    /// <param name="player">A player id from <see cref="ListPlayers"/>.</param>
+    /// <param name="outputDirectory">The folder for the downloads and the install.</param>
+    /// <returns>
+    ///     The bytes, without the <see cref="DiskSpace.MarginBytes"/> that the build adds for every toolchain.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    ///     There is no release of <paramref name="player"/>.
+    /// </exception>
+    long NeededBytes(string player, string outputDirectory);
+
+    /// <summary>
     ///     Installs the release of <paramref name="player"/> into a folder under <paramref name="outputDirectory"/>
     ///     unless it is there.
     /// </summary>
     /// <remarks>
-    ///     A build calls this once with its 1st missing player, so every player of a version maps to 1 install. Before each step that
-    ///     writes, like a download or an extraction, the toolchain makes room for that step with <paramref name="room"/>, once the
-    ///     step knows its size.
+    ///     A build calls this once with its 1st missing player, so every player of a version maps to 1 install.
     /// </remarks>
     /// <param name="player">A player id from <see cref="ListPlayers"/>.</param>
     /// <param name="outputDirectory">The folder for the downloads and the install.</param>
-    /// <param name="room">The room maker of the drive of <paramref name="outputDirectory"/>.</param>
     /// <param name="progress">The receiver of the download progress or <see langword="null"/> for no reports.</param>
     /// <param name="cancellationToken">The token that stops the install.</param>
     /// <returns>
     ///     The full path of the install.
     /// </returns>
     /// <exception cref="ArgumentNullException">
-    ///     <paramref name="player"/>, <paramref name="outputDirectory"/> or <paramref name="room"/> is <see langword="null"/>.
+    ///     <paramref name="player"/> or <paramref name="outputDirectory"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="System.Net.Http.HttpRequestException">The download fails.</exception>
-    /// <exception cref="IOException">The install folder cannot be written or the drive doesn't have room for a step.</exception>
+    /// <exception cref="IOException">
+    ///     The download or the install folder cannot be written.
+    /// </exception>
     /// <exception cref="InvalidDataException">The download is damaged.</exception>
     /// <exception cref="InvalidOperationException">There is no release of <paramref name="player"/>.</exception>
-    /// <exception cref="TimeoutException">The download did not connect, got no response headers or moved no bytes within a time limit.</exception>
     Task<string> InstallAsync(
         string player,
         string outputDirectory,
-        DriveRoom room,
         IProgress<TransferProgress>? progress,
         CancellationToken cancellationToken);
 

@@ -46,6 +46,7 @@ internal static class CommandLine
             error,
             [new Udk(downloader, host), unreal],
             DavStore.FromEnvironmentIfSet,
+            DiskSpace.FreeBytes,
             Path.Combine(AppContext.BaseDirectory, ProjectsPath)).ConfigureAwait(false);
     }
 
@@ -60,10 +61,11 @@ internal static class CommandLine
     ///     The function that opens the cache store for a build or returns <see langword="null"/> to keep the players local.
     ///     The function gets the writer for the steps, for a line about how to set up the store.
     /// </param>
-    /// <param name="projectsDirectory">The folder with 1 player project folder per toolchain name.</param>
-    /// <param name="freeBytes">
-    ///     The source of the free space, given a folder on the drive. <see langword="null"/> picks <see cref="DiskSpace.FreeBytes"/>.
+    /// <param name="readFreeBytes">
+    ///     The function that reads the free bytes on the drive of a folder, like <see cref="DiskSpace.FreeBytes"/>.
+    ///     A build calls the function with its output folder before the install.
     /// </param>
+    /// <param name="projectsDirectory">The folder with 1 player project folder per toolchain name.</param>
     /// <returns>
     ///     The exit code of the run.
     /// </returns>
@@ -73,11 +75,9 @@ internal static class CommandLine
         TextWriter error,
         IReadOnlyList<IToolchain> toolchains,
         Func<TextWriter, ICacheStore?> openStore,
-        string projectsDirectory,
-        Func<string, long>? freeBytes = null)
+        Func<string, long> readFreeBytes,
+        string projectsDirectory)
     {
-        freeBytes ??= DiskSpace.FreeBytes;
-
         Argument<string> versionArgument = new("version") { Description = SR.VersionDescription };
         Option<string> outputOption = new("--output", "-o") { Description = SR.OutputDescription, Required = true };
 
@@ -100,8 +100,8 @@ internal static class CommandLine
                 parseResult.GetRequiredValue(outputOption),
                 parseResult,
                 openStore,
+                readFreeBytes,
                 projectsDirectory,
-                freeBytes,
                 output,
                 error,
                 cancellationToken));
@@ -154,8 +154,7 @@ internal static class CommandLine
 
     /// <summary>
     ///     Restores the players of <paramref name="version"/> of <paramref name="toolchain"/> from the cache. If any are
-    ///     missing, it installs the toolchain once with a <see cref="DriveRoom"/> for its steps, builds them in 1 pass and
-    ///     checks and caches each in order.
+    ///     missing, it checks the drive, installs the toolchain once, builds them in 1 pass and checks and caches each in order.
     /// </summary>
     /// <param name="toolchain">The toolchain.</param>
     /// <param name="version">The version as the user typed it.</param>
@@ -164,8 +163,8 @@ internal static class CommandLine
     /// <param name="openStore">
     ///     The function that opens the cache store with the writer for the steps or returns <see langword="null"/> for none.
     /// </param>
+    /// <param name="readFreeBytes">The function that reads the free bytes on the drive of a folder.</param>
     /// <param name="projectsDirectory">The folder with 1 player project folder per toolchain name.</param>
-    /// <param name="freeBytes">The source of the free space, given a folder on the drive.</param>
     /// <param name="output">The writer for the steps and the player folders.</param>
     /// <param name="error">The writer for a failed step.</param>
     /// <param name="cancellationToken">The token that stops the running step.</param>
@@ -179,8 +178,8 @@ internal static class CommandLine
         string outputDirectory,
         ParseResult parseResult,
         Func<TextWriter, ICacheStore?> openStore,
+        Func<string, long> readFreeBytes,
         string projectsDirectory,
-        Func<string, long> freeBytes,
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken)
@@ -209,10 +208,7 @@ internal static class CommandLine
             using var outputLock = LockOutput(outputDirectory);
 
             using var store = openStore(output);
-
-            // Draw the bars on the writer of the steps, so the bars and the step lines come out in order.
-            var bars = TransferBars.Create(output);
-            PlayerCache cache = new(store, outputDirectory, output, bars);
+            PlayerCache cache = new(store, outputDirectory, output);
 
             string?[] folders = new string?[keys.Length];
             List<int> missing = [];
@@ -233,9 +229,12 @@ internal static class CommandLine
                 string installing = SR.FormatInstalling(toolchain.Name, first, outputDirectory);
                 await output.WriteLineAsync(installing.AsMemory(), cancellationToken).ConfigureAwait(false);
 
-                string install = await bars.ShowAsync(
-                    $"{toolchain.Name} {first}",
-                    progress => toolchain.InstallAsync(first, outputDirectory, new DriveRoom(outputDirectory, freeBytes, output), progress, cancellationToken)).ConfigureAwait(false);
+                // Check the drive before the install, so a short drive fails before the download and not halfway through it.
+                // Add the margin here, so no toolchain can leave it out.
+                DiskSpace.ThrowIfLow(outputDirectory, toolchain.NeededBytes(first, outputDirectory) + DiskSpace.MarginBytes, readFreeBytes);
+
+                ProgressLines progress = new(output, SR.ProgressDownload);
+                string install = await toolchain.InstallAsync(first, outputDirectory, progress, cancellationToken).ConfigureAwait(false);
 
                 string[] players = [.. missing.Select(index => keys[index].Version)];
                 string building = SR.FormatBuilding(project, install, string.Join(", ", players));

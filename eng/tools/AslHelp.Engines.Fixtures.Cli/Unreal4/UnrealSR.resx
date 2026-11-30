@@ -51,9 +51,6 @@
   <data name="EngineManagedByLegendary" xml:space="preserve">
     <value>Legendary lists {0} as installed and would reuse its folder. Take it off the list with 'just legendary uninstall --keep-files {0}'.</value>
   </data>
-  <data name="EngineSizeMissing" xml:space="preserve">
-    <value>The install script didn't print the install size of {0}.</value>
-  </data>
   <data name="ExecutableNotFound" xml:space="preserve">
     <value>The executable '{0}' does not exist.</value>
   </data>

@@ -346,8 +346,8 @@ public sealed class UnrealEdgeCaseTests
                 opened = true;
                 return null;
             },
-            Path.Combine(AppContext.BaseDirectory, "projects"),
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            Path.Combine(AppContext.BaseDirectory, "projects"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -375,8 +375,8 @@ public sealed class UnrealEdgeCaseTests
                 opened = true;
                 return null;
             },
-            Path.Combine(AppContext.BaseDirectory, "projects"),
-            _ => long.MaxValue);
+            _ => long.MaxValue,
+            Path.Combine(AppContext.BaseDirectory, "projects"));
 
         using (Assert.EnterMultipleScope())
         {

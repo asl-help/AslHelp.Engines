@@ -54,6 +54,11 @@ internal sealed class FakeToolchain(
     /// <inheritdoc/>
     public string Name => name;
 
+    /// <summary>
+    ///     Gets the bytes that <see cref="NeededBytes"/> returns. The default is 1 GiB.
+    /// </summary>
+    public long NeededSpace { get; init; } = 1L << 30;
+
     /// <inheritdoc/>
     public IReadOnlyList<Option> Options => [_variantOption];
 
@@ -72,11 +77,6 @@ internal sealed class FakeToolchain(
     ///     Gets the folders that <see cref="BuildAsync"/> returns or <see langword="null"/> to return the ones it builds.
     /// </summary>
     public IReadOnlyList<string>? ReturnedFolders { get; init; }
-
-    /// <summary>
-    ///     Gets the space that <see cref="InstallAsync"/> makes room for before it installs. The default needs nothing.
-    /// </summary>
-    public InstallSpace Space { get; init; } = new(0, 0, [], []);
 
     /// <summary>
     ///     Gets the exception that <see cref="FailingStep"/> throws or <see langword="null"/> for an <see cref="InvalidOperationException"/>.
@@ -121,16 +121,20 @@ internal sealed class FakeToolchain(
 
     /// <inheritdoc/>
     /// <remarks>
-    ///     The call makes room for <see cref="Space"/> before it goes into <see cref="Calls"/>, so a drive without room fails before the install.
+    ///     The call doesn't go into <see cref="Calls"/>, so the calls of a build stay the steps it runs.
     /// </remarks>
+    public long NeededBytes(string player, string outputDirectory)
+    {
+        return NeededSpace;
+    }
+
+    /// <inheritdoc/>
     public Task<string> InstallAsync(
         string player,
         string outputDirectory,
-        DriveRoom room,
         IProgress<TransferProgress>? progress,
         CancellationToken cancellationToken)
     {
-        room.MakeFor(Space);
         Record($"{nameof(InstallAsync)} {player} {outputDirectory}");
 
         if (Progress is { } value)

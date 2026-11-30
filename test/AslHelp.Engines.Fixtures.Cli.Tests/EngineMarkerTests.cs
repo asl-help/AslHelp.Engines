@@ -51,16 +51,4 @@ public sealed class EngineMarkerTests
             Assert.That(EngineMarker.Read(edited), Is.EqualTo(Sha1));
         }
     }
-
-    // The time comes from the marker and not the folder, because a build writing into the folder doesn't make the install newer.
-    [Test]
-    public void WrittenAt_Marker_ReturnsItsWriteTime()
-    {
-        string folder = _folder.NewFolder();
-        DateTime time = new(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
-        EngineMarker.Write(folder, Sha1);
-        File.SetLastWriteTimeUtc(Path.Combine(folder, EngineMarker.FileName), time);
-
-        Assert.That(EngineMarker.WrittenAt(folder), Is.EqualTo(time));
-    }
 }

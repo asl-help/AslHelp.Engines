@@ -23,13 +23,11 @@ namespace AslHelp.Engines.Fixtures.Cli;
 /// </remarks>
 /// <param name="store">The store to download and upload archives or <see langword="null"/> to keep every player local.</param>
 /// <param name="outputDirectory">The folder for the player folders and their archives.</param>
-/// <param name="output">The writer for the steps.</param>
-/// <param name="bars">The bars that show the archive download and upload. They draw on the console of <paramref name="output"/>.</param>
+/// <param name="output">The writer for the steps and the progress lines of the archive download and upload.</param>
 internal sealed class PlayerCache(
     ICacheStore? store,
     string outputDirectory,
-    TextWriter output,
-    TransferBars bars)
+    TextWriter output)
 {
     private const string ArchiveExtension = ".tar.zst";
     private const string Kind = "player";
@@ -137,8 +135,8 @@ internal sealed class PlayerCache(
 
         await output.WriteLineAsync(SR.FormatCacheDownloading(remote).AsMemory(), cancellationToken).ConfigureAwait(false);
 
-        bool downloaded = await bars.ShowAsync(remote, progress => store.TryDownloadAsync(remote, archive, progress, cancellationToken))
-            .ConfigureAwait(false);
+        ProgressLines progress = new(output, SR.ProgressDownload);
+        bool downloaded = await store.TryDownloadAsync(remote, archive, progress, cancellationToken).ConfigureAwait(false);
 
         if (!downloaded)
         {
@@ -291,9 +289,10 @@ internal sealed class PlayerCache(
         string remoteManifest = RemotePath(key, ManifestExtension);
 
         await output.WriteLineAsync(SR.FormatCacheUploading(archive, remoteArchive).AsMemory(), cancellationToken).ConfigureAwait(false);
-        await bars.ShowAsync(remoteArchive, progress => store.UploadAsync(archive, remoteArchive, progress, cancellationToken)).ConfigureAwait(false);
+        ProgressLines progress = new(output, SR.ProgressUpload);
+        await store.UploadAsync(archive, remoteArchive, progress, cancellationToken).ConfigureAwait(false);
 
-        // Send the manifest without a bar, because a file of about 1 KB goes up at once.
+        // Send the manifest without progress lines, because a file of about 1 KB goes up at once.
         await output.WriteLineAsync(SR.FormatCacheUploading(manifest, remoteManifest).AsMemory(), cancellationToken).ConfigureAwait(false);
         await store.UploadAsync(manifest, remoteManifest, progress: null, cancellationToken).ConfigureAwait(false);
 

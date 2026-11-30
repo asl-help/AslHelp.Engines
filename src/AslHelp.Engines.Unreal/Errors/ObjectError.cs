@@ -1,4 +1,5 @@
 using AslHelp.Memory;
+using System;
 using System.Globalization;
 
 namespace AslHelp.Engines.Unreal.Errors;
@@ -16,21 +17,6 @@ internal abstract record ObjectError : ResultError
     private static readonly ObjectError _nullObject = new NullObjectError();
 
     /// <summary>
-    ///     Creates the error for a class pointer that did not read.
-    /// </summary>
-    /// <param name="obj">The address of the object.</param>
-    /// <param name="address">The address of the pointer.</param>
-    /// <param name="offset">The offset of the pointer in the object.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static ObjectError ClassUnreadable(Address obj, Address address, int offset, ResultError cause)
-    {
-        return new ClassUnreadableError(obj, address, offset, cause);
-    }
-
-    /// <summary>
     ///     Creates the error for a name id that did not read from the name table.
     /// </summary>
     /// <param name="obj">The address of the object.</param>
@@ -43,21 +29,6 @@ internal abstract record ObjectError : ResultError
     public static ObjectError NameNotFound(Address obj, int id, int offset, ResultError cause)
     {
         return new NameNotFoundError(obj, id, offset, cause);
-    }
-
-    /// <summary>
-    ///     Creates the error for a name id or a name number that did not read.
-    /// </summary>
-    /// <param name="obj">The address of the object.</param>
-    /// <param name="address">The address of the failed read.</param>
-    /// <param name="offset">The offset of the name id in the object.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static ObjectError NameUnreadable(Address obj, Address address, int offset, ResultError cause)
-    {
-        return new NameUnreadableError(obj, address, offset, cause);
     }
 
     /// <summary>
@@ -86,114 +57,87 @@ internal abstract record ObjectError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for an outer pointer that did not read.
+    ///     Creates the error for a member of an object that did not read.
     /// </summary>
+    /// <param name="member">The member that did not read.</param>
     /// <param name="obj">The address of the object.</param>
-    /// <param name="address">The address of the pointer.</param>
-    /// <param name="offset">The offset of the pointer in the object.</param>
+    /// <param name="address">The address of the failed read.</param>
+    /// <param name="offset">The offset of the member in the object.</param>
     /// <param name="cause">The error of the read.</param>
     /// <returns>
     ///     The error.
     /// </returns>
-    public static ObjectError OuterUnreadable(Address obj, Address address, int offset, ResultError cause)
+    public static ObjectError Unreadable(Member member, Address obj, Address address, int offset, ResultError cause)
     {
-        return new OuterUnreadableError(obj, address, offset, cause);
+        return new UnreadableError(member, obj, address, offset, cause);
+    }
+
+    /// <summary>
+    ///     Specifies the member of an object that did not read.
+    /// </summary>
+    public enum Member
+    {
+        /// <summary>
+        ///     The class pointer.
+        /// </summary>
+        Class,
+
+        /// <summary>
+        ///     The name id or the name number.
+        /// </summary>
+        Name,
+
+        /// <summary>
+        ///     The outer pointer.
+        /// </summary>
+        Outer,
     }
 }
 
-/// <summary>
-///     Represents a class pointer that did not read.
-/// </summary>
-/// <param name="Owner">The address the member belongs to.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Offset">The offset of the member.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record ClassUnreadableError(
-    Address Owner,
-    Address Address,
-    int Offset,
-    ResultError Cause) : ObjectError
-{
-    /// <inheritdoc/>
-    public override string Message
-        => SR.FormatObjectClassUnreadable(Owner, Address, Cause.Message, Offset.ToString("X", CultureInfo.InvariantCulture));
-}
-
-/// <summary>
-///     Represents a name id or a name number that did not read.
-/// </summary>
-/// <param name="Owner">The address the member belongs to.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Offset">The offset of the member.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record NameUnreadableError(
-    Address Owner,
-    Address Address,
-    int Offset,
-    ResultError Cause) : ObjectError
-{
-    /// <inheritdoc/>
-    public override string Message
-        => SR.FormatObjectNameUnreadable(Owner, Address, Cause.Message, Offset.ToString("X", CultureInfo.InvariantCulture));
-}
-
-/// <summary>
-///     Represents an outer pointer that did not read.
-/// </summary>
-/// <param name="Owner">The address the member belongs to.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Offset">The offset of the member.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record OuterUnreadableError(
-    Address Owner,
-    Address Address,
-    int Offset,
-    ResultError Cause) : ObjectError
-{
-    /// <inheritdoc/>
-    public override string Message
-        => SR.FormatObjectOuterUnreadable(Owner, Address, Cause.Message, Offset.ToString("X", CultureInfo.InvariantCulture));
-}
-
-/// <summary>
-///     Represents a name id that did not read from the name table.
-/// </summary>
-/// <param name="Object">The address of the object.</param>
-/// <param name="Id">The name id read from the object.</param>
-/// <param name="Offset">The offset of the name id in the object.</param>
-/// <param name="Cause">The error of the name table.</param>
 file sealed record NameNotFoundError(
     Address Object,
     int Id,
     int Offset,
     ResultError Cause) : ObjectError
 {
-    /// <inheritdoc/>
     public override string Message
         => SR.FormatObjectNameNotFound(Object, Id, Cause.Message, Offset.ToString("X", CultureInfo.InvariantCulture));
 }
 
-/// <summary>
-///     Represents a name number below 0.
-/// </summary>
-/// <param name="Object">The address of the object.</param>
-/// <param name="Number">The number read from the object.</param>
-/// <param name="Offset">The offset of the name id in the object.</param>
 file sealed record NegativeNumberError(
     Address Object,
     int Number,
     int Offset) : ObjectError
 {
-    /// <inheritdoc/>
     public override string Message
         => SR.FormatObjectNameNumberNegative(Object, Number, Offset.ToString("X", CultureInfo.InvariantCulture));
 }
 
-/// <summary>
-///     Represents an object pointer of 0.
-/// </summary>
 file sealed record NullObjectError : ObjectError
 {
-    /// <inheritdoc/>
     public override string Message => SR.ObjectNull;
+}
+
+file sealed record UnreadableError(
+    ObjectError.Member Part,
+    Address Owner,
+    Address Address,
+    int Offset,
+    ResultError Cause) : ObjectError
+{
+    public override string Message
+    {
+        get
+        {
+            string offset = Offset.ToString("X", CultureInfo.InvariantCulture);
+
+            return Part switch
+            {
+                Member.Class => SR.FormatObjectClassUnreadable(Owner, Address, Cause.Message, offset),
+                Member.Name => SR.FormatObjectNameUnreadable(Owner, Address, Cause.Message, offset),
+                Member.Outer => SR.FormatObjectOuterUnreadable(Owner, Address, Cause.Message, offset),
+                _ => throw new InvalidOperationException(),
+            };
+        }
+    }
 }

@@ -1,4 +1,5 @@
 using AslHelp.Memory;
+using System;
 using System.Globalization;
 
 namespace AslHelp.Engines.Unreal.Errors;
@@ -24,49 +25,6 @@ internal abstract record StructError : ResultError
     public static StructError ChainPastLimit(Address type, int limit, int offset)
     {
         return new ChainPastLimitError(type, limit, offset);
-    }
-
-    /// <summary>
-    ///     Creates the error for a struct on the super chain whose name or super pointer did not read.
-    /// </summary>
-    /// <param name="type">The address of the struct the chain starts from.</param>
-    /// <param name="level">The position on the chain, with the struct itself at 1.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static StructError ChainUnreadable(Address type, int level, ResultError cause)
-    {
-        return new ChainUnreadableError(type, level, cause);
-    }
-
-    /// <summary>
-    ///     Creates the error for a children pointer that did not read.
-    /// </summary>
-    /// <param name="type">The address of the struct.</param>
-    /// <param name="address">The address of the pointer.</param>
-    /// <param name="offset">The offset of the pointer in the struct.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static StructError ChildrenUnreadable(Address type, Address address, int offset, ResultError cause)
-    {
-        return new ChildrenUnreadableError(type, address, offset, cause);
-    }
-
-    /// <summary>
-    ///     Creates the error for a field on the chain whose outer pointer did not read.
-    /// </summary>
-    /// <param name="type">The address of the struct.</param>
-    /// <param name="position">The position on the chain, with the 1st field at 1.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static StructError FieldUnreadable(Address type, int position, ResultError cause)
-    {
-        return new FieldUnreadableError(type, position, cause);
     }
 
     /// <summary>
@@ -99,164 +57,128 @@ internal abstract record StructError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a next pointer that did not read.
+    ///     Creates the error for a pointer of a struct or a field that did not read.
     /// </summary>
-    /// <param name="field">The address of the field.</param>
+    /// <param name="member">The pointer that did not read.</param>
+    /// <param name="owner">The address of the struct, or of the field for <see cref="Member.Next"/>.</param>
     /// <param name="address">The address of the pointer.</param>
-    /// <param name="offset">The offset of the pointer in the field.</param>
+    /// <param name="offset">The offset of the pointer in the struct or the field.</param>
     /// <param name="cause">The error of the read.</param>
     /// <returns>
     ///     The error.
     /// </returns>
-    public static StructError NextUnreadable(Address field, Address address, int offset, ResultError cause)
+    public static StructError Unreadable(Member member, Address owner, Address address, int offset, ResultError cause)
     {
-        return new NextUnreadableError(field, address, offset, cause);
+        return new UnreadableError(member, owner, address, offset, cause);
     }
 
     /// <summary>
-    ///     Creates the error for a super pointer that did not read.
+    ///     Creates the error for a struct on the super chain or a field on the field chain that did not read.
     /// </summary>
-    /// <param name="type">The address of the struct.</param>
-    /// <param name="address">The address of the pointer.</param>
-    /// <param name="offset">The offset of the pointer in the struct.</param>
+    /// <param name="member">The part that did not read.</param>
+    /// <param name="type">The address of the struct the chain starts from.</param>
+    /// <param name="position">The position on the chain, with the struct itself or the first field at 1.</param>
     /// <param name="cause">The error of the read.</param>
     /// <returns>
     ///     The error.
     /// </returns>
-    public static StructError SuperUnreadable(Address type, Address address, int offset, ResultError cause)
+    public static StructError Unreadable(Member member, Address type, int position, ResultError cause)
     {
-        return new SuperUnreadableError(type, address, offset, cause);
+        return new ChainUnreadableError(member, type, position, cause);
+    }
+
+    /// <summary>
+    ///     Specifies the part of a struct or a field that did not read.
+    /// </summary>
+    public enum Member
+    {
+        /// <summary>
+        ///     The name or the super pointer of a struct on the super chain.
+        /// </summary>
+        Chain,
+
+        /// <summary>
+        ///     The children pointer of a struct.
+        /// </summary>
+        Children,
+
+        /// <summary>
+        ///     The outer pointer of a field on the field chain.
+        /// </summary>
+        Field,
+
+        /// <summary>
+        ///     The next pointer of a field.
+        /// </summary>
+        Next,
+
+        /// <summary>
+        ///     The super pointer of a struct.
+        /// </summary>
+        Super,
     }
 }
 
-/// <summary>
-///     Represents a super chain that goes on past the limit.
-/// </summary>
-/// <param name="Type">The address of the struct the chain starts from.</param>
-/// <param name="Limit">The number of levels that the chain stops after.</param>
-/// <param name="Offset">The offset of the super pointer in a struct.</param>
 file sealed record ChainPastLimitError(
     Address Type,
     int Limit,
     int Offset) : StructError
 {
-    /// <inheritdoc/>
     public override string Message => SR.FormatStructChainPastLimit(Type, Limit, Offset.ToString("X", CultureInfo.InvariantCulture));
 }
 
-/// <summary>
-///     Represents a struct on the super chain whose name or super pointer did not read.
-/// </summary>
-/// <param name="Type">The address of the struct the chain starts from.</param>
-/// <param name="Level">The position on the chain, with the struct itself at 1.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record ChainUnreadableError(
-    Address Type,
-    int Level,
-    ResultError Cause) : StructError
-{
-    /// <inheritdoc/>
-    public override string Message => SR.FormatStructChainUnreadable(Type, Level, Cause.Message);
-}
-
-/// <summary>
-///     Represents a field on the chain whose outer pointer did not read.
-/// </summary>
-/// <param name="Type">The address of the struct.</param>
-/// <param name="Position">The position on the chain, with the 1st field at 1.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record FieldUnreadableError(
-    Address Type,
-    int Position,
-    ResultError Cause) : StructError
-{
-    /// <inheritdoc/>
-    public override string Message => SR.FormatStructFieldUnreadable(Position, Type, Cause.Message);
-}
-
-/// <summary>
-///     Represents a 1st field whose outer object is not the struct.
-/// </summary>
-/// <param name="Type">The address of the struct.</param>
-/// <param name="Field">The address of the 1st field.</param>
-/// <param name="Outer">The outer object of the field.</param>
-/// <param name="Offset">The offset of the outer pointer in the field.</param>
 file sealed record FirstFieldOuterMismatchError(
     Address Type,
     Address Field,
     Address Outer,
     int Offset) : StructError
 {
-    /// <inheritdoc/>
     public override string Message
         => SR.FormatStructFirstFieldOuterMismatch(Field, Type, Outer, Offset.ToString("X", CultureInfo.InvariantCulture));
 }
 
-/// <summary>
-///     Represents a field chain that goes on past the limit.
-/// </summary>
-/// <param name="Type">The address of the struct.</param>
-/// <param name="Limit">The number of fields that the chain stops after.</param>
-/// <param name="Offset">The offset of the next pointer in a field.</param>
 file sealed record FieldsPastLimitError(
     Address Type,
     int Limit,
     int Offset) : StructError
 {
-    /// <inheritdoc/>
     public override string Message => SR.FormatStructFieldsPastLimit(Type, Limit, Offset.ToString("X", CultureInfo.InvariantCulture));
 }
 
-/// <summary>
-///     Represents a children pointer that did not read.
-/// </summary>
-/// <param name="Owner">The address the member belongs to.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Offset">The offset of the member.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record ChildrenUnreadableError(
+file sealed record UnreadableError(
+    StructError.Member Part,
     Address Owner,
     Address Address,
     int Offset,
     ResultError Cause) : StructError
 {
-    /// <inheritdoc/>
     public override string Message
-        => SR.FormatStructChildrenUnreadable(Owner, Address, Cause.Message, Offset.ToString("X", CultureInfo.InvariantCulture));
+    {
+        get
+        {
+            string offset = Offset.ToString("X", CultureInfo.InvariantCulture);
+
+            return Part switch
+            {
+                Member.Children => SR.FormatStructChildrenUnreadable(Owner, Address, Cause.Message, offset),
+                Member.Next => SR.FormatStructFieldNextUnreadable(Owner, Address, Cause.Message, offset),
+                Member.Super => SR.FormatStructSuperUnreadable(Owner, Address, Cause.Message, offset),
+                _ => throw new InvalidOperationException(),
+            };
+        }
+    }
 }
 
-/// <summary>
-///     Represents a next pointer that did not read.
-/// </summary>
-/// <param name="Owner">The address the member belongs to.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Offset">The offset of the member.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record NextUnreadableError(
-    Address Owner,
-    Address Address,
-    int Offset,
+file sealed record ChainUnreadableError(
+    StructError.Member Part,
+    Address Type,
+    int Position,
     ResultError Cause) : StructError
 {
-    /// <inheritdoc/>
-    public override string Message
-        => SR.FormatStructFieldNextUnreadable(Owner, Address, Cause.Message, Offset.ToString("X", CultureInfo.InvariantCulture));
-}
-
-/// <summary>
-///     Represents a super pointer that did not read.
-/// </summary>
-/// <param name="Owner">The address the member belongs to.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Offset">The offset of the member.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record SuperUnreadableError(
-    Address Owner,
-    Address Address,
-    int Offset,
-    ResultError Cause) : StructError
-{
-    /// <inheritdoc/>
-    public override string Message
-        => SR.FormatStructSuperUnreadable(Owner, Address, Cause.Message, Offset.ToString("X", CultureInfo.InvariantCulture));
+    public override string Message => Part switch
+    {
+        Member.Chain => SR.FormatStructChainUnreadable(Type, Position, Cause.Message),
+        Member.Field => SR.FormatStructFieldUnreadable(Position, Type, Cause.Message),
+        _ => throw new InvalidOperationException(),
+    };
 }

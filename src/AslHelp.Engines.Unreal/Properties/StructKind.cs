@@ -53,7 +53,7 @@ internal sealed class StructKind : LayoutKind<int>
 
         if (!classReader.Memory.ReadPointer(address).TryUnwrap(out var structType, out var error))
         {
-            return ValueError.StructTypeUnreadable(property.Name, address, error);
+            return ValueError.MemberUnreadable(ValueError.Member.StructType, property.Name, address, error);
         }
 
         if (structType == Address.Zero)

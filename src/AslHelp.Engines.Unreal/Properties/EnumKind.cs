@@ -52,7 +52,7 @@ internal sealed class EnumKind : LayoutKind<int>
 
         if (!classReader.Memory.ReadPointer(address).TryUnwrap(out var underlying, out var error))
         {
-            return ValueError.EnumUnderlyingUnreadable(property.Name, address, error);
+            return ValueError.MemberUnreadable(ValueError.Member.EnumUnderlying, property.Name, address, error);
         }
 
         if (underlying == Address.Zero)

@@ -51,7 +51,7 @@ public sealed class StructReader(
 
         return _memory.ReadPointer(address).TryUnwrap(out var super, out var error)
             ? super
-            : StructError.SuperUnreadable(type, address, _structLayout.SuperStruct, error);
+            : StructError.Unreadable(StructError.Member.Super, type, address, _structLayout.SuperStruct, error);
     }
 
     /// <summary>
@@ -80,7 +80,7 @@ public sealed class StructReader(
         {
             if (!_objectReader.NameOf(current).TryUnwrap(out string? currentName, out var error))
             {
-                return StructError.ChainUnreadable(type, depth + 1, error);
+                return StructError.Unreadable(StructError.Member.Chain, type, depth + 1, error);
             }
 
             if (string.Equals(currentName, name, StringComparison.Ordinal))
@@ -90,7 +90,7 @@ public sealed class StructReader(
 
             if (!SuperOf(current).TryUnwrap(out current, out error))
             {
-                return StructError.ChainUnreadable(type, depth + 1, error);
+                return StructError.Unreadable(StructError.Member.Chain, type, depth + 1, error);
             }
         }
 
@@ -124,7 +124,7 @@ public sealed class StructReader(
 
         if (!_memory.ReadPointer(childrenAddress).TryUnwrap(out var field, out var error))
         {
-            yield return StructError.ChildrenUnreadable(type, childrenAddress, _structLayout.Children, error);
+            yield return StructError.Unreadable(StructError.Member.Children, type, childrenAddress, _structLayout.Children, error);
             yield break;
         }
 
@@ -132,7 +132,7 @@ public sealed class StructReader(
         {
             if (!_objectReader.OuterOf(field).TryUnwrap(out var outer, out error))
             {
-                yield return StructError.FieldUnreadable(type, count + 1, error);
+                yield return StructError.Unreadable(StructError.Member.Field, type, count + 1, error);
                 yield break;
             }
 
@@ -153,7 +153,7 @@ public sealed class StructReader(
 
             if (!_memory.ReadPointer(nextAddress).TryUnwrap(out var next, out error))
             {
-                yield return StructError.NextUnreadable(field, nextAddress, _childLayout.Next, error);
+                yield return StructError.Unreadable(StructError.Member.Next, field, nextAddress, _childLayout.Next, error);
                 yield break;
             }
 

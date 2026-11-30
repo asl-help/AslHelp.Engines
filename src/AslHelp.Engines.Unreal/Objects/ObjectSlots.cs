@@ -56,7 +56,7 @@ internal static class ObjectSlots
     {
         if (!memory.Read<int>(address).TryUnwrap(out int count, out var error))
         {
-            return ObjectArrayError.CountUnreadable(array, address, error);
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.Count, array, address, error);
         }
 
         return count is < 0 or > MaxObjects

@@ -57,7 +57,7 @@ internal sealed class FieldPropertyReader(
 
         if (!_memory.ReadPointer(listAddress).TryUnwrap(out var property, out var error))
         {
-            yield return PropertyError.ListUnreadable(type, listAddress, _structLayout.ChildProperties, error);
+            yield return PropertyError.Unreadable(PropertyError.Member.List, type, listAddress, _structLayout.ChildProperties, error);
             yield break;
         }
 
@@ -69,7 +69,7 @@ internal sealed class FieldPropertyReader(
 
             if (!_memory.ReadPointer(nextAddress).TryUnwrap(out var next, out error))
             {
-                yield return PropertyError.NextUnreadable(property, nextAddress, _fieldLayout.Next, error);
+                yield return PropertyError.Unreadable(PropertyError.Member.Next, property, nextAddress, _fieldLayout.Next, error);
                 yield break;
             }
 
@@ -98,7 +98,7 @@ internal sealed class FieldPropertyReader(
 
         return ReadName(address).TryUnwrap(out string? name, out var error)
             ? name
-            : PropertyError.NameUnreadable(prop, address, _fieldLayout.Name, error);
+            : PropertyError.Unreadable(PropertyError.Member.Name, prop, address, _fieldLayout.Name, error);
     }
 
     /// <summary>
@@ -114,7 +114,7 @@ internal sealed class FieldPropertyReader(
 
         if (!_memory.ReadPointer(classAddress).TryUnwrap(out var klass, out var error))
         {
-            return PropertyError.ClassUnreadable(prop, classAddress, _fieldLayout.Class, error);
+            return PropertyError.Unreadable(PropertyError.Member.Class, prop, classAddress, _fieldLayout.Class, error);
         }
 
         if (klass == Address.Zero)

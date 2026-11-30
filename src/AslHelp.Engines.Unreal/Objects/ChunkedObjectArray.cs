@@ -74,7 +74,7 @@ internal sealed class ChunkedObjectArray : IObjectItemArray
 
         if (!_memory.ReadPointer(tableAddress).TryUnwrap(out var table, out error))
         {
-            yield return ObjectArrayError.DataUnreadable(_array, tableAddress, error);
+            yield return ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, tableAddress, error);
             yield break;
         }
 
@@ -135,7 +135,7 @@ internal sealed class ChunkedObjectArray : IObjectItemArray
 
         if (!_memory.ReadPointer(tableAddress).TryUnwrap(out var table, out error))
         {
-            return ObjectArrayError.DataUnreadable(_array, tableAddress, error);
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, tableAddress, error);
         }
 
         int chunk = index / _layout.ElementsPerChunk;
@@ -157,7 +157,7 @@ internal sealed class ChunkedObjectArray : IObjectItemArray
 
         if (!_memory.Read<int>(chunkCountAddress).TryUnwrap(out int chunks, out var error))
         {
-            return ObjectArrayError.ChunkCountUnreadable(_array, chunkCountAddress, error);
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.ChunkCount, _array, chunkCountAddress, error);
         }
 
         if (chunks < 0)

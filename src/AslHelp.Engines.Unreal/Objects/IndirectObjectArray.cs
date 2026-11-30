@@ -119,7 +119,7 @@ internal sealed class IndirectObjectArray(
 
         if (!_memory.Read<int>(chunkCountAddress).TryUnwrap(out int chunks, out var error))
         {
-            return ObjectArrayError.ChunkCountUnreadable(_array, chunkCountAddress, error);
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.ChunkCount, _array, chunkCountAddress, error);
         }
 
         if (chunks is < 0 or > MaxChunks)

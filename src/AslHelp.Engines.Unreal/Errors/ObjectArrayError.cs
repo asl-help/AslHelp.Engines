@@ -1,5 +1,6 @@
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Memory;
+using System;
 
 namespace AslHelp.Engines.Unreal.Errors;
 
@@ -56,20 +57,6 @@ internal abstract record ObjectArrayError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a chunk count that did not read.
-    /// </summary>
-    /// <param name="array">The address of the array.</param>
-    /// <param name="address">The address of the chunk count.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static ObjectArrayError ChunkCountUnreadable(Address array, Address address, ResultError cause)
-    {
-        return new ChunkCountUnreadableError(array, address, cause);
-    }
-
-    /// <summary>
     ///     Creates the error for a chunk pointer that did not read.
     /// </summary>
     /// <param name="array">The address of the array.</param>
@@ -114,34 +101,6 @@ internal abstract record ObjectArrayError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a count that did not read.
-    /// </summary>
-    /// <param name="array">The address of the array.</param>
-    /// <param name="address">The address of the count.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static ObjectArrayError CountUnreadable(Address array, Address address, ResultError cause)
-    {
-        return new CountUnreadableError(array, address, cause);
-    }
-
-    /// <summary>
-    ///     Creates the error for a data pointer that did not read.
-    /// </summary>
-    /// <param name="array">The address of the array.</param>
-    /// <param name="address">The address of the data pointer.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static ObjectArrayError DataUnreadable(Address array, Address address, ResultError cause)
-    {
-        return new DataUnreadableError(array, address, cause);
-    }
-
-    /// <summary>
     ///     Creates the error for a chunk without room for an item.
     /// </summary>
     /// <param name="elementsPerChunk">The number of items in 1 chunk.</param>
@@ -179,16 +138,44 @@ internal abstract record ObjectArrayError : ResultError
     {
         return new ItemTooSmallError(size, pointerSize, offset);
     }
+
+    /// <summary>
+    ///     Creates the error for a member of an array that did not read.
+    /// </summary>
+    /// <param name="member">The member that did not read.</param>
+    /// <param name="array">The address of the array.</param>
+    /// <param name="address">The address of the member.</param>
+    /// <param name="cause">The error of the read.</param>
+    /// <returns>
+    ///     The error.
+    /// </returns>
+    public static ObjectArrayError Unreadable(Member member, Address array, Address address, ResultError cause)
+    {
+        return new UnreadableError(member, array, address, cause);
+    }
+
+    /// <summary>
+    ///     Specifies the member of an array that did not read.
+    /// </summary>
+    public enum Member
+    {
+        /// <summary>
+        ///     The chunk count.
+        /// </summary>
+        ChunkCount,
+
+        /// <summary>
+        ///     The count.
+        /// </summary>
+        Count,
+
+        /// <summary>
+        ///     The data pointer.
+        /// </summary>
+        Data,
+    }
 }
 
-/// <summary>
-///     Represents a block of pointers that did not read.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Position">The position of the 1st pointer of the block.</param>
-/// <param name="Length">The number of pointers in the block.</param>
-/// <param name="Address">The address of the block.</param>
-/// <param name="Cause">The error of the read.</param>
 file sealed record BlockUnreadableError(
     Address Array,
     int Position,
@@ -196,132 +183,48 @@ file sealed record BlockUnreadableError(
     Address Address,
     ResultError Cause) : ObjectArrayError
 {
-    /// <inheritdoc/>
     public override string Message => SR.FormatObjectArrayBlockUnreadable(Length, Position, Array, Address, Cause.Message);
 }
 
-/// <summary>
-///     Represents a chunk count below 0.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Chunks">The chunk count.</param>
 file sealed record ChunkCountNegativeError(
     Address Array,
     int Chunks) : ObjectArrayError
 {
-    /// <inheritdoc/>
     public override string Message => SR.FormatObjectArrayChunkCountNegative(Array, Chunks);
 }
 
-/// <summary>
-///     Represents a chunk count outside the range of the shape.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Chunks">The chunk count.</param>
-/// <param name="Max">The largest chunk count of the shape.</param>
 file sealed record ChunkCountOutOfRangeError(
     Address Array,
     int Chunks,
     int Max) : ObjectArrayError
 {
-    /// <inheritdoc/>
     public override string Message => SR.FormatObjectArrayChunkCountOutOfRange(Array, Chunks, Max);
 }
 
-/// <summary>
-///     Represents a chunk count that did not read.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record ChunkCountUnreadableError(
-    Address Array,
-    Address Address,
-    ResultError Cause) : ObjectArrayError
-{
-    /// <inheritdoc/>
-    public override string Message => SR.FormatObjectArrayChunkCountUnreadable(Array, Address, Cause.Message);
-}
-
-/// <summary>
-///     Represents a chunk pointer that did not read.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Chunk">The index of the chunk.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Cause">The error of the read.</param>
 file sealed record ChunkPointerUnreadableError(
     Address Array,
     int Chunk,
     Address Address,
     ResultError Cause) : ObjectArrayError
 {
-    /// <inheritdoc/>
     public override string Message => SR.FormatObjectArrayChunkPointerUnreadable(Array, Chunk, Address, Cause.Message);
 }
 
-/// <summary>
-///     Represents a count outside the range of a real array.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Count">The count of the array.</param>
-/// <param name="Max">The largest count of a real array.</param>
 file sealed record CountOutOfRangeError(
     Address Array,
     int Count,
     int Max) : ObjectArrayError
 {
-    /// <inheritdoc/>
     public override string Message => SR.FormatObjectArrayCountOutOfRange(Array, Count, Max);
 }
 
-/// <summary>
-///     Represents a count past what the allocated chunks have room for.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Count">The count of the array.</param>
-/// <param name="Chunks">The chunk count.</param>
-/// <param name="PerChunk">The number of objects in 1 chunk.</param>
 file sealed record CountPastChunksError(
     Address Array,
     int Count,
     int Chunks,
     int PerChunk) : ObjectArrayError
 {
-    /// <inheritdoc/>
     public override string Message => SR.FormatObjectArrayCountPastChunks(Array, Count, Chunks, PerChunk);
-}
-
-/// <summary>
-///     Represents a count of an object array that did not read.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record CountUnreadableError(
-    Address Array,
-    Address Address,
-    ResultError Cause) : ObjectArrayError
-{
-    /// <inheritdoc/>
-    public override string Message
-        => SR.FormatObjectArrayCountUnreadable(Array, Address, Cause.Message);
-}
-
-/// <summary>
-///     Represents a data pointer of an object array that did not read.
-/// </summary>
-/// <param name="Array">The address of the array.</param>
-/// <param name="Address">The address of the failed read.</param>
-/// <param name="Cause">The error of the read.</param>
-file sealed record DataUnreadableError(
-    Address Array,
-    Address Address,
-    ResultError Cause) : ObjectArrayError
-{
-    /// <inheritdoc/>
-    public override string Message
-        => SR.FormatObjectArrayDataUnreadable(Array, Address, Cause.Message);
 }
 
 file sealed record ElementsPerChunkBelowOneError(
@@ -343,4 +246,19 @@ file sealed record ItemTooSmallError(
     int Offset) : ObjectArrayError
 {
     public override string Message => SR.FormatObjectItemTooSmall(Size, PointerSize, Offset);
+}
+
+file sealed record UnreadableError(
+    ObjectArrayError.Member Part,
+    Address Array,
+    Address Address,
+    ResultError Cause) : ObjectArrayError
+{
+    public override string Message => Part switch
+    {
+        Member.ChunkCount => SR.FormatObjectArrayChunkCountUnreadable(Array, Address, Cause.Message),
+        Member.Count => SR.FormatObjectArrayCountUnreadable(Array, Address, Cause.Message),
+        Member.Data => SR.FormatObjectArrayDataUnreadable(Array, Address, Cause.Message),
+        _ => throw new InvalidOperationException(),
+    };
 }

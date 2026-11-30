@@ -86,7 +86,7 @@ public sealed class FlatNameTable(
 
         if (!_memory.ReadPointer(slot).TryUnwrap(out var entry, out error))
         {
-            return NameTableError.EntryPointerUnreadable(id, slot, error);
+            return NameTableError.Unreadable(NameTableError.Member.EntryPointer, id, slot, error);
         }
 
         return NameEntry.Read(_memory, id, entry, _layout, MaxNameLength);

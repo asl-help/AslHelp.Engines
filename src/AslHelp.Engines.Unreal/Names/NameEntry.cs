@@ -37,7 +37,7 @@ internal static class NameEntry
 
         if (!memory.Read<int>(indexAddress).TryUnwrap(out int index, out var error))
         {
-            return NameTableError.IndexUnreadable(id, entry, indexAddress, layout.Index, error);
+            return NameTableError.Unreadable(NameTableError.Member.Index, id, entry, indexAddress, layout.Index, error);
         }
 
         if ((index >> 1) != id)
@@ -51,7 +51,7 @@ internal static class NameEntry
         // Read 1 char past the limit, because the read cuts a text without a terminator instead of failing.
         if (!memory.ReadString(textAddress, type, maxLength + 1).TryUnwrap(out string? text, out error))
         {
-            return NameTableError.TextUnreadable(id, entry, textAddress, layout.Name, error);
+            return NameTableError.Unreadable(NameTableError.Member.Text, id, entry, textAddress, layout.Name, error);
         }
 
         return text.Length > maxLength

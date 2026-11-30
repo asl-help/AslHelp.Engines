@@ -66,7 +66,7 @@ internal sealed class ItemObjectArray : IObjectItemArray
 
         if (!_memory.ReadPointer(dataAddress).TryUnwrap(out var data, out error))
         {
-            yield return ObjectArrayError.DataUnreadable(_array, dataAddress, error);
+            yield return ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, dataAddress, error);
             yield break;
         }
 
@@ -115,6 +115,6 @@ internal sealed class ItemObjectArray : IObjectItemArray
 
         return _memory.ReadPointer(dataAddress).TryUnwrap(out var data, out error)
             ? data + ((long)index * _item.Size)
-            : ObjectArrayError.DataUnreadable(_array, dataAddress, error);
+            : ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, dataAddress, error);
     }
 }

@@ -53,7 +53,7 @@ public sealed class PointerObjectArray(
 
         if (!_memory.ReadPointer(_array).TryUnwrap(out var data, out error))
         {
-            yield return ObjectArrayError.DataUnreadable(_array, _array, error);
+            yield return ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, _array, error);
             yield break;
         }
 
@@ -81,7 +81,7 @@ public sealed class PointerObjectArray(
 
         return _memory.ReadPointer(_array).TryUnwrap(out var data, out error)
             ? ObjectSlots.ReadItem(_memory, _array, index, data + ((long)index * _memory.Layout.PointerSize), _pointerItem)
-            : ObjectArrayError.DataUnreadable(_array, _array, error);
+            : ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, _array, error);
     }
 
     /// <inheritdoc/>

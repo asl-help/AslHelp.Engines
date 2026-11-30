@@ -74,7 +74,7 @@ internal sealed class BoolShape
 
         if (memory.Read(address, mask).TryUnwrapErr(out var error))
         {
-            return ValueError.BoolMaskUnreadable(property.Name, address, error);
+            return ValueError.MemberUnreadable(ValueError.Member.BoolMask, property.Name, address, error);
         }
 
         int byteOffset = 0;
@@ -104,14 +104,14 @@ internal sealed class BoolShape
 
         if (!memory.Read<byte>(byteOffsetAddress).TryUnwrap(out byte byteOffset, out var error))
         {
-            return ValueError.BoolMaskUnreadable(property.Name, byteOffsetAddress, error);
+            return ValueError.MemberUnreadable(ValueError.Member.BoolMask, property.Name, byteOffsetAddress, error);
         }
 
         var fieldMaskAddress = property.Address + _fieldMaskOffset;
 
         if (!memory.Read<byte>(fieldMaskAddress).TryUnwrap(out byte fieldMask, out error))
         {
-            return ValueError.BoolMaskUnreadable(property.Name, fieldMaskAddress, error);
+            return ValueError.MemberUnreadable(ValueError.Member.BoolMask, property.Name, fieldMaskAddress, error);
         }
 
         // Fail a field mask of 0, because a real one is 0xFF or the bit of a bitfield and every read would be false.

@@ -91,7 +91,7 @@ internal sealed class IndirectNameTable(
 
         if (!_memory.ReadPointer(chunkSlot).TryUnwrap(out var entries, out error))
         {
-            return NameTableError.ChunkPointerUnreadable(id, chunk, chunkSlot, error);
+            return NameTableError.Unreadable(NameTableError.Member.ChunkPointer, id, chunk, chunkSlot, error);
         }
 
         if (entries == Address.Zero)
@@ -103,6 +103,6 @@ internal sealed class IndirectNameTable(
 
         return _memory.ReadPointer(entrySlot).TryUnwrap(out var entry, out error)
             ? NameEntry.Read(_memory, id, entry, _layout, MaxNameLength)
-            : NameTableError.EntryPointerUnreadable(id, entrySlot, error);
+            : NameTableError.Unreadable(NameTableError.Member.EntryPointer, id, entrySlot, error);
     }
 }

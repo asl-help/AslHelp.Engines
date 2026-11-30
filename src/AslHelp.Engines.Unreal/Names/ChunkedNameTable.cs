@@ -100,7 +100,7 @@ internal sealed class ChunkedNameTable(
 
         if (!_memory.ReadPointer(blockSlot).TryUnwrap(out var start, out var error))
         {
-            return NameTableError.BlockPointerUnreadable(id, block, blockSlot, error);
+            return NameTableError.Unreadable(NameTableError.Member.BlockPointer, id, block, blockSlot, error);
         }
 
         if (start == Address.Zero)
@@ -124,7 +124,7 @@ internal sealed class ChunkedNameTable(
 
         if (!_memory.Read<ushort>(entry).TryUnwrap(out ushort header, out error))
         {
-            return NameTableError.EntryHeaderUnreadable(id, entry, error);
+            return NameTableError.Unreadable(NameTableError.Member.EntryHeader, id, entry, error);
         }
 
         int length = header >> LengthShift;
@@ -165,7 +165,7 @@ internal sealed class ChunkedNameTable(
 
         if (_memory.Read(address, cursors).TryUnwrapErr(out var error))
         {
-            return NameTableError.CursorsUnreadable(id, address, error);
+            return NameTableError.Unreadable(NameTableError.Member.Cursors, id, address, error);
         }
 
         int current = LayoutBytes.Read<int>(cursors, _memory.Layout.ByteOrder);

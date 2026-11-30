@@ -19,12 +19,6 @@ internal sealed class WeakObjectKind : LayoutKind<WeakObjectLayout>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<Address>(property);
-    }
-
     /// <summary>
     ///     Reads the offsets of the index and the serial number inside an <c>FWeakObjectPtr</c> and the declared class, which is optional.
     /// </summary>

@@ -15,12 +15,6 @@ internal sealed class EnumKind : LayoutKind<int>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitEnum(property);
-    }
-
     /// <summary>
     ///     Reads the offset of the pointer to the underlying property.
     /// </summary>

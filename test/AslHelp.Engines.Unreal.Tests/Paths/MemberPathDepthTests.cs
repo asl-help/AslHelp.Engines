@@ -24,7 +24,7 @@ public sealed class MemberPathDepthTests
     {
         var gameModeSlot = _fakeGame.World + FakeGame.GameModeOffset;
         _fakeGame.Memory.WritePointer(gameModeSlot, _fakeGame.World);
-        var path = _game.GWorld.Path;
+        var path = _game.GWorld;
 
         for (int hop = 0; hop < HopCount; hop++)
         {

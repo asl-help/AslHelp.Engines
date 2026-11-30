@@ -324,9 +324,6 @@
   <data name="TargetModulePathUnknown" xml:space="preserve">
     <value>The path of module '{0}' isn't known, so its file can't be read.</value>
   </data>
-  <data name="TargetPointerSizeUnsupported" xml:space="preserve">
-    <value>A pointer size of {0} bytes isn't x86 or x64.</value>
-  </data>
   <data name="TargetReleaseUnmeasured" xml:space="preserve">
     <value>The build of UDK {0} isn't known. Pass 3 and the engine build, like 3.8225.</value>
   </data>

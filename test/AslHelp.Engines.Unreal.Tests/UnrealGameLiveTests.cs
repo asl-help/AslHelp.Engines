@@ -58,7 +58,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var world = game.GWorld.Path.Read<Address>().Unwrap();
+            var world = game.GWorld.Read<Address>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
@@ -75,7 +75,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var gameMode = game.GWorld.Path.Member("AuthorityGameMode");
+            var gameMode = game.GWorld.Member("AuthorityGameMode");
             var gameModeClass = game.ClassOf(gameMode.Read<Address>().Unwrap()).Unwrap();
             var data = gameMode.Member("FixtureData");
             var dataClass = game.ClassOf(data.Read<Address>().Unwrap()).Unwrap();
@@ -96,7 +96,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
             var hp = data.Member("Hp").CreateWatcher<int>(ticks);
             var intValue = data.Member("IntValue").CreateWatcher<int>(ticks);
@@ -123,7 +123,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             var watcher = data.Member("IntValue").CreateWatcher<int>(new ManualTicks());
 
             using (Assert.EnterMultipleScope())
@@ -139,7 +139,7 @@ public sealed class UnrealGameLiveTests(
     public void Read_RealPlayerTypo_FailsWithAShapeMismatch()
     {
         WithAttachedPlayer(game => Assert.That(
-            game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData").Member("Hpp").Read().UnwrapErr(),
+            game.GWorld.Member("AuthorityGameMode").Member("FixtureData").Member("Hpp").Read().UnwrapErr(),
             Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True));
     }
 
@@ -149,7 +149,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
 
             using (Assert.EnterMultipleScope())
             {
@@ -178,7 +178,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
             Watcher<object?> watch(IMemberPath path)
             {
@@ -218,7 +218,7 @@ public sealed class UnrealGameLiveTests(
         WithAttachedPlayer(game =>
         {
             string[] names = ["IntValue", "LongValue", "FloatValue", "DoubleValue", "BoolValue", "Kind", "StringValue", "NameValue"];
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
             var watchers = Enumerable.Range(0, 30).Select(index => data.Member(names[index % names.Length]).CreateWatcher(ticks)).ToArray();
 
@@ -242,7 +242,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             var shield = data.Member("Items").Item(1).Read<Address>().Unwrap();
 
             Assert.That(data.Member("WeakItem").Read<Address>().Unwrap(), Is.EqualTo(shield));
@@ -257,7 +257,7 @@ public sealed class UnrealGameLiveTests(
 
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             int[] intArray = [100, 200, 300];
             string[] stringArray = ["a", "b", "c"];
             object[][] coordArray = [[1, 2], [3, 4]];
@@ -293,7 +293,7 @@ public sealed class UnrealGameLiveTests(
 
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             double[] firstVector = [1.25, -2.5, 3.75];
             double[] secondVector = [4.5, 5.25, -6.75];
             ManualTicks ticks = new();
@@ -330,7 +330,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             var rotation = data.Member("Rotation").Read<StructValue>().Unwrap();
 
             using (Assert.EnterMultipleScope())
@@ -348,7 +348,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+            var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
             ManualTicks ticks = new();
             var position = data.Member("Position").CreateWatcher<StructValue>(ticks).Current;
 
@@ -433,7 +433,7 @@ public sealed class UnrealGameLiveTests(
     {
         WithAttachedPlayer(game =>
         {
-            var world = game.GEngine.Path.Member("GameViewport").Member("World");
+            var world = game.GEngine.Member("GameViewport").Member("World");
             var intValue = world.Member("AuthorityGameMode").Member("FixtureData").Member("IntValue");
 
             Assert.That(intValue.Read<int>().Unwrap(), Is.EqualTo(1337));
@@ -458,7 +458,7 @@ public sealed class UnrealGameLiveTests(
         Assume.That(Player.Version, Is.GreaterThanOrEqualTo(_firstSubsystem), "The fixture has a subsystem from 4.22 on.");
 
         WithAttachedPlayer(game => Assert.That(
-            game.FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue").Read<int>().Unwrap(),
+            game.FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue").Read<int>().Unwrap(),
             Is.EqualTo(4242)));
     }
 
@@ -476,7 +476,7 @@ public sealed class UnrealGameLiveTests(
             var target = UnrealTarget.Detect(memory, module).Unwrap();
             var selection = UnrealProfile.CreateCatalog().Select(target).Unwrap();
             var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
-            var world = game.GWorld.Path.Read<Address>().Unwrap();
+            var world = game.GWorld.Read<Address>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
@@ -513,7 +513,7 @@ public sealed class UnrealGameLiveTests(
             var target = UnrealTarget.Detect(memory, module, live.VersionWithoutStamp, live.Configuration).Unwrap();
             var selection = UnrealProfile.CreateCatalog().Select(target).Unwrap();
             var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
-            var world = game.GWorld.Path.Read<Address>().Unwrap();
+            var world = game.GWorld.Read<Address>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {

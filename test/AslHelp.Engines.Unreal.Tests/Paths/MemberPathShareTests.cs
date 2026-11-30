@@ -145,7 +145,7 @@ public sealed class MemberPathShareTests(
     public void Read_WithoutAWatcherInTheSameTick_ReadsThePathAgain()
     {
         var watcher = Hp().CreateWatcher(new ManualTicks());
-        var hp = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
+        var hp = _game.GWorld.Member("GameMode").Member("Data").Member("Hp");
         _ = hp.Read<int>().Unwrap();
         _ = watcher.Current;
 
@@ -181,7 +181,7 @@ public sealed class MemberPathShareTests(
 
     private IMemberPath GameModeHops(int hopCount)
     {
-        var path = _game.GWorld.Path;
+        var path = _game.GWorld;
 
         for (int hop = 0; hop < hopCount; hop++)
         {
@@ -193,12 +193,12 @@ public sealed class MemberPathShareTests(
 
     private IMemberPath Hp()
     {
-        return _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
+        return _game.GWorld.Member("GameMode").Member("Data").Member("Hp");
     }
 
     private IMemberPath Number(int index)
     {
-        return _game.GWorld.Path.Member("GameMode").Member("Data").Member(_numberMembers[index % _numberMembers.Length]);
+        return _game.GWorld.Member("GameMode").Member("Data").Member(_numberMembers[index % _numberMembers.Length]);
     }
 
     // Read every watcher once, like a script does on each tick.

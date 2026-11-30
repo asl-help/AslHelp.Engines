@@ -27,7 +27,7 @@ public sealed class CollectionKindEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     private Address DictPairs => _fakeGame.CollectionData + 0x4500;
 

@@ -40,7 +40,7 @@ public sealed class BoolKindTests(
         _fakeGame.Memory.Write<byte>(fieldMask, 0);
 
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Member("Data").Member("bFirst").Read<bool>().UnwrapErr().Message,
+            _game.GWorld.Member("GameMode").Member("Data").Member("bFirst").Read<bool>().UnwrapErr().Message,
             Does.EndWith($"The field mask of bFirst at {fieldMask} is 0, which has no bit. Check FieldMask of BoolProperty in the profile (0x73)."));
     }
     // A native bool has the field mask 0xFF, so any set bit of its byte reads true and 0 reads false.
@@ -115,6 +115,6 @@ public sealed class BoolKindTests(
 
     private static IMemberPath Data(UnrealGame game)
     {
-        return game.GWorld.Path.Member("GameMode").Member("Data");
+        return game.GWorld.Member("GameMode").Member("Data");
     }
 }

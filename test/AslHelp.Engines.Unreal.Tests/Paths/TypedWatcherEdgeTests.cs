@@ -26,7 +26,7 @@ public sealed class TypedWatcherEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
+    private IMemberPath Hp => _game.GWorld.Member("GameMode").Member("Data").Member("Hp");
 
     [SetUp]
     public void SetUp()
@@ -40,7 +40,7 @@ public sealed class TypedWatcherEdgeTests(
     public void Read_WrongKindInTheMiddle_FailsAtThatHop()
     {
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Member("Speed").Read<int>().UnwrapErr().Message,
+            _game.GWorld.Member("GameMode").Member("Data").Member("Hp").Member("Speed").Read<int>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode.Data.Hp.Speed at GWorld.GameMode.Data.Hp. Hp is IntProperty, which doesn't have members."));
     }
 
@@ -49,7 +49,7 @@ public sealed class TypedWatcherEdgeTests(
     public void Read_WrongTypeOnALiveObject_FailsWithBothTypes()
     {
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Read<float>().UnwrapErr().Message,
+            _game.GWorld.Member("GameMode").Member("Data").Member("Hp").Read<float>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode.Data.Hp. Hp is IntProperty, which reads as Int32, not Single."));
     }
 
@@ -59,7 +59,7 @@ public sealed class TypedWatcherEdgeTests(
     {
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").CreateWatcher<float>(ticks);
+        var watcher = _game.GWorld.Member("GameMode").Member("Data").Member("Hp").CreateWatcher<float>(ticks);
 
         _ = watcher.Current;
         string? nullObject = watcher.Error?.Message;
@@ -80,7 +80,7 @@ public sealed class TypedWatcherEdgeTests(
     [Test]
     public void Read_NullMovesToALaterHop_FailsWithTheLaterHop()
     {
-        var hp = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
+        var hp = _game.GWorld.Member("GameMode").Member("Data").Member("Hp");
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
         string gameModeNull = hp.Read<int>().UnwrapErr().Message;
 

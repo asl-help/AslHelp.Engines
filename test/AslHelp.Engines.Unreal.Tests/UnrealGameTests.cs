@@ -92,7 +92,7 @@ public sealed class UnrealGameTests(
     {
         var game = Attach(MemoryWithGame(), Document("uproperty", "indirect", "flat"));
 
-        var world = game.GWorld.Path.Read<Address>().Unwrap();
+        var world = game.GWorld.Read<Address>().Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
@@ -147,7 +147,7 @@ public sealed class UnrealGameTests(
         var memory = MemoryWithGame();
         memory.WritePointer(_gWorld, Address.Zero);
 
-        Assert.That(Attach(memory, Document("uproperty", "indirect", "flat")).GWorld.Path.Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
+        Assert.That(Attach(memory, Document("uproperty", "indirect", "flat")).GWorld.Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
     }
 
     // The 1st read searches for the slot and later reads don't search again, so a world set after that read shows up.
@@ -157,14 +157,14 @@ public sealed class UnrealGameTests(
         var memory = MemoryWithGame();
         memory.WritePointer(_gWorld, Address.Zero);
         var game = Attach(memory, Document("uproperty", "indirect", "flat"));
-        _ = game.GWorld.Path.Read<Address>().Unwrap();
+        _ = game.GWorld.Read<Address>().Unwrap();
         int searches = memory.ReadsAt(_module);
 
         memory.WritePointer(_gWorld, _world);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(game.GWorld.Path.Read<Address>().Unwrap(), Is.EqualTo(_world));
+            Assert.That(game.GWorld.Read<Address>().Unwrap(), Is.EqualTo(_world));
             Assert.That(memory.ReadsAt(_module), Is.EqualTo(searches));
         }
     }
@@ -230,8 +230,8 @@ public sealed class UnrealGameTests(
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(missing.Path.Read<Address>().UnwrapErr().Message, Does.StartWith($"Can't read {global}. Can't find {global} in {ModuleName}. No route located the address. '4.0': "));
-            Assert.That(other.Path.Read<Address>().IsOk, Is.True);
+            Assert.That(missing.Read<Address>().UnwrapErr().Message, Does.StartWith($"Can't read {global}. Can't find {global} in {ModuleName}. No route located the address. '4.0': "));
+            Assert.That(other.Read<Address>().IsOk, Is.True);
         }
     }
 
@@ -242,10 +242,10 @@ public sealed class UnrealGameTests(
         var memory = MemoryWithGame();
         string json = Set(Document("uproperty", "indirect", "flat"), MissingLocator, "globals", "GWorld");
         var game = UnrealGame.Attach(memory, Module, SingleDocument.Read(json).Unwrap()).Unwrap();
-        _ = game.GWorld.Path.Read<Address>();
+        _ = game.GWorld.Read<Address>();
         int searches = memory.ReadsAt(_module);
 
-        _ = game.GWorld.Path.Read<Address>();
+        _ = game.GWorld.Read<Address>();
 
         Assert.That(memory.ReadsAt(_module), Is.EqualTo(searches));
     }
@@ -269,7 +269,7 @@ public sealed class UnrealGameTests(
         var game = UnrealGame.Attach(memory, Module, SingleDocument.Read(Document("uproperty", "indirect", "flat")).Unwrap()).Unwrap();
 
         Assert.That(
-            game.GWorld.Path.Read<Address>().UnwrapErr().Message,
+            game.GWorld.Read<Address>().UnwrapErr().Message,
             Does.StartWith($"Can't read GWorld. Can't find GWorld in {ModuleName}.").And.Contain("reaches both"));
     }
 
@@ -304,7 +304,7 @@ public sealed class UnrealGameTests(
             ? Attach(MemoryWithChunkedData(), Document(field, "chunked", "chunked"))
             : Attach(MemoryWithData(), Document(field, "indirect", "flat"));
 
-        var data = game.GWorld.Path.Member("Data");
+        var data = game.GWorld.Member("Data");
 
         using (Assert.EnterMultipleScope())
         {

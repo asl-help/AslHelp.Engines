@@ -18,12 +18,6 @@ internal sealed class ObjectKind : LayoutKind<ObjectPropertyLayout>
     public override IReadOnlyList<string> ClassNames { get; } =
         ["ClassProperty", "ClassPtrProperty", "ComponentProperty", "ObjectProperty", "ObjectPtrProperty"];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<Address>(property);
-    }
-
     /// <summary>
     ///     Reads the offset of the declared class in an object property, which only some profiles have.
     /// </summary>

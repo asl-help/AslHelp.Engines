@@ -23,7 +23,7 @@ public sealed class MemberPathReadTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -47,7 +47,7 @@ public sealed class MemberPathReadTests(
     [Test]
     public void Read_Root_ReturnsItsAddress()
     {
-        Assert.That(_game.GWorld.Path.Read().Unwrap(), Is.EqualTo(_fakeGame.World));
+        Assert.That(_game.GWorld.Read().Unwrap(), Is.EqualTo(_fakeGame.World));
     }
 
     // A typed read gives the same value as the watcher of the same type.

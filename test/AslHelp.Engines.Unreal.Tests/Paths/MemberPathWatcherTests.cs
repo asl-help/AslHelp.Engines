@@ -27,7 +27,7 @@ public sealed class MemberPathWatcherTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -196,7 +196,7 @@ public sealed class MemberPathWatcherTests(
     public void CreateWatcher_PathOfTheRootAlone_ReadsTheAddressOfTheObject()
     {
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.CreateWatcher(ticks);
+        var watcher = _game.GWorld.CreateWatcher(ticks);
 
         object? world = watcher.Current;
         _fakeGame.Memory.WritePointer(_fakeGame.GWorldSlot, Address.Zero);

@@ -163,15 +163,6 @@ public sealed class UnrealTargetTests
         Assert.That(target.Key, Is.EqualTo("win-x64-development"));
     }
 
-    // The documents only cover x86 and x64, so another pointer size fails with that size.
-    [Test]
-    public void FromFileVersion_PointerSizeOtherThan4Or8_Fails()
-    {
-        Assert.That(
-            UnrealTarget.FromFileVersion(FileVersion(null, new Version(4, 19, 2, 0)), ShippingName, 2, null, null).UnwrapErr().Message,
-            Is.EqualTo("A pointer size of 2 bytes isn't x86 or x64."));
-    }
-
     // Detect reads the file version of the module, so a module without a path fails with the module name.
     [Test]
     public void Detect_ModuleWithoutAPath_FailsWithTheModuleName()

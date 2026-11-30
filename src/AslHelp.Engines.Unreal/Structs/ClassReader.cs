@@ -24,7 +24,6 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <param name="propertyReader">The reader of the properties in the storage shape of the game.</param>
 /// <param name="objectArray">The object array to search for classes, which weak pointers also read.</param>
 /// <param name="kindLayouts">The offsets that the value kinds read.</param>
-/// <param name="bounds">The largest string and collection that a read takes. The default is <see cref="ValueBounds.Default"/>.</param>
 internal sealed class ClassReader(
     IMemoryReader memory,
     INameTable nameTable,
@@ -32,9 +31,18 @@ internal sealed class ClassReader(
     StructReader structReader,
     IPropertyReader propertyReader,
     IObjectItemArray objectArray,
-    KindLayouts kindLayouts,
-    ValueBounds? bounds = null)
+    KindLayouts kindLayouts)
 {
+    /// <summary>
+    ///     The most characters of an <c>FString</c> that a read takes, because a damaged count would read megabytes on every tick.
+    /// </summary>
+    internal const int MaxChars = 512;
+
+    /// <summary>
+    ///     The most elements of an array that a whole read takes and the most slots, used or free, of a set or map that a read takes.
+    /// </summary>
+    internal const int MaxElements = 1024;
+
     /// <summary>
     ///     The number of levels of a super chain after which a read fails, because a damaged chain can loop.
     /// </summary>
@@ -45,11 +53,6 @@ internal sealed class ClassReader(
     private readonly Dictionary<Address, UnrealPackage> _packages = [];
     private readonly IPropertyReader _propertyReader = propertyReader;
     private readonly StructReader _structReader = structReader;
-
-    /// <summary>
-    ///     Gets the largest string and collection that a read takes.
-    /// </summary>
-    public ValueBounds Bounds { get; } = bounds ?? ValueBounds.Default;
 
     /// <summary>
     ///     Gets the offsets that the value kinds read.

@@ -23,7 +23,7 @@ public sealed class MapKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()

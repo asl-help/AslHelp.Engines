@@ -1,4 +1,3 @@
-using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Memory;
 using NUnit.Framework;
 
@@ -29,41 +28,6 @@ public sealed class UnrealPropertyTests(
     {
         _fakeGame = new FakeGame(memoryLayout, start, shape);
         _game = _fakeGame.Attach();
-    }
-
-    // Each value kind reaches VisitValue with the type a read gives and the visit doesn't read memory.
-    [TestCase("Hp", "VisitValue<Int32>")]
-    [TestCase("Speed", "VisitValue<Single>")]
-    [TestCase("Int8Value", "VisitValue<SByte>")]
-    [TestCase("UInt64Value", "VisitValue<UInt64>")]
-    [TestCase("ByteValue", "VisitValue<Byte>")]
-    [TestCase("BoolValue", "VisitValue<Boolean>")]
-    [TestCase("StringValue", "VisitValue<String>")]
-    [TestCase("NameValue", "VisitValue<String>")]
-    [TestCase("Coord", "VisitStruct")]
-    [TestCase("Kind", "VisitEnum")]
-    [TestCase("TextValue", "VisitUnsupported")]
-    public void Accept_DataProperty_VisitsTheMethodOfItsKind(string name, string expected)
-    {
-        var property = DataProperty(name);
-        int reads = _fakeGame.Memory.Reads;
-
-        var (kind, visited) = property.Accept(new KindVisitor());
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(kind, Is.EqualTo(expected));
-            Assert.That(visited, Is.SameAs(property));
-            Assert.That(_fakeGame.Memory.Reads, Is.EqualTo(reads));
-        }
-    }
-
-    // A visitor that only overrides the abstract methods gets a struct and an enum as unsupported.
-    [TestCase("Coord")]
-    [TestCase("Kind")]
-    public void Accept_VisitorWithoutShapeOverrides_GetsUnsupported(string name)
-    {
-        Assert.That(DataProperty(name).Accept(new ValueOnlyVisitor()), Is.EqualTo("unsupported"));
     }
 
     // A kind the library doesn't read fails with the class the engine prints.
@@ -110,18 +74,5 @@ public sealed class UnrealPropertyTests(
     private Result<object?> ReadBoxed(Address obj, string name)
     {
         return DataProperty(name).Bind().Unwrap().ReadBoxed(_fakeGame.Memory, obj, null);
-    }
-}
-
-file sealed class ValueOnlyVisitor : PropertyVisitor<string>
-{
-    public override string VisitUnsupported(UnrealProperty prop)
-    {
-        return "unsupported";
-    }
-
-    public override string VisitValue<T>(UnrealProperty prop)
-    {
-        return "value";
     }
 }

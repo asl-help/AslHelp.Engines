@@ -85,8 +85,8 @@ public static class UnrealTarget
     /// <param name="version">The engine version, like <c>4.27.2</c>, <c>2010-09</c> or <c>3.8225</c>, to use instead of the stamp.</param>
     /// <param name="configuration">The configuration to use instead of the one of the module name.</param>
     /// <returns>
-    ///     The target or a failure when the file doesn't read or doesn't have an engine version,
-    ///     <paramref name="version"/> isn't an engine version or the pointer size isn't 4 or 8.
+    ///     The target or a failure when the file doesn't read or doesn't have an engine version
+    ///     or <paramref name="version"/> isn't an engine version.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="memory"/> or <paramref name="module"/> is <see langword="null"/>.
@@ -157,7 +157,7 @@ public static class UnrealTarget
     /// </summary>
     /// <param name="fileVersion">The file version of the module or <see langword="null"/> when <paramref name="version"/> is passed.</param>
     /// <param name="moduleName">The name of the module, like <c>Game-Win64-Shipping.exe</c>.</param>
-    /// <param name="pointerSize">The pointer size of the memory.</param>
+    /// <param name="pointerSize">The pointer size of the memory, 4 or 8.</param>
     /// <param name="version">The engine version to use instead of the stamp.</param>
     /// <param name="configuration">The configuration to use instead of the one of the module name.</param>
     /// <returns>
@@ -170,18 +170,7 @@ public static class UnrealTarget
         string? version,
         UnrealConfiguration? configuration)
     {
-        string? architecture = pointerSize switch
-        {
-            8 => "x64",
-            4 => "x86",
-            _ => null,
-        };
-
-        if (architecture is null)
-        {
-            return TargetError.PointerSizeUnsupported(pointerSize);
-        }
-
+        string architecture = pointerSize == sizeof(ulong) ? "x64" : "x86";
         string configurationName = (configuration ?? ConfigurationOf(moduleName)) == UnrealConfiguration.Development ? "development" : "shipping";
         string key = $"win-{architecture}-{configurationName}";
 

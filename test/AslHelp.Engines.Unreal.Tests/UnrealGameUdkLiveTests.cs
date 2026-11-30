@@ -40,7 +40,7 @@ public sealed class UnrealGameUdkLiveTests
     {
         WithAttachedPlayer(game =>
         {
-            var world = game.GWorld.Path.Read<Address>().Unwrap();
+            var world = game.GWorld.Read<Address>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
@@ -228,8 +228,8 @@ public sealed class UnrealGameUdkLiveTests
         {
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(game.ClassOf(game.GEngine.Path.Read<Address>().Unwrap()).Unwrap().Name, Is.EqualTo("GameEngine"));
-                Assert.That(game.GEngine.Path.Member("TinyFontName").Read<string>().Unwrap(), Is.EqualTo("EngineFonts.TinyFont"));
+                Assert.That(game.ClassOf(game.GEngine.Read<Address>().Unwrap()).Unwrap().Name, Is.EqualTo("GameEngine"));
+                Assert.That(game.GEngine.Member("TinyFontName").Read<string>().Unwrap(), Is.EqualTo("EngineFonts.TinyFont"));
             }
         });
     }

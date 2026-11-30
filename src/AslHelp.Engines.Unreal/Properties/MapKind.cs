@@ -21,12 +21,6 @@ internal sealed class MapKind : LayoutKind<MapPropertyLayout>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitCollection(property);
-    }
-
     /// <summary>
     ///     Reads the offsets of the key and value properties, the map layout and the set of pairs.
     /// </summary>
@@ -67,7 +61,11 @@ internal sealed class MapKind : LayoutKind<MapPropertyLayout>
             return error;
         }
 
-        SparseArray sparseArray = new(property.Name, layout.Set.SparseArray, property.Offset + layout.Pairs + layout.Set.Elements, classReader.Bounds.MaxElements);
+        SparseArray sparseArray = new(
+            property.Name,
+            layout.Set.SparseArray,
+            property.Offset + layout.Pairs + layout.Set.Elements,
+            ClassReader.MaxElements);
 
         return key.Accept(new MapKeyFactory(property, sparseArray, slotSize, keyProperty.ClassName, value, valueProperty.ClassName));
     }

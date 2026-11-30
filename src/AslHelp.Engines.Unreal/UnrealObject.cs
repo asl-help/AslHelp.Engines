@@ -54,14 +54,12 @@ public sealed class UnrealObject
     /// <remarks>
     ///     The text of the path starts with the name of the class.
     /// </remarks>
-    public IMemberPath Path => Root.Path;
+    public IMemberPath Path => field ??= new MemberPath(_classReader, PathRoot.Object(_classReader, this), Class.Name);
 
     /// <summary>
     ///     Gets the slot of the object in the object array.
     /// </summary>
     internal int Slot { get; }
-
-    private UnrealRoot Root => field ??= new UnrealRoot(_classReader, PathRoot.Object(_classReader, this), Class.Name);
 
     /// <summary>
     ///     Returns the name of the object.

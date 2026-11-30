@@ -22,7 +22,7 @@ public sealed class MemberPathReadEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -109,7 +109,7 @@ public sealed class MemberPathReadEdgeTests(
     [Test]
     public void Read_RootAsAnotherType_FailsWithAShapeMismatch()
     {
-        var error = _game.GWorld.Path.Read<int>().UnwrapErr();
+        var error = _game.GWorld.Read<int>().UnwrapErr();
 
         Assert.That(error, Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True);
     }

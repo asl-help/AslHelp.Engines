@@ -17,12 +17,6 @@ internal sealed class StringKind : LayoutKind<StringLayout>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<string>(property);
-    }
-
     /// <summary>
     ///     Reads the offsets of the data pointer and the count of the array inside an <c>FString</c>.
     /// </summary>
@@ -46,7 +40,7 @@ internal sealed class StringKind : LayoutKind<StringLayout>
     /// <inheritdoc/>
     protected override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader, StringLayout layout)
     {
-        return new StringAccess(property, layout, classReader.Bounds.MaxChars);
+        return new StringAccess(property, layout, ClassReader.MaxChars);
     }
 }
 

@@ -940,18 +940,6 @@ internal sealed class FakeGame
     }
 
     /// <summary>
-    ///     Attaches to the game with the document of the shape and <paramref name="bounds"/>.
-    /// </summary>
-    /// <param name="bounds">The largest string and collection that a read takes.</param>
-    /// <returns>
-    ///     The game.
-    /// </returns>
-    public UnrealGame Attach(ValueBounds bounds)
-    {
-        return UnrealGame.Attach(Memory, Module, SingleDocument.Read(Document(_shape, "indirect", "flat")).Unwrap(), bounds).Unwrap();
-    }
-
-    /// <summary>
     ///     Gets the address of the property <paramref name="name"/> of <c>FixtureData</c>, of <c>FixtureGameMode</c> or of <c>World</c>.
     /// </summary>
     /// <param name="name">The name of the property, like <c>Coord</c>, <c>Data</c> or <c>GameMode</c>.</param>

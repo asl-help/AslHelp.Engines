@@ -24,12 +24,6 @@ internal sealed class NumberKind<T>(
     public override bool IsNumber => true;
 
     /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<T>(property);
-    }
-
-    /// <inheritdoc/>
     public override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader)
     {
         return new NumberAccess<T>(property);

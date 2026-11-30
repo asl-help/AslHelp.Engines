@@ -23,7 +23,7 @@ public sealed class EnumKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -84,7 +84,7 @@ public sealed class EnumKindTests(
         var game = _fakeGame.Attach(Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", enumType));
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("Kind").Read<byte>().UnwrapErr().Message,
+            game.GWorld.Member("GameMode").Member("Data").Member("Kind").Read<byte>().UnwrapErr().Message,
             Is.EqualTo(
                 $"Can't read GWorld.GameMode.Data.Kind. Can't read EnumProperty: the profile doesn't have offsets.{enumType}.UnderlyingProp."));
     }

@@ -76,27 +76,6 @@ public sealed class UnrealProperty
     internal PropertyKind Kind { get; }
 
     /// <summary>
-    ///     Calls the method of <paramref name="visitor"/> for the kind of this property.
-    /// </summary>
-    /// <remarks>
-    ///     Doesn't read memory.
-    /// </remarks>
-    /// <typeparam name="TResult">The type of the result of a visit.</typeparam>
-    /// <param name="visitor">The visitor.</param>
-    /// <returns>
-    ///     The result of the visit.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     <paramref name="visitor"/> is <see langword="null"/>.
-    /// </exception>
-    public TResult Accept<TResult>(PropertyVisitor<TResult> visitor)
-    {
-        ArgumentNullException.ThrowIfNull(visitor);
-
-        return Kind.Accept(visitor, this);
-    }
-
-    /// <summary>
     ///     Returns the kind, the name, the offset and the element size of the property.
     /// </summary>
     /// <returns>

@@ -26,7 +26,7 @@ public sealed class TypedWatcherTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
+    private IMemberPath Hp => _game.GWorld.Member("GameMode").Member("Data").Member("Hp");
 
     [SetUp]
     public void SetUp()
@@ -81,7 +81,7 @@ public sealed class TypedWatcherTests(
     public void Read_ObjectMemberAsInt_FailsWithWrongKind()
     {
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Read<int>().UnwrapErr().Message,
+            _game.GWorld.Member("GameMode").Read<int>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode. GameMode is ObjectProperty, which reads as Address, not Int32."));
     }
 
@@ -90,7 +90,7 @@ public sealed class TypedWatcherTests(
     public void Read_FloatMemberAsInt_FailsWithWrongKind()
     {
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Member("Data").Member("Speed").Read<int>().UnwrapErr().Message,
+            _game.GWorld.Member("GameMode").Member("Data").Member("Speed").Read<int>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode.Data.Speed. Speed is FloatProperty, which reads as Single, not Int32."));
     }
 

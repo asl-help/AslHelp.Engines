@@ -48,10 +48,10 @@ A document you add wins over a shipped document for the minors it lists, unless 
 
 ### Watching values
 
-A path starts at a root, like `game.GWorld.Path`, and goes into a member with each step:
+A path starts at a global like `game.GWorld` and goes into a member with each step:
 
 ```cs
-var data = game.GWorld.Path.Member("AuthorityGameMode").Member("FixtureData");
+var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
 
 var hp = data.Member("Hp").CreateWatcher<int>(ticks);
 var x = data.Member("Coord").Member("X").CreateWatcher<int>(ticks);
@@ -63,7 +63,7 @@ var anyHp = data.Member("Hp").CreateWatcher(ticks);
 - `Member(name)` goes through an object pointer or into a struct, picked by the kind of the property. It looks the member up on the real class of the object, so a member that only a derived class has works too.
 - `CreateWatcher<T>(ticks)` gives a watcher of `T` and `CreateWatcher(ticks)` gives a `Watcher<object?>` with the value in the type from the table below.
 - `Read()` and `Read<T>()` read the value once without a watcher.
-- The root keeps every path a step returned, so build your paths once and not on each tick.
+- Each path keeps the paths its steps returned, so build your paths once and not on each tick.
 
 | Property | `T` and what a boxed watcher gives |
 |---|---|
@@ -90,25 +90,25 @@ var items = data.Member("Items").Count.CreateWatcher<int>(ticks);
 
 A set of objects and a map keyed by objects only read whole, because a key can't be an address.
 
-Any other kind fails with the property and its class, like `TextProperty`. A read fails on a string with more than 512 characters and on a whole collection with more than 1024 elements or slots. Pass a `ValueBounds` to `UnrealGame.Attach` for other limits.
+Any other kind fails with the property and its class, like `TextProperty`. A read fails on a string with more than 512 characters and on a whole collection with more than 1024 elements or slots.
 
 ### Roots and lookups
 
-Every root gives its path through `.Path`:
+`GEngine`, an object and a subsystem start paths too:
 
 ```cs
-var engineHp = game.GEngine.Path.Member("GameViewport").Member("World").Member("AuthorityGameMode").Member("FixtureData").Member("Hp");
+var engineHp = game.GEngine.Member("GameViewport").Member("World").Member("AuthorityGameMode").Member("FixtureData").Member("Hp");
 
 var item = game.FindPackage("/Script/Fixture").Unwrap().FindClass("FixtureItem").Unwrap().GetInstances().Unwrap()[0];
 var itemName = item.Path.Member("ItemName").CreateWatcher<string>(ticks);
 
 var subsystem = game.FindSubsystem("MySubsystem").Unwrap();
-var score = subsystem.Path.Member("Score").CreateWatcher<int>(ticks);
+var score = subsystem.Member("Score").CreateWatcher<int>(ticks);
 ```
 
 - `GEngine` starts at the engine object like `GWorld` at the world.
 - `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `GetInstances` and `GetDerivedClasses`.
-- `FindSubsystem` gives a root at a subsystem of the game instance. It needs a document of 4.22 or later.
+- `FindSubsystem` gives the path that starts at a subsystem of the game instance. It needs a document of 4.22 or later.
 - `World` doesn't have any reflected properties on Unreal Engine 3, so start at `GEngine` or at an object from `GetInstances` on that engine.
 - `UnrealGame` keeps each class and package after the 1st read, so use it from 1 thread at a time.
 

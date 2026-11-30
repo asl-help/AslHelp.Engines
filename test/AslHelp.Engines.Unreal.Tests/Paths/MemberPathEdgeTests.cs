@@ -31,7 +31,7 @@ public sealed class MemberPathEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -233,7 +233,7 @@ public sealed class MemberPathEdgeTests(
     public void Read_HundredHopsThroughASelfPointer_ReadsThreePerHop()
     {
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, _fakeGame.World);
-        var path = Enumerable.Range(0, HopCount).Aggregate(_game.GWorld.Path, (prefix, _) => prefix.Member("GameMode"));
+        var path = Enumerable.Range(0, HopCount).Aggregate(_game.GWorld, (prefix, _) => prefix.Member("GameMode"));
         _ = path.Read<Address>().Unwrap();
 
         int reads = _fakeGame.Memory.Reads;
@@ -287,7 +287,7 @@ public sealed class MemberPathEdgeTests(
     [Test]
     public void Read_SiblingPathFailsFirst_OtherPathStillReads()
     {
-        var gameMode = _game.GWorld.Path.Member("GameMode");
+        var gameMode = _game.GWorld.Member("GameMode");
         var mana = gameMode.Member("Mana");
         var data = gameMode.Member("Data");
 
@@ -307,7 +307,7 @@ public sealed class MemberPathEdgeTests(
     public void Read_NonAsciiMember_FailsWithTheNameAsIs()
     {
         Assert.That(
-            _game.GWorld.Path.Member("ゲーム ü").Read<Address>().UnwrapErr().Message,
+            _game.GWorld.Member("ゲーム ü").Read<Address>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.ゲーム ü. Class World doesn't have a property ゲーム ü."));
     }
 
@@ -315,7 +315,7 @@ public sealed class MemberPathEdgeTests(
     [Test]
     public void Read_WrongKindSteadyState_DoesNotAllocate()
     {
-        var speed = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Speed");
+        var speed = _game.GWorld.Member("GameMode").Member("Data").Member("Speed");
         _ = speed.Read<int>().UnwrapErr();
 
         long before = GC.GetAllocatedBytesForCurrentThread();

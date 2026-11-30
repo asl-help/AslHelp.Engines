@@ -437,15 +437,15 @@ public sealed class ClassReaderTests(
         }
     }
 
-    // A property read through the shape of the fixture reaches the visit method of its kind.
-    [TestCase("Hp", "VisitValue<Int32>")]
-    [TestCase("Target", "VisitValue<Address>")]
-    [TestCase("Speed", "VisitValue<Single>")]
-    public void Accept_PropertyFromFindProperty_VisitsTheMethodOfItsKind(string name, string expected)
+    // A property read through the shape of the fixture gets the class that its kind reads by.
+    [TestCase("Hp", "IntProperty")]
+    [TestCase("Target", "ObjectProperty")]
+    [TestCase("Speed", "FloatProperty")]
+    public void FindProperty_PropertyOfTheFixture_GetsTheClassOfItsKind(string name, string expected)
     {
         var property = CreateReader(MemoryWithGame()).Find("Pawn").Unwrap().FindProperty(name).Unwrap();
 
-        Assert.That(property.Accept(new KindVisitor()).Kind, Is.EqualTo(expected));
+        Assert.That(property.ClassName, Is.EqualTo(expected));
     }
 
     private FakeMemory MemoryWithNames()

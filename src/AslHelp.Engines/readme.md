@@ -17,7 +17,7 @@ dotnet add package AslHelp.Engines
 An engine library gives its paths as `IMemberPath`. A path starts at a root of the game and goes into a member with each step:
 
 ```cs
-IMemberPath health = root.Path.Member("Player").Member("Health");
+IMemberPath health = root.Member("Player").Member("Health");
 Watcher<object?> watcher = health.CreateWatcher(ticks);
 ```
 

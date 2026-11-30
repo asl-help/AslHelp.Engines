@@ -27,7 +27,7 @@ public sealed class WeakObjectKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -81,7 +81,7 @@ public sealed class WeakObjectKindTests(
         var game = _fakeGame.Attach(Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", "FUObjectItem", "SerialNumber"));
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().UnwrapErr().Message,
+            game.GWorld.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode.Data.WeakItem. Can't resolve WeakItem: the object array doesn't have serial numbers."));
     }
 
@@ -94,7 +94,7 @@ public sealed class WeakObjectKindTests(
         _fakeGame.Memory.WriteInt32(block + (1 * sizeof(int)), blockSerial);
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().Unwrap(),
+            game.GWorld.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().Unwrap(),
             Is.EqualTo(matches ? _fakeGame.World : Address.Zero));
     }
 
@@ -104,7 +104,7 @@ public sealed class WeakObjectKindTests(
     {
         var game = AttachWithSerialNumberBlocks(out _, allocateBlock: false);
 
-        Assert.That(game.GWorld.Path.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
+        Assert.That(game.GWorld.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
     }
 
     // The engine allocates the table on the 1st weak pointer, so a table pointer of 0 reads as a stale pointer.
@@ -114,7 +114,7 @@ public sealed class WeakObjectKindTests(
         var game = AttachWithSerialNumberBlocks(out _);
         _fakeGame.Memory.WritePointer(_fakeGame.Module.Range.Start + 0x900, Address.Zero);
 
-        Assert.That(game.GWorld.Path.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
+        Assert.That(game.GWorld.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
     }
 
     // The block of the index doesn't read, so the weak pointer fails with that read and doesn't read as a stale pointer.
@@ -125,7 +125,7 @@ public sealed class WeakObjectKindTests(
         _fakeGame.Memory.Fail(block + (1 * sizeof(int)));
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().UnwrapErr().Message,
+            game.GWorld.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().UnwrapErr().Message,
             Is.EqualTo($"Can't read GWorld.GameMode.Data.WeakItem. No block contains {block + (1 * sizeof(int))}."));
     }
 

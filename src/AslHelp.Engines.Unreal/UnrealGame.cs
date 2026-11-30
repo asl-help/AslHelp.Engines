@@ -24,8 +24,8 @@ public sealed class UnrealGame
     private readonly ClassReader _classReader;
     private readonly int? _subsystemMapOffset;
 
-    // Keep 1 root per class name, so the paths of 2 lookups share their reads.
-    private readonly Dictionary<string, UnrealRoot> _subsystems = [];
+    // Keep 1 path per class name, so the paths of 2 lookups share their reads.
+    private readonly Dictionary<string, IMemberPath> _subsystems = [];
 
     private UnrealGame(
         IMemoryReader memory,
@@ -42,28 +42,28 @@ public sealed class UnrealGame
         PropertyReader = propertyReader;
         ObjectArray = objectArray;
         _classReader = classReader;
-        GWorld = new UnrealRoot(classReader, gWorldRoot, UnrealProfile.WorldGlobal);
-        GEngine = new UnrealRoot(classReader, gEngineRoot, UnrealProfile.EngineGlobal);
+        GWorld = new MemberPath(classReader, gWorldRoot, UnrealProfile.WorldGlobal);
+        GEngine = new MemberPath(classReader, gEngineRoot, UnrealProfile.EngineGlobal);
         _subsystemMapOffset = subsystemMapOffset;
     }
 
     /// <summary>
-    ///     Gets the root at the <c>GEngine</c> global.
+    ///     Gets the path that starts at the <c>GEngine</c> global.
     /// </summary>
     /// <remarks>
-    ///     Each read of a path from the root reads the pointer in the slot again, so an engine that the game creates later shows up.
+    ///     Each read of the path reads the pointer in the slot again, so an engine that the game creates later shows up.
     /// </remarks>
-    public UnrealRoot GEngine { get; }
+    public IMemberPath GEngine { get; }
 
     /// <summary>
-    ///     Gets the root at the <c>GWorld</c> global, like <c>GWorld.Path.Member("AuthorityGameMode")</c>.
+    ///     Gets the path that starts at the <c>GWorld</c> global, like <c>GWorld.Member("AuthorityGameMode")</c>.
     /// </summary>
     /// <remarks>
-    ///     Each read of a path from the root reads the pointer in the slot again, so a world that the game loads later shows up.
+    ///     Each read of the path reads the pointer in the slot again, so a world that the game loads later shows up.
     ///     On Unreal Engine 3 the class <c>World</c> doesn't have any reflected properties, so start at <see cref="GEngine"/>
     ///     or at an object of <see cref="UnrealClass.GetInstances"/>.
     /// </remarks>
-    public UnrealRoot GWorld { get; }
+    public IMemberPath GWorld { get; }
 
     /// <summary>
     ///     Gets the memory of the game.
@@ -102,7 +102,6 @@ public sealed class UnrealGame
     /// <param name="memory">The memory of the game.</param>
     /// <param name="module">The module that the routes of the globals start at, usually the executable.</param>
     /// <param name="profile">The profile of the build of the game.</param>
-    /// <param name="bounds">The largest string and collection that a read takes. The default is <see cref="ValueBounds.Default"/>.</param>
     /// <returns>
     ///     The game or a failure when the name table or the object array isn't found, name 0 doesn't read or isn't <c>None</c>
     ///     or a layout of <paramref name="profile"/> doesn't fit the pointer size of <paramref name="memory"/>.
@@ -113,8 +112,7 @@ public sealed class UnrealGame
     public static Result<UnrealGame> Attach(
         IMemoryReader memory,
         MemoryModule module,
-        UnrealProfile profile,
-        ValueBounds? bounds = null)
+        UnrealProfile profile)
     {
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(module);
@@ -170,8 +168,7 @@ public sealed class UnrealGame
             structReader,
             propertyReader,
             objectArray,
-            profile.KindLayouts,
-            bounds);
+            profile.KindLayouts);
 
         return new UnrealGame(
             memory,
@@ -249,24 +246,24 @@ public sealed class UnrealGame
     }
 
     /// <summary>
-    ///     Creates a root at the subsystem of the class called <paramref name="className"/> in the subsystem map of the game instance.
+    ///     Creates the path that starts at the subsystem of the class called <paramref name="className"/> in the subsystem map of the game instance.
     /// </summary>
     /// <remarks>
-    ///     Doesn't read memory. A read of a path from the root takes the game instance from <c>GEngine.GameInstance</c> or else from
+    ///     Doesn't read memory. A read of the path takes the game instance from <c>GEngine.GameInstance</c> or else from
     ///     <c>GWorld.OwningGameInstance</c>, finds the subsystem in its map and keeps it, so a subsystem that the game creates later shows up
     ///     and a read finds a replaced subsystem again.
-    ///     Finds the class like <see cref="FindClass"/>. Returns the same root on each call with an ordinally equal name.
+    ///     Finds the class like <see cref="FindClass"/>. Returns the same path on each call with an ordinally equal name.
     ///     Isn't thread-safe.
     /// </remarks>
     /// <param name="className">The name of the class without a prefix, like <c>MySubsystem</c>.</param>
     /// <returns>
-    ///     The root or a failure when the profile doesn't have <c>UGameInstance.SubsystemCollection</c> and <c>FSubsystemCollectionBase.SubsystemMap</c>,
+    ///     The path or a failure when the profile doesn't have <c>UGameInstance.SubsystemCollection</c> and <c>FSubsystemCollectionBase.SubsystemMap</c>,
     ///     like a profile before 4.22.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="className"/> is <see langword="null"/>.
     /// </exception>
-    public Result<UnrealRoot> FindSubsystem(string className)
+    public Result<IMemberPath> FindSubsystem(string className)
     {
         ArgumentNullException.ThrowIfNull(className);
 
@@ -275,13 +272,13 @@ public sealed class UnrealGame
             return RootError.SubsystemsUnavailable();
         }
 
-        if (!_subsystems.TryGetValue(className, out var root))
+        if (!_subsystems.TryGetValue(className, out var path))
         {
-            root = new UnrealRoot(_classReader, PathRoot.Subsystem(_classReader, GEngine, GWorld, subsystemMapOffset, className), className);
-            _subsystems.Add(className, root);
+            path = new MemberPath(_classReader, PathRoot.Subsystem(_classReader, GEngine, GWorld, subsystemMapOffset, className), className);
+            _subsystems.Add(className, path);
         }
 
-        return root;
+        return Result.Ok(path);
     }
 
     /// <summary>

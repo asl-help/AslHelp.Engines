@@ -19,12 +19,6 @@ internal sealed class ArrayKind : LayoutKind<ArrayPropertyLayout>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitCollection(property);
-    }
-
     /// <summary>
     ///     Reads the offset of the inner property and the offsets inside a <c>TArray</c>.
     /// </summary>
@@ -64,7 +58,7 @@ internal sealed class ArrayKind : LayoutKind<ArrayPropertyLayout>
             return CollectionError.ElementSizeInvalid(property.Name, inner.ElementSize, "ElementSize");
         }
 
-        ArrayElements elements = new(property, layout, element, inner.ElementSize, classReader.Bounds.MaxElements);
+        ArrayElements elements = new(property, layout, element, inner.ElementSize, ClassReader.MaxElements);
 
         return element.Accept(new ArrayAccessFactory(property, elements, inner.ClassName));
     }

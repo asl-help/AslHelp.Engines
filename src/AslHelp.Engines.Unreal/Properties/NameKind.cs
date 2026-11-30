@@ -17,12 +17,6 @@ internal sealed class NameKind : LayoutKind<NameValueLayout>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<string>(property);
-    }
-
     /// <summary>
     ///     Reads the offsets of the id and the number inside a name.
     /// </summary>

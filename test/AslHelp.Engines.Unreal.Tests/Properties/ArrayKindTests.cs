@@ -23,7 +23,7 @@ public sealed class ArrayKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     private IMemberPath IntArray => Data.Member("IntArray");
 
@@ -85,18 +85,6 @@ public sealed class ArrayKindTests(
             Assert.That(watcher.Old, Is.EqualTo(old));
             Assert.That(watcher.Changed, Is.True);
         }
-    }
-
-    // A bound passed at attach replaces the 1024, so a count past it fails with that bound.
-    [Test]
-    public void Read_CountAbovePassedBound_FailsWithThatBound()
-    {
-        var game = _fakeGame.Attach(new ValueBounds { MaxElements = 2 });
-        _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntArrayOffset + 0x8, 3);
-
-        Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("IntArray").Read<int[]>().UnwrapErr().Message,
-            Does.EndWith("IntArray has 3 elements, past the limit of 2."));
     }
 
     // 1025 elements is past the bound of 1024, so the read fails with both numbers before it reads the elements.
@@ -301,7 +289,7 @@ public sealed class ArrayKindTests(
         var game = _fakeGame.Attach(Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", arrayType));
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("IntArray").Read<int[]>().UnwrapErr().Message,
+            game.GWorld.Member("GameMode").Member("Data").Member("IntArray").Read<int[]>().UnwrapErr().Message,
             Is.EqualTo($"Can't read GWorld.GameMode.Data.IntArray. Can't read ArrayProperty: the profile doesn't have offsets.{arrayType}.Inner."));
     }
 }

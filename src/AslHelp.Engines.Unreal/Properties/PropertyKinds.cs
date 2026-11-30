@@ -79,11 +79,6 @@ file sealed class UnsupportedKind : PropertyKind
 {
     public override IReadOnlyList<string> ClassNames { get; } = [];
 
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitUnsupported(property);
-    }
-
     public override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader)
     {
         return new FailedAccess(property, ValueError.Unsupported(property.Name, property.ClassName));

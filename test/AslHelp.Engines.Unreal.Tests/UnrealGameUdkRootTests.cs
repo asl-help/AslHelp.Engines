@@ -19,12 +19,12 @@ public sealed class UnrealGameUdkRootTests
     [Test]
     public void Path_GWorldAndGEngine_StartsAtTheGlobal()
     {
-        var world = _game.GWorld.Path.Read<Address>();
-        var engine = _game.GEngine.Path.CreateWatcher(new ManualTicks()).Current;
+        var world = _game.GWorld.Read<Address>();
+        var engine = _game.GEngine.CreateWatcher(new ManualTicks()).Current;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(_game.GWorld.Path.ToString(), Is.EqualTo("GWorld"));
+            Assert.That(_game.GWorld.ToString(), Is.EqualTo("GWorld"));
             Assert.That(_game.GEngine.ToString(), Is.EqualTo("GEngine"));
             Assert.That(world.Unwrap(), Is.EqualTo(_fakeGame.World));
             Assert.That(engine, Is.EqualTo(_fakeGame.Engine));
@@ -35,13 +35,13 @@ public sealed class UnrealGameUdkRootTests
     [Test]
     public void Read_PathOfARootAsInt_Fails()
     {
-        Assert.That(_game.GEngine.Path.Read<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
+        Assert.That(_game.GEngine.Read<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
     }
     // GEngine points at an object of GameEngine and its base Engine declares Game.
     [Test]
     public void GEngine_Path_ReadsAMemberThroughTheEngineObject()
     {
-        var intValue = _game.GEngine.Path.Member("Game").Member("FixtureData").Member("IntValue");
+        var intValue = _game.GEngine.Member("Game").Member("FixtureData").Member("IntValue");
 
         using (Assert.EnterMultipleScope())
         {
@@ -54,7 +54,7 @@ public sealed class UnrealGameUdkRootTests
     [Test]
     public void GEngine_NullSlot_FailsThenReadsOnceTheSlotIsSet()
     {
-        var game = _game.GEngine.Path.Member("Game");
+        var game = _game.GEngine.Member("Game");
         _fakeGame.Memory.WritePointer(_fakeGame.GEngineSlot, Address.Zero);
 
         var failure = game.Member("GoalScore").Read<int>();

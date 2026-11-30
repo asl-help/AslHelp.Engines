@@ -135,7 +135,7 @@ public sealed class UnrealGameLookupEdgeTests(
     {
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
 
-        var value = SubsystemGame().FindSubsystem("fixturesubsystem").Unwrap().Path.Member("subsystemvalue");
+        var value = SubsystemGame().FindSubsystem("fixturesubsystem").Unwrap().Member("subsystemvalue");
 
         Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(FakeGame.SubsystemValue));
     }
@@ -191,7 +191,7 @@ public sealed class UnrealGameLookupEdgeTests(
         _fakeGame.Memory.WriteInt32(other + FakeGame.SubsystemValueOffset, 17);
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, other));
 
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
 
         Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(17));
     }
@@ -203,7 +203,7 @@ public sealed class UnrealGameLookupEdgeTests(
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
         _fakeGame.FailSubsystemPairs();
 
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
 
         Assert.That(value.Read<int>().UnwrapErr().Message, Does.Contain("Can't read SubsystemMap of the object at"));
     }
@@ -212,7 +212,7 @@ public sealed class UnrealGameLookupEdgeTests(
     [Test]
     public void FindSubsystem_ClassNotLoaded_FailsWithTheClassLookup()
     {
-        var value = SubsystemGame().FindSubsystem("Missing").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("Missing").Unwrap().Member("SubsystemValue");
 
         Assert.That(value.Read<int>().UnwrapErr().Message, Does.EndWith("Can't find a loaded class called Missing."));
     }

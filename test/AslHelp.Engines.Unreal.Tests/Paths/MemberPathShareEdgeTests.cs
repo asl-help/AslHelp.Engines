@@ -214,7 +214,7 @@ public sealed class MemberPathShareEdgeTests(
     public void CreateWatcher_NullRootUnderARootWatcher_ReadsTheRootOnce()
     {
         ManualTicks ticks = new();
-        var root = _game.GWorld.Path.CreateWatcher(ticks);
+        var root = _game.GWorld.CreateWatcher(ticks);
         var hp = Data("Hp").CreateWatcher(ticks);
         var speed = Data("Speed").CreateWatcher(ticks);
         _fakeGame.Memory.WritePointer(_fakeGame.GWorldSlot, Address.Zero);
@@ -240,7 +240,7 @@ public sealed class MemberPathShareEdgeTests(
         ManualTicks ticks = new();
         var hp = Data("Hp").CreateWatcher(ticks);
         var speed = Data("Speed").CreateWatcher(ticks);
-        var root = _game.GWorld.Path.CreateWatcher(ticks);
+        var root = _game.GWorld.CreateWatcher(ticks);
         (_, _, _) = (hp.Current, speed.Current, root.Current);
         ticks.Value++;
 
@@ -359,7 +359,7 @@ public sealed class MemberPathShareEdgeTests(
     [Test]
     public void Count_BeforeAMemberCalledCount_StaysAnotherPath()
     {
-        var intArray = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntArray");
+        var intArray = _game.GWorld.Member("GameMode").Member("Data").Member("IntArray");
         ManualTicks ticks = new();
         var count = intArray.Count.CreateWatcher(ticks);
         var member = intArray.Member("Count");
@@ -377,7 +377,7 @@ public sealed class MemberPathShareEdgeTests(
     [Test]
     public void Item_TextKeyOfAnIndex_StaysAnotherPath()
     {
-        var intArray = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntArray");
+        var intArray = _game.GWorld.Member("GameMode").Member("Data").Member("IntArray");
         ManualTicks ticks = new();
         var index = intArray.Item(1).CreateWatcher(ticks);
         var key = intArray.Item("1");
@@ -396,7 +396,7 @@ public sealed class MemberPathShareEdgeTests(
     [TestCase("")]
     public void Member_NameThatOnlyLooksEqual_FailsWithItsOwnText(string name)
     {
-        var data = _game.GWorld.Path.Member("GameMode").Member("Data");
+        var data = _game.GWorld.Member("GameMode").Member("Data");
         var hp = data.Member("Hp").CreateWatcher(new ManualTicks());
 
         var other = data.Member(name);
@@ -412,7 +412,7 @@ public sealed class MemberPathShareEdgeTests(
     [Test]
     public void Member_NameInOtherCase_ReadsTheSameValue()
     {
-        var hp = _game.GWorld.Path.Member("GameMode").Member("Data").Member("hp");
+        var hp = _game.GWorld.Member("GameMode").Member("Data").Member("hp");
 
         using (Assert.EnterMultipleScope())
         {
@@ -445,7 +445,7 @@ public sealed class MemberPathShareEdgeTests(
 
     private IMemberPath Data(params string[] names)
     {
-        var path = _game.GWorld.Path.Member("GameMode").Member("Data");
+        var path = _game.GWorld.Member("GameMode").Member("Data");
 
         foreach (string name in names)
         {
@@ -457,7 +457,7 @@ public sealed class MemberPathShareEdgeTests(
 
     private IMemberPath Item(long index, string name)
     {
-        return _game.GWorld.Path.Member("GameMode").Member("Data").Member("Items").Item(index).Member(name);
+        return _game.GWorld.Member("GameMode").Member("Data").Member("Items").Item(index).Member(name);
     }
 
     // Read 30 watchers over many ticks after 2 ticks that resolve the classes and return the bytes the ticks allocated.

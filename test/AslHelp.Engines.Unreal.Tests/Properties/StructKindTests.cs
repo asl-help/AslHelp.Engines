@@ -28,7 +28,7 @@ public sealed class StructKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -254,7 +254,7 @@ public sealed class StructKindTests(
         var game = _fakeGame.Attach(Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", structType));
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("Coord").Member("X").Read<int>().UnwrapErr().Message,
+            game.GWorld.Member("GameMode").Member("Data").Member("Coord").Member("X").Read<int>().UnwrapErr().Message,
             Is.EqualTo(
                 "Can't read GWorld.GameMode.Data.Coord.X at GWorld.GameMode.Data.Coord. "
                 + $"Can't read StructProperty: the profile doesn't have offsets.{structType}.Struct."));

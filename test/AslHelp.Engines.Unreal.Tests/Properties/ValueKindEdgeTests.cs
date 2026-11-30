@@ -23,7 +23,7 @@ public sealed class ValueKindEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private IMemberPath Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -211,7 +211,7 @@ public sealed class ValueKindEdgeTests(
     public void CreateWatcher_BoxedClearedThenGood_FillsWithoutChange()
     {
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Speed").CreateWatcher(ticks);
+        var watcher = _game.GWorld.Member("GameMode").Member("Data").Member("Speed").CreateWatcher(ticks);
         watcher.FailAction = FailAction.Clear;
         _ = watcher.Current;
 

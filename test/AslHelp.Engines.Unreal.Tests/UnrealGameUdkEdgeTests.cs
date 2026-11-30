@@ -39,8 +39,8 @@ public sealed class UnrealGameUdkEdgeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(game.GWorld.Path.Read<Address>().UnwrapErr().Message, Does.StartWith($"Can't read GWorld. Can't find GWorld in {ModuleName}. "));
-            Assert.That(game.GEngine.Path.Read<Address>().IsOk, Is.True);
+            Assert.That(game.GWorld.Read<Address>().UnwrapErr().Message, Does.StartWith($"Can't read GWorld. Can't find GWorld in {ModuleName}. "));
+            Assert.That(game.GEngine.Read<Address>().IsOk, Is.True);
         }
     }
 
@@ -52,7 +52,7 @@ public sealed class UnrealGameUdkEdgeTests
 
         var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap();
 
-        var intValue = game.GWorld.Path.Member("Game").Member("FixtureData").Member("IntValue");
+        var intValue = game.GWorld.Member("Game").Member("FixtureData").Member("IntValue");
 
         Assert.That(intValue.Read<int>().Unwrap(), Is.EqualTo(IntValue));
     }

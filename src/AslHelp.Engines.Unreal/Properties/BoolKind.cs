@@ -13,12 +13,6 @@ internal sealed class BoolKind : LayoutKind<BoolShape>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<bool>(property);
-    }
-
     /// <summary>
     ///     Reads the 4-byte mask or the byte offset and field mask, whichever the engine of the profile uses.
     /// </summary>

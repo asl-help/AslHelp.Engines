@@ -21,12 +21,6 @@ internal sealed class StructKind : LayoutKind<int>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitStruct(property);
-    }
-
     /// <summary>
     ///     Reads the offset of the pointer to the struct type in a struct property.
     /// </summary>

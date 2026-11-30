@@ -20,12 +20,6 @@ internal sealed class SetKind : LayoutKind<SetPropertyLayout>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitCollection(property);
-    }
-
     /// <summary>
     ///     Reads the offsets of the element property, the set layout and the set.
     /// </summary>
@@ -61,7 +55,7 @@ internal sealed class SetKind : LayoutKind<SetPropertyLayout>
             return error;
         }
 
-        SparseArray sparseArray = new(property.Name, layout.Set.SparseArray, property.Offset + layout.Set.Elements, classReader.Bounds.MaxElements);
+        SparseArray sparseArray = new(property.Name, layout.Set.SparseArray, property.Offset + layout.Set.Elements, ClassReader.MaxElements);
 
         return element.Accept(new SetAccessFactory(property, sparseArray, slotSize, elementProperty.ClassName));
     }

@@ -67,8 +67,8 @@ internal abstract class PathRoot
     ///     one, because <c>GWorld</c> is a passing world or null while a level loads. Keeps the subsystem while its class stays the same.
     /// </remarks>
     /// <param name="classReader">The reader of the game.</param>
-    /// <param name="gEngine">The root at <c>GEngine</c>.</param>
-    /// <param name="gWorld">The root at <c>GWorld</c>.</param>
+    /// <param name="gEngine">The path that starts at <c>GEngine</c>.</param>
+    /// <param name="gWorld">The path that starts at <c>GWorld</c>.</param>
     /// <param name="subsystemMapOffset">The offset of the subsystem map in the game instance.</param>
     /// <param name="className">The name of the class of the subsystem.</param>
     /// <returns>
@@ -76,8 +76,8 @@ internal abstract class PathRoot
     /// </returns>
     public static PathRoot Subsystem(
         ClassReader classReader,
-        UnrealRoot gEngine,
-        UnrealRoot gWorld,
+        IMemberPath gEngine,
+        IMemberPath gWorld,
         int subsystemMapOffset,
         string className)
     {
@@ -131,8 +131,8 @@ file sealed class ObjectRoot(
 
 file sealed class SubsystemRoot(
     ClassReader classReader,
-    UnrealRoot gEngine,
-    UnrealRoot gWorld,
+    IMemberPath gEngine,
+    IMemberPath gWorld,
     int subsystemMapOffset,
     string className) : PathRoot
 {
@@ -192,7 +192,7 @@ file sealed class SubsystemRoot(
     // engine when neither reads.
     private Result<Address> ReadGameInstance()
     {
-        _engineInstance ??= gEngine.Path.Member("GameInstance");
+        _engineInstance ??= gEngine.Member("GameInstance");
 
         var fromEngine = _engineInstance.Read<Address>();
 
@@ -201,7 +201,7 @@ file sealed class SubsystemRoot(
             return gameInstance;
         }
 
-        _worldInstance ??= gWorld.Path.Member("OwningGameInstance");
+        _worldInstance ??= gWorld.Member("OwningGameInstance");
 
         var fromWorld = _worldInstance.Read<Address>();
 
@@ -230,7 +230,7 @@ file sealed class SubsystemRoot(
                 SubsystemMapName,
                 layout.Set.SparseArray,
                 subsystemMapOffset + layout.Pairs + layout.Set.Elements,
-                classReader.Bounds.MaxElements);
+                ClassReader.MaxElements);
         }
 
         if (!_subsystemMap.ReadSlots(memory, gameInstance).TryUnwrap(out var slots, out var slotsError))

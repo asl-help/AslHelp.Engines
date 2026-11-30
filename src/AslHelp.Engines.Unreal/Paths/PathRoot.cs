@@ -2,6 +2,7 @@ using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
+using AslHelp.Logging;
 using AslHelp.Memory;
 using AslHelp.Memory.Locating;
 using System;
@@ -26,19 +27,23 @@ internal abstract class PathRoot
     /// </summary>
     /// <remarks>
     ///     Reads the pointer in the slot on each read, so an object that the game sets later shows up.
+    ///     Writes the address of the global to <paramref name="logger"/> on the first read that finds the slot,
+    ///     like attach does for the name table and the object array.
     /// </remarks>
     /// <param name="globalSlot">The slot of the global.</param>
-    /// <param name="globalName">The name of the global, like <c>GWorld</c>, for the error when the slot isn't found.</param>
+    /// <param name="globalName">The name of the global, like <c>GWorld</c>, for the log line and the error when the slot isn't found.</param>
     /// <param name="moduleName">The name of the module that the slot is searched in.</param>
+    /// <param name="logger">The logger for the line of the global or <see langword="null"/> to log nothing.</param>
     /// <returns>
     ///     The root.
     /// </returns>
     public static PathRoot Global(
         GlobalPointer globalSlot,
         string globalName,
-        string moduleName)
+        string moduleName,
+        Logger? logger)
     {
-        return new GlobalRoot(globalSlot, globalName, moduleName);
+        return new GlobalRoot(globalSlot, globalName, moduleName, logger);
     }
 
     /// <summary>
@@ -88,14 +93,16 @@ internal abstract class PathRoot
 file sealed class GlobalRoot(
     GlobalPointer globalSlot,
     string globalName,
-    string moduleName) : PathRoot
+    string moduleName,
+    Logger? logger) : PathRoot
 {
     private ResultError? _cause;
     private ResultError? _error;
+    private bool _isLocated;
 
     public override Result<Address> Read()
     {
-        if (globalSlot.Locate().TryUnwrapErr(out var cause))
+        if (!globalSlot.Locate().TryUnwrap(out var globalAddress, out var cause))
         {
             // Keep the error until the next search, because the slot returns the same cause until then.
             if (!ReferenceEquals(cause, _cause))
@@ -105,6 +112,13 @@ file sealed class GlobalRoot(
             }
 
             return _error!;
+        }
+
+        // Write the global only on the first read that finds it, because the slot keeps its address after that.
+        if (!_isLocated)
+        {
+            _isLocated = true;
+            logger?.Log(LogLevel.Debug, $"{SR.FormatLogGlobalLocated(globalName, globalAddress)}");
         }
 
         return globalSlot.ReadPointer();

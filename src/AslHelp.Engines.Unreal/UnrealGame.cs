@@ -3,6 +3,7 @@ using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Paths;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
+using AslHelp.Logging;
 using AslHelp.Memory;
 using AslHelp.Memory.Locating;
 using System;
@@ -102,6 +103,10 @@ public sealed class UnrealGame
     /// <param name="memory">The memory of the game.</param>
     /// <param name="module">The module that the routes of the globals start at, usually the executable.</param>
     /// <param name="profile">The profile of the build of the game.</param>
+    /// <param name="logger">
+    ///     The logger for each global that attach finds and each route it tries. The globals that attach doesn't search,
+    ///     like <c>GWorld</c> and <c>GEngine</c>, write their lines on the first read that needs them. Pass <see langword="null"/> to log nothing.
+    /// </param>
     /// <returns>
     ///     The game or a failure when the name table or the object array isn't found, name 0 doesn't read or isn't <c>None</c>
     ///     or a layout of <paramref name="profile"/> doesn't fit the pointer size of <paramref name="memory"/>.
@@ -112,25 +117,30 @@ public sealed class UnrealGame
     public static Result<UnrealGame> Attach(
         IMemoryReader memory,
         MemoryModule module,
-        UnrealProfile profile)
+        UnrealProfile profile,
+        Logger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(module);
         ArgumentNullException.ThrowIfNull(profile);
 
-        if (!profile.NameTableLocator.Locate(memory, module).TryUnwrap(out var nameTableGlobal, out var error))
+        if (!profile.NameTableLocator.Locate(memory, module, logger).TryUnwrap(out var nameTableGlobal, out var error))
         {
             return AttachError.GlobalNotLocated(profile.NameTableShape.Global, module.Name, error);
         }
 
-        if (!profile.ObjectArrayLocator.Locate(memory, module).TryUnwrap(out var objectArrayGlobal, out error))
+        logger?.Log(LogLevel.Debug, $"{SR.FormatLogGlobalLocated(profile.NameTableShape.Global, nameTableGlobal)}");
+
+        if (!profile.ObjectArrayLocator.Locate(memory, module, logger).TryUnwrap(out var objectArrayGlobal, out error))
         {
             return AttachError.GlobalNotLocated(profile.ObjectArrayGlobal, module.Name, error);
         }
 
+        logger?.Log(LogLevel.Debug, $"{SR.FormatLogGlobalLocated(profile.ObjectArrayGlobal, objectArrayGlobal)}");
+
         // Locate GWorld and GEngine on the 1st read, so a game whose route of 1 of them misses still attaches and reads through the other.
-        GlobalPointer gWorldSlot = new(memory, module, profile.WorldLocator, _globalRetryInterval);
-        GlobalPointer gEngineSlot = new(memory, module, profile.EngineLocator, _globalRetryInterval);
+        GlobalPointer gWorldSlot = new(memory, module, profile.WorldLocator, _globalRetryInterval, logger);
+        GlobalPointer gEngineSlot = new(memory, module, profile.EngineLocator, _globalRetryInterval, logger);
 
         var nameTable = profile.NameTableShape.Create(memory, nameTableGlobal);
 
@@ -149,7 +159,7 @@ public sealed class UnrealGame
         StructReader structReader = new(memory, objectReader, profile.StructLayout, profile.ChildLayout);
 
         SerialNumberBlocks? serialNumberBlocks = profile.SerialNumberBlocksLocator is { } serialNumberBlocksLocator
-            ? new(memory, new GlobalPointer(memory, module, serialNumberBlocksLocator, _globalRetryInterval))
+            ? new(memory, new GlobalPointer(memory, module, serialNumberBlocksLocator, _globalRetryInterval, logger), module.Name, logger)
             : null;
 
         var objectArrayAddress = objectArrayGlobal + profile.ObjectArrayOffset;
@@ -176,8 +186,8 @@ public sealed class UnrealGame
             propertyReader,
             objectArray,
             classReader,
-            PathRoot.Global(gWorldSlot, UnrealProfile.WorldGlobal, module.Name),
-            PathRoot.Global(gEngineSlot, UnrealProfile.EngineGlobal, module.Name),
+            PathRoot.Global(gWorldSlot, UnrealProfile.WorldGlobal, module.Name, logger),
+            PathRoot.Global(gEngineSlot, UnrealProfile.EngineGlobal, module.Name, logger),
             profile.SubsystemMapOffset);
     }
 

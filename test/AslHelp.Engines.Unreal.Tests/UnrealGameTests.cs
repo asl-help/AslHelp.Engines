@@ -3,6 +3,7 @@ using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
+using AslHelp.Logging;
 using AslHelp.Memory;
 using NUnit.Framework;
 using System.Linq;
@@ -248,6 +249,46 @@ public sealed class UnrealGameTests(
         _ = game.GWorld.Read<Address>();
 
         Assert.That(memory.ReadsAt(_module), Is.EqualTo(searches));
+    }
+
+    // GWorld writes its global to the logger on the first read that finds it and not on later reads, because the slot keeps its address.
+    [Test]
+    public void Attach_Logger_WritesGWorldOnceOnTheFirstRead()
+    {
+        using Logger logger = new();
+        LineSink sink = new();
+        logger.AddSink(sink);
+        string line = $"global located: GWorld: {_gWorld}";
+        var game = UnrealGame.Attach(
+            MemoryWithGame(),
+            Module,
+            SingleDocument.Read(Document("uproperty", "indirect", "flat")).Unwrap(),
+            logger).Unwrap();
+        bool isWrittenByAttach = sink.Lines.Contains(line);
+
+        _ = game.GWorld.Read<Address>().Unwrap();
+        _ = game.GWorld.Read<Address>().Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(isWrittenByAttach, Is.False);
+            Assert.That(sink.Lines.Count(text => text == line), Is.EqualTo(1));
+        }
+    }
+
+    // Attach writes the name table and the object array it locates to the logger, each with the address of its global.
+    [Test]
+    public void Attach_Logger_WritesTheLocatedGlobals()
+    {
+        using Logger logger = new();
+        LineSink sink = new();
+        logger.AddSink(sink);
+
+        _ = UnrealGame.Attach(MemoryWithGame(), Module, SingleDocument.Read(Document("uproperty", "indirect", "flat")).Unwrap(), logger).Unwrap();
+
+        Assert.That(
+            sink.Lines,
+            Is.SupersetOf((string[])[$"global located: NameTable: {_names}", $"global located: GUObjectArray: {_gUObjectArray}"]));
     }
 
     // A global with 2 routes attaches when only the 2nd matches, as GUObjectArray of 4.8 to 4.10 needs.

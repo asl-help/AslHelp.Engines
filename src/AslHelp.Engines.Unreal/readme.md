@@ -32,6 +32,7 @@ var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
 - The executables of 4.0 to 4.7 don't have a version stamp, so pass the version as shown below.
 - A development build doesn't have its configuration in the name of its executable, so pass `UnrealConfiguration.Development` for it as shown below.
 - `Attach` reads name 0, which is `None` in every build, and fails when it isn't, because the document of another build can still find the globals. A game that's still starting fails with an `AttachError` whose `IsNotReady` is true until its names read, so attach again a little later then. A read through `GWorld` or `GEngine` fails until the game sets them.
+- Pass a `Logger` of AslHelp.Logging as the last argument of `Attach` to log each global it finds and each route it tries. The globals that attach doesn't search, like `GWorld` and `GEngine`, log on the first read that needs them.
 
 To pass the version or the configuration, or to add your own documents:
 

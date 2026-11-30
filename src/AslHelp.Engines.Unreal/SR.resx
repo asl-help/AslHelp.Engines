@@ -84,6 +84,9 @@
   <data name="CollectionTooManySlots" xml:space="preserve">
     <value>{0} has {1} slots, past the limit of {2}.</value>
   </data>
+  <data name="LogGlobalLocated" xml:space="preserve">
+    <value>global located: {0}: {1}</value>
+  </data>
   <data name="NameArrayHeaderUnreadable" xml:space="preserve">
     <value>Can't read the header of the name array at {0}: reading {1} failed. {2}</value>
   </data>

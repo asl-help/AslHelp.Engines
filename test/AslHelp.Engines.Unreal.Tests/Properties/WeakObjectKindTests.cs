@@ -1,9 +1,11 @@
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Paths;
+using AslHelp.Logging;
 using AslHelp.Memory;
 using AslHelp.Memory.Locating;
 using NUnit.Framework;
 using System;
+using System.Linq;
 using System.Text.Json;
 using static AslHelp.Engines.Unreal.Tests.JsonEdits;
 
@@ -129,6 +131,46 @@ public sealed class WeakObjectKindTests(
             Is.EqualTo($"Can't read GWorld.GameMode.Data.WeakItem. No block contains {block + (1 * sizeof(int))}."));
     }
 
+    // Attach doesn't search the blocks global, so the first weak pointer read writes the global to the logger and a second read doesn't.
+    [Test]
+    public void Read_SerialNumberBlocksWithLogger_WritesTheGlobalOnceOnTheFirstRead()
+    {
+        using Logger logger = new();
+        LineSink sink = new();
+        logger.AddSink(sink);
+        string line = $"global located: GSerialNumberBlocksForDebugVisualizersRoot: {_fakeGame.Module.Range.Start + 0x900}";
+        var game = AttachWithSerialNumberBlocks(out _, logger: logger);
+        bool isWrittenByAttach = sink.Lines.Contains(line);
+        var weakItem = game.GWorld.Member("GameMode").Member("Data").Member("WeakItem");
+
+        _ = weakItem.Read<Address>().Unwrap();
+        _ = weakItem.Read<Address>().Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(isWrittenByAttach, Is.False);
+            Assert.That(sink.Lines.Count(text => text == line), Is.EqualTo(1));
+        }
+    }
+
+    // A blocks global that isn't found fails a weak pointer read with the global and the module, like a missing GWorld does.
+    [Test]
+    public void Read_SerialNumberBlocksGlobalNotFound_FailsWithTheGlobalAndTheModule()
+    {
+        string document = Set(
+            Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", "FUObjectItem", "SerialNumber"),
+            """{ "4.0": [{ "forward": "F1 F2 F3 ????????", "offset": 3 }, { "read": "global" }] }""",
+            "globals",
+            "GSerialNumberBlocksForDebugVisualizersRoot");
+        var game = _fakeGame.Attach(document);
+
+        Assert.That(
+            game.GWorld.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().UnwrapErr().Message,
+            Does.StartWith(
+                "Can't read GWorld.GameMode.Data.WeakItem. "
+                + $"Can't find GSerialNumberBlocksForDebugVisualizersRoot in {_fakeGame.Module.Name}. No route located the address."));
+    }
+
     // An object root only reads its slot, so it reads on a 4.0 document whose blocks global isn't found and doesn't search for the global.
     [Test]
     public void Read_ObjectRootWithoutTheBlocksGlobal_ReadsWithoutTheBlocks()
@@ -165,8 +207,13 @@ public sealed class WeakObjectKindTests(
         memory.WritePointer(table + memory.Layout.PointerSize, secondBlock);
         memory.WriteInt32(secondBlock + sizeof(int), 91);
 
-        var locator = JsonSerializer.Deserialize<MemoryLocator>("""{ "4.0": [{ "forward": "F1 F2 F3 ????????", "offset": 3 }, { "read": "global" }] }""")!;
-        SerialNumberBlocks blocks = new(memory, new GlobalPointer(memory, _fakeGame.Module, locator, TimeSpan.Zero));
+        var locator = JsonSerializer.Deserialize<MemoryLocator>(
+            """{ "4.0": [{ "forward": "F1 F2 F3 ????????", "offset": 3 }, { "read": "global" }] }""")!;
+        SerialNumberBlocks blocks = new(
+            memory,
+            new GlobalPointer(memory, _fakeGame.Module, locator, TimeSpan.Zero),
+            _fakeGame.Module.Name,
+            logger: null);
 
         using (Assert.EnterMultipleScope())
         {
@@ -177,7 +224,7 @@ public sealed class WeakObjectKindTests(
 
     // Attach with a document whose items don't have serial numbers and whose GSerialNumberBlocksForDebugVisualizersRoot points at a
     // table with 1 block for the indices 0 to 16383.
-    private UnrealGame AttachWithSerialNumberBlocks(out Address block, bool allocateBlock = true)
+    private UnrealGame AttachWithSerialNumberBlocks(out Address block, bool allocateBlock = true, Logger? logger = null)
     {
         var memory = _fakeGame.Memory;
         var root = _fakeGame.Module.Range.Start + 0x900;
@@ -197,6 +244,6 @@ public sealed class WeakObjectKindTests(
             "globals",
             "GSerialNumberBlocksForDebugVisualizersRoot");
 
-        return _fakeGame.Attach(document);
+        return _fakeGame.Attach(document, logger);
     }
 }

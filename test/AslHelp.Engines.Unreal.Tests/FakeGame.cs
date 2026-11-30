@@ -2,6 +2,7 @@ using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
+using AslHelp.Logging;
 using AslHelp.Memory;
 using AslHelp.Memory.Locating;
 using System;
@@ -900,12 +901,13 @@ internal sealed class FakeGame
     ///     Attaches to the game with <paramref name="document"/>, like a document of <see cref="Document"/> with a change.
     /// </summary>
     /// <param name="document">The profile document.</param>
+    /// <param name="logger">The logger of the attach or <see langword="null"/> to log nothing.</param>
     /// <returns>
     ///     The game.
     /// </returns>
-    public UnrealGame Attach(string document)
+    public UnrealGame Attach(string document, Logger? logger = null)
     {
-        return UnrealGame.Attach(Memory, Module, SingleDocument.Read(document).Unwrap()).Unwrap();
+        return UnrealGame.Attach(Memory, Module, SingleDocument.Read(document).Unwrap(), logger).Unwrap();
     }
 
     /// <summary>

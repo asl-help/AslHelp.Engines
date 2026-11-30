@@ -3,7 +3,6 @@ using System;
 using System.Formats.Tar;
 using System.IO;
 using System.IO.Compression;
-using ZstdSharp;
 
 namespace AslHelp.Engines.Fixtures.Cli.Tests;
 
@@ -129,7 +128,7 @@ internal sealed class TestFolder
     public static void CraftArchive(string path, Action<TarWriter> write)
     {
         using FileStream file = new(path, FileMode.CreateNew);
-        using CompressionStream compression = new(file, Archive.CompressionLevel);
+        using ZstandardStream compression = new(file, new ZstandardCompressionOptions { Quality = Archive.ZstdQuality }, leaveOpen: false);
         using TarWriter writer = new(compression, TarEntryFormat.Pax);
 
         write(writer);

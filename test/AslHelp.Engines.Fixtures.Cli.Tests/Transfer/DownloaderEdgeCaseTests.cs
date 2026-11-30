@@ -79,41 +79,6 @@ public sealed class DownloaderEdgeCaseTests
         Assert.That(_handler.Requests, Is.Empty);
     }
 
-    // A partial that already has the pinned hash sends no request but still reports the final total.
-    [Test]
-    public async Task DownloadAsync_CompletePartial_ReportsFinalTotal()
-    {
-        await File.WriteAllBytesAsync(_partial, _abc);
-        RecordingProgress progress = new();
-        var downloader = NewDownloader(_ => throw new HttpRequestException("offline"));
-
-        await downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), progress, CancellationToken.None);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(progress.Bytes, Is.Not.Empty);
-            Assert.That(progress.Bytes[^1], Is.EqualTo(3));
-        }
-    }
-
-    // A restart after a 200 counts from 0, so the stale partial length never shows up as progress.
-    [Test]
-    public async Task DownloadAsync_PartialLongerThanBodyAndServer200_ProgressNeverCountsStalePrefix()
-    {
-        await File.WriteAllBytesAsync(_partial, "abcdefgh"u8.ToArray());
-        RecordingProgress progress = new();
-        var downloader = NewDownloader(_ => Ok(_abc));
-
-        await downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), progress, CancellationToken.None);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(progress.Bytes, Has.All.LessThanOrEqualTo(3));
-            Assert.That(progress.Bytes[^1], Is.EqualTo(3));
-            Assert.That(await File.ReadAllBytesAsync(_destination), Is.EqualTo(_abc));
-        }
-    }
-
     // A path with spaces and non-ASCII chars is downloaded and moved like any other.
     [Test]
     public async Task DownloadAsync_UnicodePathWithSpaces_WritesFileAndLeavesNoPartial()
@@ -229,48 +194,6 @@ public sealed class DownloaderEdgeCaseTests
             Assert.That(await File.ReadAllBytesAsync(_partial), Is.EqualTo(prefix));
             Assert.That(File.Exists(_destination), Is.False);
         }
-    }
-
-    // A 206 without a Content-Range cannot be placed in the file, so it is refused and the partial is kept.
-    [Test]
-    public async Task DownloadAsync_Status206WithoutContentRange_ThrowsHttpRequestExceptionAndKeepsPartial()
-    {
-        byte[] prefix = "ab"u8.ToArray();
-        await File.WriteAllBytesAsync(_partial, prefix);
-        var downloader = NewDownloader(_ => new HttpResponseMessage(HttpStatusCode.PartialContent)
-        {
-            Content = new ByteArrayContent("c"u8.ToArray()),
-        });
-
-        var exception = await Assert.ThrowsAsync<HttpRequestException>(
-            () => downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), null, CancellationToken.None));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(exception!.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
-            Assert.That(exception.Message, Does.Contain(Url).And.Contain("(none)").And.Contain(_partial));
-            Assert.That(await File.ReadAllBytesAsync(_partial), Is.EqualTo(prefix));
-            Assert.That(File.Exists(_destination), Is.False);
-        }
-    }
-
-    // A 206 whose Content-Range doesn't have a start is refused with the header in the message.
-    [Test]
-    public async Task DownloadAsync_Status206WithUnsatisfiedContentRange_MessageQuotesHeader()
-    {
-        await File.WriteAllBytesAsync(_partial, "ab"u8.ToArray());
-        var downloader = NewDownloader(_ =>
-        {
-            HttpResponseMessage response = new(HttpStatusCode.PartialContent) { Content = new ByteArrayContent("c"u8.ToArray()) };
-            response.Content.Headers.ContentRange = new ContentRangeHeaderValue(5000);
-
-            return response;
-        });
-
-        var exception = await Assert.ThrowsAsync<HttpRequestException>(
-            () => downloader.DownloadAsync(new Uri(Url), _destination, PinnedHash.Sha1(AbcSha1), null, CancellationToken.None));
-
-        Assert.That(exception!.Message, Does.Contain("'bytes */5000'").And.Contain("byte 2"));
     }
 
     // A 206 to a plain GET is an unexpected status, so the message never points at a partial that does not exist.

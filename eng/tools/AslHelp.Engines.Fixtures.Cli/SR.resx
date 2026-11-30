@@ -15,15 +15,6 @@
   <data name="ArchiveDamaged" xml:space="preserve">
     <value>The archive '{0}' is damaged or cut short. Delete it and download or pack it again.</value>
   </data>
-  <data name="ArchiveEntryKind" xml:space="preserve">
-    <value>The archive entry '{0}' is a {1}. Only files and folders can be unpacked.</value>
-  </data>
-  <data name="ArchiveEntryOutside" xml:space="preserve">
-    <value>The archive entry '{0}' points outside the destination. Pack the archive again from a plain folder.</value>
-  </data>
-  <data name="ArchiveEntryTaken" xml:space="preserve">
-    <value>The archive entry '{0}' uses a path that an earlier entry took. Pack the archive again from a plain folder.</value>
-  </data>
   <data name="ArchiveNotReplaced" xml:space="preserve">
     <value>The archive is complete at '{0}' but cannot replace '{1}'. Close what has '{1}' open and rename the file by hand.</value>
   </data>
@@ -135,9 +126,6 @@
   <data name="DockerRemoveFailed" xml:space="preserve">
     <value>Docker did not remove the containers of '{0}'. {1}</value>
   </data>
-  <data name="DownloadBadRange" xml:space="preserve">
-    <value>GET '{0}' returned 206 with Content-Range '{1}' instead of a range from byte {2} to the end of the file. Delete '{3}' and run again.</value>
-  </data>
   <data name="DownloadFailed" xml:space="preserve">
     <value>GET '{0}' failed with status {1} ({2}). Check the URL and try again.</value>
   </data>
@@ -146,6 +134,9 @@
   </data>
   <data name="DownloadNotReplaced" xml:space="preserve">
     <value>The download cannot replace '{0}'. Close what has the file open and run again.</value>
+  </data>
+  <data name="DownloadRangeRefused" xml:space="preserve">
+    <value>GET '{0}' returned {1} ({2}) to a request for the rest from byte {3}. Delete '{4}' and run again.</value>
   </data>
   <data name="DownloadUrlRelative" xml:space="preserve">
     <value>The URL '{0}' is relative. Pass the absolute URL of the file to download.</value>
@@ -164,9 +155,6 @@
   </data>
   <data name="LocalBuild" xml:space="preserve">
     <value>The build stays local, because none of {0}, {1} and {2} is set. Set them to share players through the WebDAV cache.</value>
-  </data>
-  <data name="NoContentRange" xml:space="preserve">
-    <value>(none)</value>
   </data>
   <data name="OutputDescription" xml:space="preserve">
     <value>The folder for the downloads, the install and the players.</value>

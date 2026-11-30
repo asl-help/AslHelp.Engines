@@ -80,7 +80,7 @@ internal sealed class PlayerCache(
     /// <remarks>
     ///     An existing player folder sends no request, unless the archive of a failed upload sits beside it. That archive and the
     ///     manifest go up then. A hit needs the folder or the archive alone and never reads a manifest.
-    ///     A store copy that is damaged, cut short or has a refused entry counts as a miss with a step line.
+    ///     A store copy that is damaged or cut short counts as a miss with a step line.
     ///     The downloaded copy is deleted.
     /// </remarks>
     /// <param name="key">The key of the player.</param>

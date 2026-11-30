@@ -2,6 +2,7 @@ using AslHelp.Engines.Fixtures.Cli.Formats;
 using AslHelp.Engines.Fixtures.Cli.Transfer;
 using NUnit.Framework;
 using System;
+using System.Formats.Tar;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -581,6 +582,33 @@ public sealed class CommandLineTests
             Assert.That(File.Exists(player + ".tar.zst"), Is.False);
             Assert.That(store.Files[RemotePath(toolchain)], Is.Not.EqualTo(damaged));
             Assert.That(toolchain.Calls, Is.Not.Empty);
+        }
+    }
+
+    // A store copy with an entry that the unpack refuses counts as damaged too, so the run builds the player again and its upload
+    // replaces the copy.
+    [Test]
+    public async Task RunAsync_BuildArchiveWithRefusedEntry_RebuildsAndReplacesTheStoreCopy()
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        FakeToolchain toolchain = new("player");
+        FakeCacheStore store = new();
+        string crafted = Path.Combine(_folder.NewFolder(), "refused.tar.zst");
+        TestFolder.CraftArchive(crafted, writer => writer.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "../evil")));
+        byte[] refused = await File.ReadAllBytesAsync(crafted);
+        store.Files[RemotePath(toolchain)] = refused;
+        string player = PlayerPath(toolchain);
+
+        int code = await RunBuildAsync(output, error, toolchain, store);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(code, Is.Zero, error.ToString());
+            Assert.That(output.ToString(), Does.Contain($"Store copy damaged: {RemotePath(toolchain)} (").And.Contain("../evil"));
+            Assert.That(Directory.Exists(player), Is.True);
+            Assert.That(Directory.Exists(player + ".partial"), Is.False);
+            Assert.That(store.Files[RemotePath(toolchain)], Is.Not.EqualTo(refused));
         }
     }
 

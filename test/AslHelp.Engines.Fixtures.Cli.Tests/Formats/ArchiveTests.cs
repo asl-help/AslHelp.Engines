@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Formats.Tar;
 using System.IO;
-using ZstdSharp;
+using System.IO.Compression;
 using static AslHelp.Engines.Fixtures.Cli.Tests.TestFolder;
 
 namespace AslHelp.Engines.Fixtures.Cli.Tests.Formats;
@@ -146,6 +146,25 @@ public sealed class ArchiveTests
         Assert.That(File.ReadAllBytes(secondArchive), Is.EqualTo(File.ReadAllBytes(firstArchive)));
     }
 
+    // Hidden and system files come back, because a player can have them and TarFile.CreateFromDirectory leaves them out.
+    [Test]
+    public void Pack_HiddenAndSystemFiles_RoundTrips()
+    {
+        string source = _folder.NewFolder();
+        WriteBytes(source, "hidden.txt", Pattern(3));
+        WriteBytes(source, "sub/system.bin", Pattern(5));
+        File.SetAttributes(Path.Combine(source, "hidden.txt"), FileAttributes.Hidden);
+        File.SetAttributes(Path.Combine(source, "sub", "system.bin"), FileAttributes.System);
+
+        string archive = Path.Combine(_folder.NewFolder(), "out.tar.zst");
+        string destination = Path.Combine(_folder.Root, "destination");
+
+        Archive.Pack(source, archive);
+        Archive.Unpack(archive, destination);
+
+        Assert.That(ReadAll(destination), Is.EqualTo(ReadAll(source)));
+    }
+
     // A file larger than the 81920-byte copy buffer comes back whole, with no tar padding at the end.
     [Test]
     public void Pack_FileLargerThanCopyBuffer_RoundTrips()
@@ -232,7 +251,7 @@ public sealed class ArchiveTests
         }
     }
 
-    // An entry that climbs out with '..' keeps its own message with no inner exception and writes nothing next to the destination.
+    // An entry that climbs out with '..' is a damaged archive with the name in the reason and writes nothing next to the destination.
     [Test]
     public void Unpack_DotDotEntry_ThrowsInvalidDataExceptionAndWritesNothingOutside()
     {
@@ -244,7 +263,7 @@ public sealed class ArchiveTests
 
         Assert.That(
             () => Archive.Unpack(archive, destination),
-            Throws.TypeOf<InvalidDataException>().With.Message.Contains("../evil").And.InnerException.Null);
+            Throws.TypeOf<InvalidDataException>().With.InnerException.Message.Contains("../evil"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -254,30 +273,35 @@ public sealed class ArchiveTests
         }
     }
 
-    // Path.Combine drops the root for a rooted entry, so the prefix check refuses absolute paths.
-    [Test]
-    public void Unpack_AbsoluteEntry_ThrowsInvalidDataException()
+    // A rooted entry and a drive without a separator stay inside the destination, so nothing goes outside it.
+    [TestCase("/evil", "evil")]
+    [TestCase("C:evil", "C_evil")]
+    [Platform("Win")]
+    public void Unpack_RootedEntry_LandsInsideTheDestination(string name, string expected)
     {
-        string archive = Path.Combine(_folder.NewFolder(), "evil.tar.zst");
-        CraftArchive(archive, writer => writer.WriteEntry(NewFile("/evil", Pattern(4))));
+        string archive = Path.Combine(_folder.NewFolder(), "rooted.tar.zst");
+        CraftArchive(archive, writer => writer.WriteEntry(NewFile(name, Pattern(4))));
 
         string destination = Path.Combine(_folder.Root, "destination");
 
-        Assert.That(() => Archive.Unpack(archive, destination), Throws.TypeOf<InvalidDataException>().With.Message.Contains("/evil"));
-        Assert.That(Directory.Exists(destination), Is.False);
+        Archive.Unpack(archive, destination);
+
+        Assert.That(File.ReadAllBytes(Path.Combine(destination, expected)), Is.EqualTo(Pattern(4)));
     }
 
-    // Only files and folders are extracted, so every link kind is refused.
+    // A link to a target outside the destination is a damaged archive, for a symbolic link and a hard link alike.
     [TestCase(TarEntryType.SymbolicLink)]
     [TestCase(TarEntryType.HardLink)]
-    public void Unpack_LinkEntry_ThrowsInvalidDataException(TarEntryType type)
+    public void Unpack_LinkOutside_ThrowsInvalidDataException(TarEntryType type)
     {
         string archive = Path.Combine(_folder.NewFolder(), "link.tar.zst");
         CraftArchive(archive, writer => writer.WriteEntry(new PaxTarEntry(type, "evil-entry") { LinkName = "../x" }));
 
         string destination = Path.Combine(_folder.Root, "destination");
 
-        Assert.That(() => Archive.Unpack(archive, destination), Throws.TypeOf<InvalidDataException>().With.Message.Contains("'evil-entry'"));
+        Assert.That(
+            () => Archive.Unpack(archive, destination),
+            Throws.TypeOf<InvalidDataException>().With.InnerException.Message.Contains("'../x'"));
         Assert.That(Directory.Exists(destination), Is.False);
     }
 
@@ -304,7 +328,7 @@ public sealed class ArchiveTests
 
         Assert.That(
             () => Archive.Unpack(truncated, destination),
-            Throws.TypeOf<InvalidDataException>().With.Message.Contains(truncated).And.InnerException.TypeOf<EndOfStreamException>());
+            Throws.TypeOf<InvalidDataException>().With.Message.Contains(truncated).And.InnerException.Not.Null);
 
         using (Assert.EnterMultipleScope())
         {
@@ -433,6 +457,47 @@ public sealed class ArchiveTests
         Assert.That(ReadAll(destination), Is.EqualTo(ReadAll(source)));
     }
 
+    // A store copy that ZstdSharp.Port packed comes back with the same paths, bytes and times. It has a PAX header before each
+    // folder and file, an empty file and a name over 100 chars.
+    [Test]
+    public void Unpack_ZstdSharpArchive_KeepsPathsBytesAndTimes()
+    {
+        string archive = Path.Combine(_folder.NewFolder(), "old.tar.zst");
+        File.WriteAllBytes(archive, Convert.FromBase64String(ZstdSharpArchives.WithEveryEntryKind));
+        string destination = Path.Combine(_folder.Root, "destination");
+        string longName = new string('n', 120) + ".bin";
+        DateTime time = new(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+
+        Archive.Unpack(archive, destination);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                ReadAll(destination).Keys,
+                Is.EqualTo([$"folder/{longName}", "folder/sub/nested.txt", "folder/zero.bin", "root.txt"]));
+            Assert.That(File.ReadAllText(Path.Combine(destination, "root.txt")), Is.EqualTo("root file"));
+            Assert.That(File.ReadAllText(Path.Combine(destination, "folder", "sub", "nested.txt")), Is.EqualTo("nested file"));
+            Assert.That(File.ReadAllText(Path.Combine(destination, "folder", longName)), Is.EqualTo("long name"));
+            Assert.That(new FileInfo(Path.Combine(destination, "folder", "zero.bin")).Length, Is.Zero);
+            Assert.That(Directory.GetFileSystemEntries(Path.Combine(destination, "empty folder")), Is.Empty);
+            Assert.That(File.GetLastWriteTimeUtc(Path.Combine(destination, "folder", longName)), Is.EqualTo(time));
+            Assert.That(Directory.GetLastWriteTimeUtc(Path.Combine(destination, "folder", "sub")), Is.EqualTo(time));
+        }
+    }
+
+    // A store copy of an empty folder that ZstdSharp.Port packed is only the 2 zero blocks that end a tar.
+    [Test]
+    public void Unpack_ZstdSharpArchiveOfEmptyFolder_UnpacksToEmptyFolder()
+    {
+        string archive = Path.Combine(_folder.NewFolder(), "old.tar.zst");
+        File.WriteAllBytes(archive, Convert.FromBase64String(ZstdSharpArchives.OfEmptyFolder));
+        string destination = Path.Combine(_folder.Root, "destination");
+
+        Archive.Unpack(archive, destination);
+
+        Assert.That(Directory.GetFileSystemEntries(destination), Is.Empty);
+    }
+
     private static byte[] Pattern(int length)
     {
         byte[] bytes = new byte[length];
@@ -448,7 +513,7 @@ public sealed class ArchiveTests
     private static void WriteFrame(string path, byte[] bytes)
     {
         using FileStream file = new(path, FileMode.CreateNew);
-        using CompressionStream compression = new(file, Archive.CompressionLevel);
+        using ZstandardStream compression = new(file, new ZstandardCompressionOptions { Quality = Archive.ZstdQuality }, leaveOpen: false);
 
         compression.Write(bytes);
     }

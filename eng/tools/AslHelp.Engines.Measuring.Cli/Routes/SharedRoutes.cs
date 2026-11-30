@@ -428,7 +428,7 @@ file sealed class VersionCode : IDisposable
     {
         if (!_results.TryGetValue(candidate, out var result))
         {
-            result = new SignatureScan(candidate).Search(_image);
+            result = RouteScan.Search(_image, candidate);
             _results[candidate] = result;
         }
 

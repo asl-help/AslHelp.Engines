@@ -68,7 +68,7 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // An array that grows past the kept buffer reads the new elements and gives a new array.
+    // An array that grows past the kept buffer reads the new elements and returns a new array.
     [Test]
     public void CreateWatcher_ArrayGrowsPastTheBuffer_ReadsTheNewElements()
     {
@@ -89,7 +89,7 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // An array that empties gives an empty array once and then keeps it, so Changed is true once.
+    // An array that empties returns an empty array once and then keeps it, so Changed is true once.
     [Test]
     public void CreateWatcher_ArrayEmpties_ChangesOnceThenKeepsTheEmptyArray()
     {
@@ -219,7 +219,7 @@ public sealed class CollectionKindEdgeTests(
             Is.EqualTo("Can't read GWorld.GameMode.Data.IntSet. IntSet has 4 elements, but its data pointer is 0."));
     }
 
-    // Slot 39 is bit 7 of the 2nd word of the bits, so it counts and slot 32 next to it doesn't.
+    // Slot 39 is bit 7 of the second word of the bits, so it counts and slot 32 next to it doesn't.
     [Test]
     public void Read_SetSlotInTheSecondWord_TestsTheBitOfThatWord()
     {
@@ -236,7 +236,7 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // 1024 slots is the bound itself, so the last bit of the 32nd word on the heap still counts.
+    // 1024 slots is the bound itself, so the last bit of the 32 words on the heap still counts.
     [Test]
     public void Read_SetAtBoundWithHeapBits_ReadsTheLastSlot()
     {
@@ -258,9 +258,9 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // A torn read can show 22 in 2 slots after 33 went away, so the set gives {11, 22} instead of the last set.
+    // A torn read can show 22 in 2 slots after 33 went away, so the set reads as {11, 22} instead of the last set.
     [Test]
-    public void CreateWatcher_SlotRepeatsAnElement_GivesTheNewSet()
+    public void CreateWatcher_SlotRepeatsAnElement_ReadsTheNewSet()
     {
         HashSet<int> expected = [11, 22];
         ManualTicks ticks = new();
@@ -277,9 +277,9 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // A torn read can show the pair of 5 in 2 slots after 6 went away, so the map gives 2 pairs instead of the last map.
+    // A torn read can show the pair of 5 in 2 slots after 6 went away, so the map reads as 2 pairs instead of the last map.
     [Test]
-    public void CreateWatcher_SlotRepeatsAPair_GivesTheNewDictionary()
+    public void CreateWatcher_SlotRepeatsAPair_ReadsTheNewDictionary()
     {
         Dictionary<int, int> expected = new() { [4] = 40, [5] = 50 };
         ManualTicks ticks = new();

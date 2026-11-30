@@ -10,7 +10,7 @@ namespace AslHelp.Engines.Unreal;
 /// <remarks>
 ///     A path from the object reads its slot of the object array and its class pointer first. It fails once the game freed the object
 ///     or the address has an object of another class.
-///     Isn't thread-safe.
+///     The object isn't thread-safe.
 /// </remarks>
 public sealed class UnrealObject
 {

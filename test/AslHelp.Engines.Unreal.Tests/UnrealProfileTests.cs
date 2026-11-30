@@ -35,7 +35,7 @@ public sealed class UnrealProfileTests
         }
         """;
 
-    // Trimmed from the 4.8.3 win-x64-shipping profile, whose GUObjectArray has a 2nd route for 4.10.4.
+    // Trimmed from the 4.8.3 win-x64-shipping profile, whose GUObjectArray has a second route for 4.10.4.
     private const string Indirect = """
         {
           "engine": "unreal4",
@@ -247,7 +247,7 @@ public sealed class UnrealProfileTests
         Assert.That(ReaderTypes(profile)[1], Is.EqualTo(typeof(IndirectObjectArray)));
     }
 
-    // A global keeps every route in document order, so the route of the 1st version is tried 1st.
+    // A global keeps every route in document order, so the route of the first version is tried first.
     [Test]
     public void Parse_GlobalWithTwoRoutes_KeepsBothRoutesInOrder()
     {

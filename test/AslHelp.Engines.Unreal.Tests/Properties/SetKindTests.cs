@@ -33,7 +33,7 @@ public sealed class SetKindTests(
         _game = _fakeGame.Attach();
     }
 
-    // The 4th slot is free, so the set has 11, 22 and 33 and its count is the 4 slots minus the free slot.
+    // The fourth slot is free, so the set has 11, 22 and 33 and its count is the 4 slots minus the free slot.
     [Test]
     public void Read_SetWithFreeSlot_SkipsTheFreeSlot()
     {

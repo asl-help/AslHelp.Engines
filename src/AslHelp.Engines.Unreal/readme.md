@@ -62,11 +62,11 @@ var anyHp = data.Member("Hp").CreateWatcher(ticks);
 - `ticks` is the `ITickCounter` of your host. Watchers with the same counter read the steps their paths share once per tick, so give all of them the same counter.
 - A step doesn't read the game. A typo or a wrong `T` fails the first read, with a `MemberPathError` whose `IsShapeMismatch` is true.
 - `Member(name)` goes through an object pointer or into a struct, picked by the kind of the property. It looks the member up on the real class of the object, so a member that only a derived class has works too.
-- `CreateWatcher<T>(ticks)` gives a watcher of `T` and `CreateWatcher(ticks)` gives a `Watcher<object?>` with the value in the type from the table below.
+- `CreateWatcher<T>(ticks)` creates a watcher of `T` and `CreateWatcher(ticks)` creates a `Watcher<object?>` with the value in the type from the table below.
 - `Read()` and `Read<T>()` read the value once without a watcher.
 - Each path keeps the paths its steps returned, so build your paths once and not on each tick.
 
-| Property | `T` and what a boxed watcher gives |
+| Property | Type of the value |
 |---|---|
 | `Int8Property`, `Int16Property`, `IntProperty`, `Int64Property` | `sbyte`, `short`, `int`, `long` |
 | `ByteProperty` (also `TEnumAsByte`), `UInt16Property`, `UInt32Property`, `UInt64Property` | `byte`, `ushort`, `uint`, `ulong` |
@@ -109,9 +109,9 @@ var score = subsystem.Member("Score").CreateWatcher<int>(ticks);
 
 - `GEngine` starts at the engine object like `GWorld` at the world.
 - `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `GetInstances` and `GetDerivedClasses`.
-- `FindSubsystem` gives the path that starts at a subsystem of the game instance. It needs a document of 4.22 or later.
+- `FindSubsystem` returns the path that starts at a subsystem of the game instance. It needs a document of 4.22 or later.
 - `World` doesn't have any reflected properties on Unreal Engine 3, so start at `GEngine` or at an object from `GetInstances` on that engine.
-- `UnrealGame` keeps each class and package after the 1st read, so use it from 1 thread at a time.
+- `UnrealGame` keeps each class and package after the first read, so use it from 1 thread at a time.
 
 ## License
 

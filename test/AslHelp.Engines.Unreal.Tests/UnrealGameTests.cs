@@ -151,7 +151,7 @@ public sealed class UnrealGameTests(
         Assert.That(Attach(memory, Document("uproperty", "indirect", "flat")).GWorld.Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
     }
 
-    // The 1st read searches for the slot and later reads don't search again, so a world set after that read shows up.
+    // The first read searches for the slot and later reads don't search again, so a world set after that read shows up.
     [Test]
     public void Attach_GWorldSetAfterTheFirstRead_ReadsTheNewPointer()
     {
@@ -291,7 +291,7 @@ public sealed class UnrealGameTests(
             Is.SupersetOf((string[])[$"global located: NameTable: {_names}", $"global located: GUObjectArray: {_gUObjectArray}"]));
     }
 
-    // A global with 2 routes attaches when only the 2nd matches, as GUObjectArray of 4.8 to 4.10 needs.
+    // A global with 2 routes attaches when only the second matches, as GUObjectArray of 4.8 to 4.10 needs.
     [Test]
     public void Attach_OnlySecondRouteMatches_Attaches()
     {
@@ -423,7 +423,7 @@ public sealed class UnrealGameTests(
         return memory;
     }
 
-    // Gives the class of the world the property Data, which points at an object whose Hp is 995, with properties as objects.
+    // Adds the property Data to the class of the world. Data points at an object whose Hp is 995, with properties as objects.
     private FakeMemory MemoryWithData()
     {
         var memory = MemoryWithGame();

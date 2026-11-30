@@ -310,7 +310,7 @@ public sealed class MemberPathShareEdgeTests(
 
     // Watchers of 2 counters take turns inside every tick, so each read replaces the other's kept steps and the values match single reads.
     [Test]
-    public void CreateWatcher_TwoCountersTakingTurns_GiveTheValuesOfSingleReads()
+    public void CreateWatcher_TwoCountersTakingTurns_ReadTheValuesOfSingleReads()
     {
         ManualTicks firstTicks = new();
         ManualTicks secondTicks = new();
@@ -339,7 +339,7 @@ public sealed class MemberPathShareEdgeTests(
         }
     }
 
-    // A pointer written between 2 watchers of 1 counter shows up for the 2nd one after a watcher of another counter read in between.
+    // A pointer written between 2 watchers of 1 counter shows up for the second one after a watcher of another counter read in between.
     [Test]
     public void CreateWatcher_AnotherCounterReadsInsideTheTick_NextWatcherReadsThePathAgain()
     {

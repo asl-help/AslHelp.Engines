@@ -15,7 +15,7 @@ namespace AslHelp.Engines.Unreal;
 ///     Represents a running game with the readers and globals of 1 profile.
 /// </summary>
 /// <remarks>
-///     Isn't thread-safe.
+///     The game isn't thread-safe, because it keeps each class and package it reads.
 /// </remarks>
 public sealed class UnrealGame
 {
@@ -95,7 +95,7 @@ public sealed class UnrealGame
     ///     A name 0 that doesn't read fails with an <see cref="AttachError"/> whose <see cref="AttachError.IsNotReady"/> is true,
     ///     because a game that's still starting doesn't have a name table yet.
     ///     Attach again a little later then. Attach doesn't read other game data, so a game that's still loading attaches too.
-    ///     <c>GWorld</c> and <c>GEngine</c> are searched on the 1st read through them. A <c>GWorld</c> or <c>GEngine</c> of 0 doesn't fail,
+    ///     <c>GWorld</c> and <c>GEngine</c> are searched on the first read through them. A <c>GWorld</c> or <c>GEngine</c> of 0 doesn't fail,
     ///     because the game sets it later. Neither does a <c>GWorld</c> or <c>GEngine</c> that isn't found. A read through it fails
     ///     and searches the module again after 1 second.
     ///     Pick the profile with <see cref="UnrealTarget.Detect"/> and the catalog of <see cref="UnrealProfile.CreateCatalog"/>.
@@ -138,7 +138,7 @@ public sealed class UnrealGame
 
         logger?.Log(LogLevel.Debug, $"{SR.FormatLogGlobalLocated(profile.ObjectArrayGlobal, objectArrayGlobal)}");
 
-        // Locate GWorld and GEngine on the 1st read, so a game whose route of 1 of them misses still attaches and reads through the other.
+        // Locate GWorld and GEngine on the first read, so a game whose route of 1 of them misses still attaches and reads through the other.
         GlobalPointer gWorldSlot = new(memory, module, profile.WorldLocator, _globalRetryInterval, logger);
         GlobalPointer gEngineSlot = new(memory, module, profile.EngineLocator, _globalRetryInterval, logger);
 
@@ -214,9 +214,9 @@ public sealed class UnrealGame
     /// <remarks>
     ///     Ignores case like the engine, but a class with the exact name wins.
     ///     Returns an object of the object array whose class is <c>Class</c> or derives from it,
-    ///     as <c>BlueprintGeneratedClass</c> does. When 2 classes have the name, returns the one a call found 1st, in array order within 1 call.
+    ///     as <c>BlueprintGeneratedClass</c> does. When 2 classes have the name, returns the one a call found first, in array order within 1 call.
     ///     A name that only matches in another case reads every kept class name on each call.
-    ///     The 1st call reads every object of the array and keeps the name of every class and every package.
+    ///     The first call reads every object of the array and keeps the name of every class and every package.
     ///     A later call checks the name and the class of a kept class. A miss reads the array again,
     ///     the objects in array slots that changed and the name of each kept Blueprint class.
     ///     Skips an object that doesn't read and fails with that read only when nothing matches.
@@ -263,7 +263,7 @@ public sealed class UnrealGame
     ///     <c>GWorld.OwningGameInstance</c>, finds the subsystem in its map and keeps it, so a subsystem that the game creates later shows up
     ///     and a read finds a replaced subsystem again.
     ///     Finds the class like <see cref="FindClass"/>. Returns the same path on each call with an ordinally equal name.
-    ///     Isn't thread-safe.
+    ///     This method isn't thread-safe.
     /// </remarks>
     /// <param name="className">The name of the class without a prefix, like <c>MySubsystem</c>.</param>
     /// <returns>

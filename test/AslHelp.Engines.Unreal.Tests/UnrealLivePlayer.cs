@@ -83,7 +83,7 @@ public sealed record UnrealLivePlayer(
     ///     else 1 fixture for the player of <see cref="PlayerVariable"/>.
     /// </summary>
     /// <remarks>
-    ///     Gives 1 fixture with a <see langword="null"/> player when the variables don't have a player, so the tests report why instead of
+    ///     Returns 1 fixture with a <see langword="null"/> player when the variables don't have a player, so the tests report why instead of
     ///     failing for a source without fixtures.
     /// </remarks>
     /// <returns>

@@ -58,7 +58,7 @@ public sealed class IndirectNameTableTests(
         Assert.That(table.Read(Id).Unwrap(), Is.EqualTo("Grüße"));
     }
 
-    // Id 16383 is the last slot of chunk 0 and id 16384 is the 1st slot of chunk 1.
+    // Id 16383 is the last slot of chunk 0 and id 16384 is the first slot of chunk 1.
     [Test]
     public void Read_LastOfChunkAndFirstOfNext_ReadsBothChunks()
     {
@@ -106,7 +106,7 @@ public sealed class IndirectNameTableTests(
         Assert.That(new IndirectNameTable(memory, _static, layout).Read(Last).Unwrap(), Is.EqualTo(Text));
     }
 
-    // The 1st id past the 2M names of a pool fails without reading memory, because a torn id would index past the chunk table.
+    // The first id past the 2M names of a pool fails without reading memory, because a torn id would index past the chunk table.
     [Test]
     public void Read_IdAtPoolLimit_FailsWithoutRead()
     {
@@ -188,7 +188,7 @@ public sealed class IndirectNameTableTests(
             Is.EqualTo($"Can't read the pointer to the chunk table of the name pool at {_static}. No block contains {_static}."));
     }
 
-    // A static with the value 0 fails with the static, because the engine fills it at the 1st name.
+    // A static with the value 0 fails with the static, because the engine fills it at the first name.
     [Test]
     public void Read_StaticPointsAtZero_FailsWithTheStatic()
     {
@@ -282,7 +282,7 @@ public sealed class IndirectNameTableTests(
         Assert.That(table.Read(Id).Unwrap(), Is.EqualTo(text));
     }
 
-    // A text without a terminator in its 1st 1024 chars fails with the limit.
+    // A text without a terminator in its first 1024 chars fails with the limit.
     [TestCase(0)]
     [TestCase(1)]
     public void Read_TextLongerThan1024_FailsWithTheLimit(int wideBit)
@@ -293,7 +293,7 @@ public sealed class IndirectNameTableTests(
         Assert.That(table.Read(Id).UnwrapErr().Message, Does.Contain("doesn't have a terminator within 1024 characters"));
     }
 
-    // The 2nd read of an id returns the 1st text without reading memory, although the entry has changed since.
+    // The second read of an id returns the first text without reading memory, although the entry has changed since.
     [Test]
     public void Read_SameIdTwice_ReadsMemoryOnce()
     {

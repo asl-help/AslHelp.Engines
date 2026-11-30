@@ -123,7 +123,7 @@ public sealed class ClassReaderEdgeTests(
         Assert.That(CreateReader(memory).Find("Pawn").Unwrap().Address, Is.EqualTo(_pawn));
     }
 
-    // The 1st object is an instance of a Blueprint class 3 class steps from Class. The search still finds Class.
+    // The first object is an instance of a Blueprint class 3 class steps from Class. The search still finds Class.
     [Test]
     public void Find_BlueprintInstanceFirst_FindsTheClass()
     {
@@ -200,7 +200,7 @@ public sealed class ClassReaderEdgeTests(
         Assert.That(reader.Find("BP_Pawn_C").UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called BP_Pawn_C."));
     }
 
-    // The search keeps whether a class derives from Class, so a 2nd instance of Pawn doesn't read the super pointer of Pawn again.
+    // The search keeps whether a class derives from Class, so a second instance of Pawn doesn't read the super pointer of Pawn again.
     [Test]
     public void Find_TwoInstancesOfOneClass_ReadsItsSuperOnce()
     {
@@ -244,7 +244,7 @@ public sealed class ClassReaderEdgeTests(
                 + $"Check StructLayout.SuperStruct (0x{_structLayout.SuperStruct:X})."));
     }
 
-    // A search keeps the object of each slot, so a 2nd miss on the same array doesn't read an object or a class again.
+    // A search keeps the object of each slot, so a second miss on the same array doesn't read an object or a class again.
     [Test]
     public void Find_SecondMissOnTheSameArray_ReadsNoObjectAgain()
     {
@@ -261,7 +261,7 @@ public sealed class ClassReaderEdgeTests(
             Is.EqualTo(reads));
     }
 
-    // A search keeps every class of the array by name, so the 1st call for another class only checks its name and its class pointer.
+    // A search keeps every class of the array by name, so the first call for another class only checks its name and its class pointer.
     [Test]
     public void Find_OtherClassAfterASearch_ReadsOnlyItsNameAndClassPointer()
     {
@@ -310,7 +310,7 @@ public sealed class ClassReaderEdgeTests(
         Assert.That(reader.Find("Object").Unwrap().Address, Is.EqualTo(_orphan));
     }
 
-    // A kept class that stopped being a class makes the search read every slot again, so the 2nd class with the name comes back.
+    // A kept class that stopped being a class makes the search read every slot again, so the second class with the name comes back.
     [Test]
     public void Find_KeptClassGoneAndSecondClassWithTheName_ReturnsTheSecond()
     {
@@ -358,7 +358,7 @@ public sealed class ClassReaderEdgeTests(
     }
 
     // A class that loads into a slot in front of a kept class with the same name doesn't replace it,
-    // so the name gives the same class while that class is loaded.
+    // so a lookup of the name finds the same class while that class is loaded.
     [Test]
     public void Find_ClassLoadsInFrontOfAKeptClassWithTheName_ReturnsTheKept()
     {
@@ -374,7 +374,7 @@ public sealed class ClassReaderEdgeTests(
         Assert.That(reader.Find("Pawn").Unwrap().Address, Is.EqualTo(_pawn));
     }
 
-    // A class in the part of the array that reads comes back on the 1st call, although a later part of the array doesn't read.
+    // A class in the part of the array that reads comes back on the first call, although a later part of the array doesn't read.
     [Test]
     public void Find_ClassInFrontOfAnUnreadablePartOfTheArray_ReturnsIt()
     {
@@ -436,8 +436,8 @@ public sealed class ClassReaderEdgeTests(
         Assert.That(reader.Find("Pawn").Unwrap().Address, Is.EqualTo(_secondPawn));
     }
 
-    // 2 Blueprint classes have 1 name and only the 1st is kept, so a search that finds the 1st gone reads every slot again
-    // and the 2nd comes back.
+    // 2 Blueprint classes have 1 name and only the first is kept, so a search that finds the first gone reads every slot again
+    // and the second comes back.
     [Test]
     public void Find_FirstOfTwoBlueprintClassesWithOneNameIsGone_ReturnsTheSecond()
     {
@@ -475,7 +475,7 @@ public sealed class ClassReaderEdgeTests(
         }
     }
 
-    // 2 classes with 1 name return the 1st in array order, also after ClassOf kept the 2nd.
+    // 2 classes with 1 name return the first in array order, also after ClassOf kept the second.
     [Test]
     public void Find_TwoClassesWithOneNameAfterClassOfTheSecond_ReturnsTheFirst()
     {
@@ -489,7 +489,7 @@ public sealed class ClassReaderEdgeTests(
         Assert.That(reader.Find("Pawn").Unwrap().Address, Is.EqualTo(_secondPawn));
     }
 
-    // 2 classes with 1 name return the 1st in array order, also on the 2nd call when the classes are kept.
+    // 2 classes with 1 name return the first in array order, also on the second call when the classes are kept.
     [Test]
     public void Find_TwoClassesWithOneName_ReturnsTheFirstInArrayOrder()
     {

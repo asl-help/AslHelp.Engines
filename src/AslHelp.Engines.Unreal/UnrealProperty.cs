@@ -9,9 +9,9 @@ namespace AslHelp.Engines.Unreal;
 ///     Represents a property of a class or struct and the offset of its value in an object of that class.
 /// </summary>
 /// <remarks>
-///     Reads what its kind needs, like the mask of a bool, at the 1st read of a value and keeps it,
+///     Reads what its kind needs, like the mask of a bool, at the first read of a value and keeps it,
 ///     because the engine doesn't change a loaded property.
-///     Isn't thread-safe.
+///     The property isn't thread-safe.
 /// </remarks>
 public sealed class UnrealProperty
 {

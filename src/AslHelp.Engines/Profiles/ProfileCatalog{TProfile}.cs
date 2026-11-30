@@ -25,7 +25,7 @@ namespace AslHelp.Engines.Profiles;
 ///         so a consumer document replaces a shipped document for the minors it lists.
 ///     </para>
 ///     <para>
-///         Isn't thread-safe while documents get added.
+///         The catalog isn't thread-safe while documents get added.
 ///     </para>
 /// </remarks>
 /// <typeparam name="TProfile">The profile type of the engine.</typeparam>
@@ -68,7 +68,7 @@ public sealed class ProfileCatalog<TProfile>
     /// <param name="prefix">The start of the resource names.</param>
     /// <returns>
     ///     A success, also when no name starts with <paramref name="prefix"/>,
-    ///     or a failure with the name of the 1st document that doesn't read. Then none of the documents is added.
+    ///     or a failure with the name of the first document that doesn't read. Then none of the documents is added.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="assembly"/> or <paramref name="prefix"/> is <see langword="null"/>.

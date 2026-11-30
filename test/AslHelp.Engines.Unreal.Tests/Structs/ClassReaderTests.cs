@@ -114,7 +114,7 @@ public sealed class ClassReaderTests(
         }
     }
 
-    // A miss doesn't get kept, so a class added to the array after the 1st call shows up on the 2nd.
+    // A miss doesn't get kept, so a class added to the array after the first call shows up on the second.
     [Test]
     public void Find_ClassLoadedAfterAMiss_ReturnsIt()
     {
@@ -132,7 +132,7 @@ public sealed class ClassReaderTests(
         }
     }
 
-    // A found class gets kept, so the 2nd call only reads the name and the class pointer of the class and not the array.
+    // A found class gets kept, so the second call only reads the name and the class pointer of the class and not the array.
     [Test]
     public void Find_SecondCall_ReadsTheNameAndTheClassPointer()
     {
@@ -215,7 +215,7 @@ public sealed class ClassReaderTests(
             Does.StartWith("Can't search the object array for the class Pawn. ").And.Contain($"No block contains {_unreadable}."));
     }
 
-    // A wrong class offset gives a chain that never ends at Class, which fails with the offset instead of not found.
+    // A wrong class offset reads a chain that never ends at Class, which fails with the offset instead of not found.
     [Test]
     public void Find_ClassChainWithoutClass_FailsWithTheClassOffset()
     {
@@ -297,7 +297,7 @@ public sealed class ClassReaderTests(
         }
     }
 
-    // The properties of the class come 1st, then the properties of each super class, each with the values of its shape.
+    // The properties of the class come first, then the properties of each super class, each with the values of its shape.
     [Test]
     public void PropertiesOf_DerivedClass_ReturnsOwnThenInherited()
     {
@@ -402,7 +402,7 @@ public sealed class ClassReaderTests(
             Is.EqualTo("Class Pawn doesn't have a property Mana."));
     }
 
-    // The properties of a class get kept, so a 2nd lookup doesn't read, also for another name.
+    // The properties of a class get kept, so a second lookup doesn't read, also for another name.
     [Test]
     public void FindProperty_SecondCall_ReadsNoMemory()
     {

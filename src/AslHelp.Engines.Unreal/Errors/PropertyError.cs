@@ -50,7 +50,7 @@ internal abstract record PropertyError : ResultError
     ///     Creates the error for a field on the chain whose class pointer is 0.
     /// </summary>
     /// <param name="type">The address of the struct.</param>
-    /// <param name="position">The position on the chain, with the 1st field at 1.</param>
+    /// <param name="position">The position on the chain, with the first field at 1.</param>
     /// <param name="offset">The offset of the pointer in the field.</param>
     /// <returns>
     ///     The error.
@@ -64,7 +64,7 @@ internal abstract record PropertyError : ResultError
     ///     Creates the error for a field on the chain whose class or super chain did not read.
     /// </summary>
     /// <param name="type">The address of the struct.</param>
-    /// <param name="position">The position on the chain, with the 1st field at 1.</param>
+    /// <param name="position">The position on the chain, with the first field at 1.</param>
     /// <param name="cause">The error of the read.</param>
     /// <returns>
     ///     The error.

@@ -110,13 +110,13 @@ public sealed class StructReader(
     ///     Applies to every field through Unreal Engine 4.24 and to the functions from 4.25, where a field is an object with an outer object.
     ///     Reads each field when the enumeration moves to it, so a caller can stop early.
     ///     Stops at <see cref="Address.Zero"/> and at a later field whose outer object is not <paramref name="type"/>.
-    ///     Fails at a 1st field whose outer object is not <paramref name="type"/>, because the struct points at its own 1st field.
+    ///     Fails at a first field whose outer object is not <paramref name="type"/>, because the struct points at its own first field.
     ///     Fails after 4096 fields, because a damaged chain can loop.
-    ///     Ends at the 1st read that fails, with the failure as the last item, so the failure comes where the fields stop.
+    ///     Ends at the first read that fails, with the failure as the last item, so the failure comes where the fields stop.
     /// </remarks>
     /// <param name="type">The address of the struct.</param>
     /// <returns>
-    ///     The addresses of the fields, then a failure if a read failed, the 1st field has another outer object
+    ///     The addresses of the fields, then a failure if a read failed, the first field has another outer object
     ///     or the chain goes on past 4096 fields.
     /// </returns>
     public IEnumerable<Result<Address>> ChildrenOf(Address type)
@@ -139,7 +139,8 @@ public sealed class StructReader(
 
             if (outer != type)
             {
-                // Fail a 1st field with another outer object, because the struct points at its own 1st field and a wrong offset would end as an empty success.
+                // Fail a first field with another outer object,
+                // because the struct points at its own first field and a wrong offset would end as an empty success.
                 if (count == 0)
                 {
                     yield return StructError.FirstFieldOuterMismatch(type, field, outer, _objectReader.OuterOffset);

@@ -130,12 +130,12 @@ internal abstract class ValueAccess<T>(
     ///     Reads 1 element at a time unless a kind overrides it, like a number kind that reads every element in 1 read.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>
-    /// <param name="data">The address of the 1st element.</param>
+    /// <param name="data">The address of the first element.</param>
     /// <param name="stride">The size of 1 element in bytes.</param>
     /// <param name="values">The buffer that gets the values.</param>
     /// <param name="last">The values of the last read or an empty span. A string read returns the last text when it's equal.</param>
     /// <returns>
-    ///     A success or the failure of the 1st element that doesn't read.
+    ///     A success or the failure of the first element that doesn't read.
     /// </returns>
     public virtual Result ReadMany(IMemoryReader memory, Address data, int stride, Span<T> values, ReadOnlySpan<T> last)
     {

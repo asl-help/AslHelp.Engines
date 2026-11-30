@@ -66,7 +66,7 @@ public sealed class ArrayKindTests(
         }
     }
 
-    // A changed element gives a new array and leaves the old one as it was, so Old and Current differ.
+    // A changed element creates a new array and leaves the old one as it was, so Old and Current differ.
     [Test]
     public void CreateWatcher_OneElementChanged_KeepsTheOldArray()
     {

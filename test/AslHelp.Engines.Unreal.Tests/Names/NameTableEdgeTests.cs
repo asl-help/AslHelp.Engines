@@ -39,7 +39,8 @@ public sealed class NameTableEdgeTests(
 
     private Address TopOfAddressRange => new(memoryLayout.PointerSize == sizeof(ulong) ? ulong.MaxValue : uint.MaxValue);
 
-    // Block pointer 0 sits at the literal offset of the profile readme, id 0 is the 1st byte of that block and the byte cursor ends right after its entry.
+    // Block pointer 0 sits at the literal offset of the profile readme,
+    // id 0 is the first byte of that block and the byte cursor ends right after its entry.
     [Test]
     public void Read_ChunkedBlockPointerAtLiteralOffset_ReadsId0()
     {

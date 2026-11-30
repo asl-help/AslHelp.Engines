@@ -17,7 +17,7 @@ internal abstract record ObjectArrayError : ResultError
     ///     Creates the error for a block of pointers that did not read.
     /// </summary>
     /// <param name="array">The address of the array.</param>
-    /// <param name="position">The position of the 1st pointer of the block.</param>
+    /// <param name="position">The position of the first pointer of the block.</param>
     /// <param name="length">The number of pointers in the block.</param>
     /// <param name="address">The address of the block.</param>
     /// <param name="cause">The error of the read.</param>

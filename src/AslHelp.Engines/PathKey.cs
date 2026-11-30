@@ -61,8 +61,8 @@ public readonly struct PathKey : IEquatable<PathKey>
     /// <summary>
     ///     Compares 2 keys by their values.
     /// </summary>
-    /// <param name="left">The 1st key.</param>
-    /// <param name="right">The 2nd key.</param>
+    /// <param name="left">The first key.</param>
+    /// <param name="right">The second key.</param>
     /// <returns>
     ///     <see langword="true"/> when the keys are equal.
     /// </returns>
@@ -74,8 +74,8 @@ public readonly struct PathKey : IEquatable<PathKey>
     /// <summary>
     ///     Compares 2 keys by their values.
     /// </summary>
-    /// <param name="left">The 1st key.</param>
-    /// <param name="right">The 2nd key.</param>
+    /// <param name="left">The first key.</param>
+    /// <param name="right">The second key.</param>
     /// <returns>
     ///     <see langword="true"/> when the keys differ.
     /// </returns>

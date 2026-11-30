@@ -44,7 +44,7 @@ internal sealed class FieldPropertyReader(
     ///     Enumerates the properties that <paramref name="type"/> declares itself in chain order.
     /// </summary>
     /// <remarks>
-    ///     Reads only the next pointers and skips the class check, because ChildProperties lists properties only.
+    ///     Reads only the next pointers and skips the class check, because ChildProperties only lists properties.
     ///     Fails after 4096 properties, because a damaged chain can loop.
     /// </remarks>
     /// <param name="type">The address of the struct.</param>

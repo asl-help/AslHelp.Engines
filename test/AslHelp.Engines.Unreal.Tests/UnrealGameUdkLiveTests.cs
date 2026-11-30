@@ -68,7 +68,7 @@ public sealed class UnrealGameUdkLiveTests
         });
     }
 
-    // A direct read gives the value of a watcher, boxed or typed and with the name in any case.
+    // A direct read returns the value of a watcher, boxed or typed and with the name in any case.
     [Test]
     public void Read_RealPlayerIntValueInAnyCase_EqualsTheWatcherValue()
     {
@@ -120,9 +120,9 @@ public sealed class UnrealGameUdkLiveTests
         });
     }
 
-    // On 2 ticks, 30 watchers of 1 counter that share the root at FixtureData give what a watcher of its own counter reads.
+    // On 2 ticks, 30 watchers of 1 counter that share the root at FixtureData read the same values as a watcher of its own counter.
     [Test]
-    public void CreateWatcher_RealPlayer_WatchersWithSharedStepsGiveTheValuesOfSingleReads()
+    public void CreateWatcher_RealPlayer_WatchersWithSharedStepsReadTheValuesOfSingleReads()
     {
         WithAttachedPlayer(game =>
         {
@@ -235,7 +235,7 @@ public sealed class UnrealGameUdkLiveTests
     }
 
     // UDK.exe stamps its engine build, so detection reads a release that the document of the player's release lists too. Releases that
-    // share a build read as the 1st of them, which the same document lists.
+    // share a build read as the first of them, which the same document lists.
     [Test]
     public void Attach_RealPlayerWithTheDetectedTarget_PicksTheDocumentOfItsRelease()
     {
@@ -281,7 +281,7 @@ public sealed class UnrealGameUdkLiveTests
         WithPlayer((memory, module) => test(UnrealGame.Attach(memory, module, profile).Unwrap()));
     }
 
-    // Start the server on the 1st map, wait for its ready line, run the test, then kill the server.
+    // Start the server on the first map, wait for its ready line, run the test, then kill the server.
     // Start again up to 3 times, because another test run can use the same player.
     private static void WithPlayer(Action<IMemoryReader, MemoryModule> test)
     {
@@ -337,7 +337,7 @@ public sealed class UnrealGameUdkLiveTests
         }
     }
 
-    // Take the 1st map in ordinal order of its path, like the fixtures tool does.
+    // Take the first map in ordinal order of its path, like the fixtures tool does.
     private static string FirstMap(string player)
     {
         string first = Directory.GetFiles(Path.Combine(player, MapsPath), "*.udk", SearchOption.AllDirectories)

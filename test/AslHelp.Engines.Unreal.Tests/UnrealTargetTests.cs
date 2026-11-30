@@ -45,7 +45,7 @@ public sealed class UnrealTargetTests
         }
     }
 
-    // UDK stamps 1.0, the engine build and 0, so each measured build reads as its release. Releases that share a build read as the 1st of them.
+    // UDK stamps 1.0, the engine build and 0, so each measured build reads as its release. Releases that share a build read as the first of them.
     [TestCase(6829, "2010-06-BETA")]
     [TestCase(7258, "2010-09")]
     [TestCase(7977, "2011-03-BETA")]

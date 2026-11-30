@@ -57,8 +57,8 @@ public sealed class ProfileVersion : IComparable<ProfileVersion>, IEquatable<Pro
     /// <summary>
     ///     Checks whether 2 versions have the same parts.
     /// </summary>
-    /// <param name="left">The 1st version.</param>
-    /// <param name="right">The 2nd version.</param>
+    /// <param name="left">The first version.</param>
+    /// <param name="right">The second version.</param>
     /// <returns>
     ///     <see langword="true"/> when both are <see langword="null"/> or have the same parts.
     /// </returns>
@@ -70,8 +70,8 @@ public sealed class ProfileVersion : IComparable<ProfileVersion>, IEquatable<Pro
     /// <summary>
     ///     Checks whether 2 versions have different parts.
     /// </summary>
-    /// <param name="left">The 1st version.</param>
-    /// <param name="right">The 2nd version.</param>
+    /// <param name="left">The first version.</param>
+    /// <param name="right">The second version.</param>
     /// <returns>
     ///     <see langword="true"/> when only 1 is <see langword="null"/> or the parts differ.
     /// </returns>
@@ -83,8 +83,8 @@ public sealed class ProfileVersion : IComparable<ProfileVersion>, IEquatable<Pro
     /// <summary>
     ///     Checks whether <paramref name="left"/> sorts below <paramref name="right"/>.
     /// </summary>
-    /// <param name="left">The 1st version.</param>
-    /// <param name="right">The 2nd version.</param>
+    /// <param name="left">The first version.</param>
+    /// <param name="right">The second version.</param>
     /// <returns>
     ///     <see langword="true"/> when <paramref name="left"/> sorts below <paramref name="right"/>, with <see langword="null"/> below any version.
     /// </returns>
@@ -96,8 +96,8 @@ public sealed class ProfileVersion : IComparable<ProfileVersion>, IEquatable<Pro
     /// <summary>
     ///     Checks whether <paramref name="left"/> sorts below or equal to <paramref name="right"/>.
     /// </summary>
-    /// <param name="left">The 1st version.</param>
-    /// <param name="right">The 2nd version.</param>
+    /// <param name="left">The first version.</param>
+    /// <param name="right">The second version.</param>
     /// <returns>
     ///     <see langword="true"/> when <paramref name="left"/> doesn't sort above <paramref name="right"/>.
     /// </returns>
@@ -109,8 +109,8 @@ public sealed class ProfileVersion : IComparable<ProfileVersion>, IEquatable<Pro
     /// <summary>
     ///     Checks whether <paramref name="left"/> sorts above <paramref name="right"/>.
     /// </summary>
-    /// <param name="left">The 1st version.</param>
-    /// <param name="right">The 2nd version.</param>
+    /// <param name="left">The first version.</param>
+    /// <param name="right">The second version.</param>
     /// <returns>
     ///     <see langword="true"/> when <paramref name="left"/> sorts above <paramref name="right"/>.
     /// </returns>
@@ -122,8 +122,8 @@ public sealed class ProfileVersion : IComparable<ProfileVersion>, IEquatable<Pro
     /// <summary>
     ///     Checks whether <paramref name="left"/> sorts above or equal to <paramref name="right"/>.
     /// </summary>
-    /// <param name="left">The 1st version.</param>
-    /// <param name="right">The 2nd version.</param>
+    /// <param name="left">The first version.</param>
+    /// <param name="right">The second version.</param>
     /// <returns>
     ///     <see langword="true"/> when <paramref name="left"/> doesn't sort below <paramref name="right"/>.
     /// </returns>

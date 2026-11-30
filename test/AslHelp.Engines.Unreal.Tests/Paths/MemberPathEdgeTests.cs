@@ -175,7 +175,7 @@ public sealed class MemberPathEdgeTests(
         Assert.That(Data.Member("Dict").Item("a\"][\"b").ToString(), Is.EqualTo("GWorld.GameMode.Data.Dict[\"a\\\"][\\\"b\"]"));
     }
 
-    // 2 watchers of 1 struct share its bound property, so a read of the 2nd doesn't change the value the 1st returned.
+    // 2 watchers of 1 struct share its bound property, so a read of the second doesn't change the value the first returned.
     [Test]
     public void CreateWatcher_TwoWatchersOfOneStruct_KeepTheirOwnValues()
     {
@@ -247,7 +247,7 @@ public sealed class MemberPathEdgeTests(
         }
     }
 
-    // Reading a path with a null game mode doesn't allocate after the 1st read.
+    // Reading a path with a null game mode doesn't allocate after the first read.
     [Test]
     public void Read_NullObjectSteadyState_DoesNotAllocate()
     {
@@ -265,7 +265,7 @@ public sealed class MemberPathEdgeTests(
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
     }
 
-    // Reading Data from a game mode of GameModeBase doesn't allocate after the 1st read.
+    // Reading Data from a game mode of GameModeBase doesn't allocate after the first read.
     [Test]
     public void Read_MemberNotOnTheClassSteadyState_DoesNotAllocate()
     {
@@ -311,7 +311,7 @@ public sealed class MemberPathEdgeTests(
             Is.EqualTo("Can't read GWorld.ゲーム ü. Class World doesn't have a property ゲーム ü."));
     }
 
-    // A watcher of a member of another kind fails the same way on every tick, so the read doesn't allocate after the 1st.
+    // A watcher of a member of another kind fails the same way on every tick, so the read doesn't allocate after the first.
     [Test]
     public void Read_WrongKindSteadyState_DoesNotAllocate()
     {

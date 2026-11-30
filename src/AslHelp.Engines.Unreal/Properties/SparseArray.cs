@@ -9,7 +9,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     Reads the slots of the sparse array of a set or a map and the bits that mark which slots are used.
 /// </summary>
 /// <remarks>
-///     Keeps the allocation bits in a buffer, so a read doesn't allocate. Isn't thread-safe.
+///     Keeps the allocation bits in a buffer, so a read doesn't allocate. The buffer makes the sparse array not thread-safe.
 /// </remarks>
 internal sealed class SparseArray
 {

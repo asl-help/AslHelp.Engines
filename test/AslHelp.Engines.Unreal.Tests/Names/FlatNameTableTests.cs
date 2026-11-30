@@ -228,7 +228,7 @@ public sealed class FlatNameTableTests(
         Assert.That(table.Read(LargestMatchableId).Unwrap(), Is.EqualTo(Text));
     }
 
-    // The 2nd read of an id returns the 1st text with no memory read, although the entry has changed since.
+    // The second read of an id returns the first text with no memory read, although the entry has changed since.
     [Test]
     public void Read_SameIdTwice_ReadsMemoryOnce()
     {

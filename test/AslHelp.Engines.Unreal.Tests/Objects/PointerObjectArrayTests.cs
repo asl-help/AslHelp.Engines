@@ -65,7 +65,8 @@ public sealed class PointerObjectArrayTests(
         Assert.That(ReadAll(new PointerObjectArray(memory, _array), 3), Is.EqualTo(expected));
     }
 
-    // 2000 pointers with memory ending after 1500 read the 2nd block 1 pointer at a time, so the pointers up to 1500 still read and each one after it fails.
+    // 2000 pointers with memory ending after 1500 read the second block 1 pointer at a time,
+    // so the pointers up to 1500 still read and each one after it fails.
     [Test]
     public void Read_BlockPastReadableMemory_ReadsItsItemsOneByOne()
     {
@@ -108,7 +109,7 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // 2000 pointers take 2 blocks, the 2nd starting right after the 1024th pointer.
+    // 2000 pointers take 2 blocks, the second starting right after the 1024th pointer.
     [Test]
     public void Read_MoreThanOneBlock_ReadsEveryPointerInOrder()
     {
@@ -135,7 +136,7 @@ public sealed class PointerObjectArrayTests(
         Assert.That(memory.Reads, Is.Zero);
     }
 
-    // Exactly 1 block takes 1 read and does not try a 2nd block behind it.
+    // Exactly 1 block takes 1 read and does not try a second block behind it.
     [Test]
     public void Read_ExactlyOneBlock_ReadsOnce()
     {
@@ -152,7 +153,7 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // 1 pointer past a block takes a 2nd read of only that pointer.
+    // 1 pointer past a block takes a second read of only that pointer.
     [Test]
     public void Read_OnePastABlock_ReadsTheRest()
     {
@@ -167,12 +168,12 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // A count of 0 or below from the caller or an array count of 0 gives nothing.
+    // A count of 0 or below from the caller or an array count of 0 returns nothing.
     [TestCase(0, 3)]
     [TestCase(-1, 3)]
     [TestCase(int.MinValue, 3)]
     [TestCase(3, 0)]
-    public void Read_CountZeroOrBelow_GivesNothing(int count, int arrayCount)
+    public void Read_CountZeroOrBelow_ReturnsNothing(int count, int arrayCount)
     {
         var memory = MemoryWithObjects(3);
         memory.WriteInt32(_array + memoryLayout.PointerSize, arrayCount);
@@ -193,7 +194,7 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // A data pointer that does not read yields 1 failure with the array, because a count alone gives no pointers.
+    // A data pointer that does not read yields 1 failure with the array, because a count alone has no pointers to read.
     [Test]
     public void Read_UnreadableDataPointer_YieldsOneFailure()
     {

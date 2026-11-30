@@ -50,7 +50,7 @@ public sealed class MemberPathReadTests(
         Assert.That(_game.GWorld.Read().Unwrap(), Is.EqualTo(_fakeGame.World));
     }
 
-    // A typed read gives the same value as the watcher of the same type.
+    // A typed read returns the same value as the watcher of the same type.
     [Test]
     public void Read_Typed_EqualsTheWatcherValue()
     {
@@ -83,7 +83,7 @@ public sealed class MemberPathReadTests(
         }
     }
 
-    // A direct read between 2 watchers of 1 tick doesn't take the shared steps from the 2nd watcher.
+    // A direct read between 2 watchers of 1 tick doesn't take the shared steps from the second watcher.
     [Test]
     public void Read_Between2WatchersOfATick_DoesNotChangeTheSharedSteps()
     {

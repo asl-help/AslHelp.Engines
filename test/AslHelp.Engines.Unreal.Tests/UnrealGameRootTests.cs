@@ -155,7 +155,7 @@ public sealed class UnrealGameRootTests(
         Assert.That(value.Read<int>().UnwrapErr().Message, Does.EndWith("The game instance doesn't have a subsystem of the class FixtureSubsystem."));
     }
 
-    // An engine without a game instance gives the game instance of the world, so the subsystem still reads.
+    // Without a game instance on the engine, the root takes the game instance of the world, so the subsystem still reads.
     [Test]
     public void FindSubsystem_EngineWithoutGameInstance_ReadsThroughTheWorld()
     {
@@ -222,7 +222,7 @@ public sealed class UnrealGameRootTests(
         Assert.That(_fakeGame.Memory.Reads - reads, Is.EqualTo(4));
     }
 
-    // 2 lookups of 1 class give 1 root, so watchers of both read the root and the class of the subsystem once per tick.
+    // 2 lookups of 1 class return 1 root, so watchers of both read the root and the class of the subsystem once per tick.
     [Test]
     public void FindSubsystem_SameClassTwice_SharesTheSteps()
     {

@@ -54,7 +54,7 @@ public sealed class ProfileReader
     public string Engine { get; private set; } = "";
 
     /// <summary>
-    ///     Gets the 1st bad value or the missing parts so far or <see langword="null"/> when every part read so far is there and
+    ///     Gets the first bad value or the missing parts so far or <see langword="null"/> when every part read so far is there and
     ///     reads.
     /// </summary>
     public ResultError? Failure => _invalid ?? (_missing.Count > 0 ? ProfileDocumentError.Missing(_missing) : null);
@@ -258,7 +258,7 @@ public sealed class ProfileReader
         return unknownKeys is null ? null : ProfileDocumentError.UnknownKeys(unknownKeys);
     }
 
-    // Find offsets or globals on the 1st read and list it as missing once, so a mapper can read its parts in any order.
+    // Find offsets or globals on the first read and list it as missing once, so a mapper can read its parts in any order.
     private JsonElement FindSection(string name)
     {
         if (FindObject(name) is { } value)

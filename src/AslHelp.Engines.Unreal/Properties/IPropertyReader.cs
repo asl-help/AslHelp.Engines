@@ -16,7 +16,7 @@ internal interface IPropertyReader
     ///     Leaves out the properties of the super structs. <see cref="StructReader.SuperOf"/> reads the next struct to enumerate.
     ///     Reads each property when the enumeration moves to it, so a caller can stop early.
     ///     Stops at <see cref="Address.Zero"/> and fails after 4096 fields, because a damaged chain can loop.
-    ///     Ends at the 1st read that fails, with the failure as the last item.
+    ///     Ends at the first read that fails, with the failure as the last item.
     /// </remarks>
     /// <param name="type">The address of the struct.</param>
     /// <returns>

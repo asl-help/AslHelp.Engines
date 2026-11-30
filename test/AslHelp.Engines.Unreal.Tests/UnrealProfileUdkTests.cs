@@ -204,7 +204,7 @@ public sealed class UnrealProfileUdkTests
             Is.EqualTo("The profile's offsets.UObject.Class is -1, which is below 0."));
     }
 
-    // A global keeps the route of every version in document order, so attach tries the route of the 1st version 1st.
+    // A global keeps the route of every version in document order, so attach tries the route of the first version first.
     [Test]
     public void Parse_GlobalWithTwoVersions_KeepsBothRoutesInOrder()
     {

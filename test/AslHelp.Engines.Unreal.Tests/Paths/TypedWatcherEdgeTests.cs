@@ -113,7 +113,7 @@ public sealed class TypedWatcherEdgeTests(
         Assert.That((watcher.Current, watcher.Old, watcher.Changed), Is.EqualTo((990, FakeGame.Hp, false)));
     }
 
-    // A tick after the 1st doesn't allocate.
+    // A tick after the first doesn't allocate.
     [Test]
     public void CreateWatcher_SteadyTicks_DoesNotAllocate()
     {

@@ -197,7 +197,7 @@ internal sealed class ObjectPropertyReaderEdgeTests(
         Assert.That(Properties(CreateReader(memory), _pawn), Is.EqualTo(expected));
     }
 
-    // A chain that goes on into the super struct ends at its 1st field with another outer, also when a function is the last field of the struct.
+    // A chain that goes on into the super struct ends at its first field with another outer, also when a function is the last field of the struct.
     [Test]
     public void PropertiesOf_SuperPropertyBehindFunction_NotIncluded()
     {
@@ -284,7 +284,7 @@ internal sealed class ObjectPropertyReaderEdgeTests(
         }
     }
 
-    // Taking only the 1st property reads neither its next pointer nor the next field, because a caller can stop early.
+    // Taking only the first property reads neither its next pointer nor the next field, because a caller can stop early.
     [Test]
     public void PropertiesOf_FirstOnly_StopsBeforeTheNextField()
     {
@@ -701,7 +701,7 @@ internal sealed class ObjectPropertyReaderEdgeTests(
         return memory;
     }
 
-    // Gives Pawn a chain of 3 properties that ends in a null pointer.
+    // Adds a chain of 3 properties to Pawn that ends in a null pointer.
     private FakeMemory MemoryWithChain()
     {
         var memory = MemoryWithClasses();

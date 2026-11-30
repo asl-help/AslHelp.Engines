@@ -35,7 +35,7 @@ namespace AslHelp.Engines.Unreal.Paths;
 ///     <para>
 ///         A read that succeeds doesn't allocate once each hop resolved the class of its object.
 ///         A class name with a number, like <c>BP_Player_C_1</c>, still allocates the name on each read of that hop.
-///         Isn't thread-safe.
+///         A path isn't thread-safe.
 ///     </para>
 /// </remarks>
 internal sealed class MemberPath : IMemberPath
@@ -58,14 +58,14 @@ internal sealed class MemberPath : IMemberPath
     private Dictionary<string, MemberPath>? _members;
 
     // Keep the error of each segment that reads from a null object, because a game that's still loading fails that way on every tick.
-    // Create the array on the 1st failure, so a path that reads doesn't keep one.
+    // Create the array on the first failure, so a path that reads doesn't keep one.
     private PathError?[]? _nullErrors;
 
     // Keep the failure of a typed read of the root alone, because a watcher reads as the same type on every tick.
     private (Type Type, PathError Error)? _rootTypeError;
 
     // Keep the last failure of each segment with its cause, because a hop returns the same not-found error on every tick.
-    // Create the array on the 1st failure, like the null errors.
+    // Create the array on the first failure, like the null errors.
     private (ResultError Cause, PathError Error)?[]? _segmentErrors;
 
     private string? _text;
@@ -138,7 +138,7 @@ internal sealed class MemberPath : IMemberPath
     /// <inheritdoc/>
     /// <remarks>
     ///     An integer is the index of an array element or a key of a map, where it matches any integer or enum key it fits in.
-    ///     A string matches a name or string key. On a set, a <see cref="bool"/> read gives whether the set has the key.
+    ///     A string matches a name or string key. On a set, a <see cref="bool"/> read returns whether the set has the key.
     ///     A missing key, an index past the count and a key of another type fail the read.
     ///     Each call with an equal key returns the same path.
     /// </remarks>
@@ -557,7 +557,7 @@ internal sealed class MemberPath : IMemberPath
         ResultError? Cause,
         bool IsShapeMismatch);
 
-    // Keep the container after a segment or its failure. Class is set when the 1st member after the segment reads the class of the object.
+    // Keep the container after a segment or its failure. Class is set when the first member after the segment reads the class of the object.
     private readonly record struct SegmentRead(
         Container Container,
         Failure? Failure,

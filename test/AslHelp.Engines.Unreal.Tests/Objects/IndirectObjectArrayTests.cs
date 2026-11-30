@@ -46,7 +46,7 @@ internal sealed class IndirectObjectArrayTests(
             Is.EqualTo($"Can't read the count of the object array at {_array}: reading {address} failed. No block contains {address}."));
     }
 
-    // Position 16383 is the last of chunk 0 and position 16384 the 1st of chunk 1, whose pointers sit in the table inside the array.
+    // Position 16383 is the last of chunk 0 and position 16384 the first of chunk 1, whose pointers sit in the table inside the array.
     [Test]
     public void Read_TwoChunks_ReadsEveryPointerInOrder()
     {
@@ -109,12 +109,12 @@ internal sealed class IndirectObjectArrayTests(
         }
     }
 
-    // A count of 0 or below from the caller or an array count of 0 gives nothing.
+    // A count of 0 or below from the caller or an array count of 0 returns nothing.
     [TestCase(0, 3)]
     [TestCase(-1, 3)]
     [TestCase(int.MinValue, 3)]
     [TestCase(3, 0)]
-    public void Read_CountZeroOrBelow_GivesNothing(int count, int arrayCount)
+    public void Read_CountZeroOrBelow_ReturnsNothing(int count, int arrayCount)
     {
         var memory = MemoryWithObjects(3);
         memory.WriteInt32(_array + layout.NumElements, arrayCount);
@@ -236,7 +236,8 @@ internal sealed class IndirectObjectArrayTests(
         }
     }
 
-    // 2000 pointers with a chunk ending after 1500 read the 2nd block 1 pointer at a time, so the pointers up to 1500 still read and each one after it fails.
+    // 2000 pointers with a chunk ending after 1500 read the second block 1 pointer at a time,
+    // so the pointers up to 1500 still read and each one after it fails.
     [Test]
     public void Read_BlockPastReadableMemory_ReadsItsItemsOneByOne()
     {

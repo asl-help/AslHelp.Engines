@@ -17,7 +17,7 @@ public sealed class UnrealGameUdkEdgeTests
         _fakeGame = new FakeUdkGame();
     }
 
-    // Attach locates the name table 1st, so it fails with GNames when no global matches.
+    // Attach locates the name table first, so it fails with GNames when no global matches.
     [Test]
     public void Attach_EveryGlobalWithoutMatch_FailsWithGNames()
     {

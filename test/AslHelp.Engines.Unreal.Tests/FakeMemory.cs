@@ -39,7 +39,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Adds a block of readable bytes.
     /// </summary>
-    /// <param name="start">The address of the 1st byte.</param>
+    /// <param name="start">The address of the first byte.</param>
     /// <param name="bytes">The bytes, which later writes change.</param>
     public void Add(Address start, byte[] bytes)
     {
@@ -155,7 +155,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Adds a block of pointers, such as a chunk table or a chunk of entry pointers.
     /// </summary>
-    /// <param name="start">The address of the 1st pointer.</param>
+    /// <param name="start">The address of the first pointer.</param>
     /// <param name="pointers">The pointers.</param>
     public void AddPointers(Address start, params Address[] pointers)
     {
@@ -260,7 +260,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Adds a block of items, with every byte beside the object pointers set, so a read at the wrong offset returns another address.
     /// </summary>
-    /// <param name="start">The address of the 1st item.</param>
+    /// <param name="start">The address of the first item.</param>
     /// <param name="item">The offsets inside an item.</param>
     /// <param name="objects">The object pointer of each item.</param>
     public void AddObjectItems(Address start, ObjectItemLayout item, params Address[] objects)
@@ -282,7 +282,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <remarks>
     ///     Writes the operand relative to the end of the instruction for 8-byte pointers and as the absolute address for 4-byte pointers.
     /// </remarks>
-    /// <param name="instruction">The address of the 1st byte of the instruction.</param>
+    /// <param name="instruction">The address of the first byte of the instruction.</param>
     /// <param name="opcode">The bytes in front of the 4-byte operand.</param>
     /// <param name="global">The address of the global.</param>
     /// <exception cref="ArgumentOutOfRangeException">
@@ -320,7 +320,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Writes UTF-16 text without a terminator into the block that contains <paramref name="address"/>.
     /// </summary>
-    /// <param name="address">The address of the 1st character.</param>
+    /// <param name="address">The address of the first character.</param>
     /// <param name="text">The text.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     ///     No block contains <paramref name="address"/>.
@@ -403,7 +403,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Gets the number of reads that started at <paramref name="address"/>.
     /// </summary>
-    /// <param name="address">The address of the 1st byte of a read.</param>
+    /// <param name="address">The address of the first byte of a read.</param>
     /// <returns>
     ///     The number of reads.
     /// </returns>

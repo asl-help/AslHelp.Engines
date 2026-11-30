@@ -52,7 +52,7 @@ public sealed class TickMemoTests
         Assert.That(memo.TryGet(new ManualTicks { Value = 5 }, out _), Is.False);
     }
 
-    // After a set with the 2nd counter, the 1st counter doesn't get a value at its own tick.
+    // After a set with the second counter, the first counter doesn't get a value at its own tick.
     [Test]
     public void Set_AnotherCounter_ReplacesTheValueOfTheFirst()
     {

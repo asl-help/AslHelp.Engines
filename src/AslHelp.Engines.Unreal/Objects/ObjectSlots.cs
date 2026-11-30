@@ -16,7 +16,7 @@ internal static class ObjectSlots
     // Use 1 KB as the largest item, far above the 24 bytes of a real item, because a block of 1024 items has to fit in 1 buffer.
     private const int MaxItemSize = 1024;
 
-    // Use 64M objects as the largest count, far above any real array, because a torn read or a wrong offset can give any number.
+    // Use 64M objects as the largest count, far above any real array, because a torn read or a wrong offset can return any number.
     private const int MaxObjects = 64 * 1024 * 1024;
 
     /// <summary>
@@ -119,13 +119,13 @@ internal static class ObjectSlots
     /// </summary>
     /// <remarks>
     ///     Keeps <see cref="Address.Zero"/> for each position of a chunk pointer of 0, because the engine allocates a chunk late.
-    ///     Gives a failure for each position of a chunk whose pointer doesn't read and from the 1st block of a chunk where no item reads
+    ///     Returns a failure for each position of a chunk whose pointer doesn't read and from the first block of a chunk where no item reads
     ///     to the end of the chunk, then goes on with the next chunk.
-    ///     Ends with 1 failure when the 1st chunk pointer doesn't read.
+    ///     Ends with 1 failure when the first chunk pointer doesn't read.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="array">The address of the array, for the failure.</param>
-    /// <param name="table">The address of the 1st chunk pointer.</param>
+    /// <param name="table">The address of the first chunk pointer.</param>
     /// <param name="count">The number of pointers to read, above 0.</param>
     /// <param name="perChunk">The number of items in 1 chunk.</param>
     /// <param name="item">The offsets inside an item.</param>
@@ -147,11 +147,11 @@ internal static class ObjectSlots
     ///     Enumerates the object pointers of consecutive items, in position order.
     /// </summary>
     /// <remarks>
-    ///     Ends at the 1st block of 1024 items where no item reads, with the failure as the last item.
+    ///     Ends at the first block of 1024 items where no item reads, with the failure as the last item.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="array">The address of the array, for the failure.</param>
-    /// <param name="start">The address of the 1st item.</param>
+    /// <param name="start">The address of the first item.</param>
     /// <param name="count">The number of items to read, above 0.</param>
     /// <param name="item">The offsets inside an item.</param>
     /// <returns>
@@ -222,15 +222,15 @@ internal static class ObjectSlots
     /// <remarks>
     ///     Reads 1024 items at a time when the enumeration moves to them, so a caller can stop early.
     ///     Reads the items of a block that doesn't read 1 at a time, so an unreadable item only hides itself.
-    ///     Reads items 1 at a time only until the 1st block where no item reads, so a wrong profile costs at most 1024 extra reads per enumeration.
-    ///     Gives a failure for the rest of a run once a whole block doesn't read or its chunk pointer doesn't read, then goes on with the next run.
-    ///     Ends with 1 failure when the 1st chunk pointer doesn't read.
+    ///     Reads items 1 at a time only until the first block where no item reads, so a wrong profile costs at most 1024 extra reads per enumeration.
+    ///     Returns a failure for the rest of a run once a whole block doesn't read or its chunk pointer doesn't read, then goes on with the next run.
+    ///     Ends with 1 failure when the first chunk pointer doesn't read.
     ///     Ends at a run without a table, because the rest of 1 allocation won't read either and reading it 1 item at a time costs 1 read per item.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="array">The address of the array, for the failure.</param>
-    /// <param name="table">The address of the 1st chunk pointer or <see langword="null"/> for 1 run at <paramref name="start"/>.</param>
-    /// <param name="start">The address of the 1st item when <paramref name="table"/> is <see langword="null"/>.</param>
+    /// <param name="table">The address of the first chunk pointer or <see langword="null"/> for 1 run at <paramref name="start"/>.</param>
+    /// <param name="start">The address of the first item when <paramref name="table"/> is <see langword="null"/>.</param>
     /// <param name="count">The number of pointers to read, above 0.</param>
     /// <param name="perRun">The number of items in 1 run.</param>
     /// <param name="item">The offsets inside an item.</param>
@@ -266,7 +266,7 @@ internal static class ObjectSlots
                     {
                         Result<Address> chunkFailure = ObjectArrayError.ChunkPointerUnreadable(array, run, address, chunkError);
 
-                        // End at the 1st chunk pointer, because a table that doesn't read from its start doesn't have any chunk.
+                        // End at the first chunk pointer, because a table that doesn't read from its start doesn't have any chunk.
                         if (run == 0)
                         {
                             yield return chunkFailure;

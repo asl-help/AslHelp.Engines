@@ -44,7 +44,7 @@ internal sealed class SetKind : LayoutKind<SetPropertyLayout>
     /// <param name="layout">The offsets of the set.</param>
     /// <returns>
     ///     The access or a failure when a member doesn't read or the slot size isn't above 0.
-    ///     Elements that don't read as values give an access that fails every read.
+    ///     For elements that don't read as values, the access fails every read.
     /// </returns>
     protected override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader, SetPropertyLayout layout)
     {
@@ -101,7 +101,7 @@ file sealed class SetElements<T>(
     }
 }
 
-// Read whether the set has the key, which FindElement gives as an address of 0 when it doesn't.
+// Read whether the set has the key, which FindElement returns as an address of 0 when it doesn't.
 file sealed class ContainsAccess(
     UnrealProperty property) : ValueAccess<bool>(property)
 {

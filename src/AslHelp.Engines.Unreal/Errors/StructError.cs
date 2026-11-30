@@ -42,10 +42,10 @@ internal abstract record StructError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a 1st field whose outer object is not the struct.
+    ///     Creates the error for a first field whose outer object is not the struct.
     /// </summary>
     /// <param name="type">The address of the struct.</param>
-    /// <param name="field">The address of the 1st field.</param>
+    /// <param name="field">The address of the first field.</param>
     /// <param name="outer">The outer object of the field.</param>
     /// <param name="offset">The offset of the outer pointer in the field.</param>
     /// <returns>

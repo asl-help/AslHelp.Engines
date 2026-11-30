@@ -80,7 +80,7 @@ public sealed class MemberPathTests(
         }
     }
 
-    // OtherGameMode has Data at another offset. Going back to the 1st class reuses its property, so the read costs 3 reads per hop.
+    // OtherGameMode has Data at another offset. Going back to the first class reuses its property, so the read costs 3 reads per hop.
     [Test]
     public void Read_ClassOfTheObjectChanges_UsesTheOffsetOfTheNewClass()
     {
@@ -113,7 +113,7 @@ public sealed class MemberPathTests(
             Is.EqualTo("Can't read GWorld.GameMode.Data: GWorld.GameMode is null."));
     }
 
-    // A world of 0 fails the 1st hop with the global.
+    // A world of 0 fails the first hop with the global.
     [Test]
     public void Read_NullAtTheStart_FailsWithGWorldIsNull()
     {

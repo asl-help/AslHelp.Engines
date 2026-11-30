@@ -123,7 +123,7 @@ public sealed class StructKindTests(
     }
     // Position is a number struct, so its boxed value is a StructValue with the member names in offset order and not a float array.
     [Test]
-    public void ReadBoxed_NumberStruct_GivesAStructValueWithTheMemberNames()
+    public void ReadBoxed_NumberStruct_ReadsAStructValueWithTheMemberNames()
     {
         var value = Data.Member("Position").CreateWatcher(new ManualTicks()).Current;
 
@@ -138,7 +138,7 @@ public sealed class StructKindTests(
 
     // Mixed has an int and a float, so each member of its boxed value keeps its own type.
     [Test]
-    public void ReadBoxed_MixedStruct_GivesEachMemberInItsOwnType()
+    public void ReadBoxed_MixedStruct_ReadsEachMemberInItsOwnType()
     {
         var value = (StructValue)Data.Member("Mixed").CreateWatcher(new ManualTicks()).Current!;
 
@@ -149,7 +149,7 @@ public sealed class StructKindTests(
         }
     }
 
-    // A struct that doesn't change returns the value of the tick before without allocating and 1 changed member gives a new value.
+    // A struct that doesn't change returns the value of the tick before without allocating and 1 changed member creates a new value.
     [Test]
     public void ReadBoxed_UnchangedStruct_ReturnsTheLastValue()
     {

@@ -99,7 +99,7 @@ internal sealed class ItemObjectArrayTests(
         Assert.That(ReadAll(new ItemObjectArray(memory, _array, layout, item), 3), Is.EqualTo(expected));
     }
 
-    // 2000 items take 2 blocks, the 2nd starting 1024 items past the 1st.
+    // 2000 items take 2 blocks, the second starting 1024 items past the first.
     [Test]
     public void Read_MoreThanOneBlock_ReadsEveryPointerInOrder()
     {
@@ -130,7 +130,8 @@ internal sealed class ItemObjectArrayTests(
         }
     }
 
-    // 2000 items with memory ending after 1500 read the 2nd block 1 item at a time, so the items up to 1500 still read and each one after it fails.
+    // 2000 items with memory ending after 1500 read the second block 1 item at a time,
+    // so the items up to 1500 still read and each one after it fails.
     [Test]
     public void Read_BlockPastReadableMemory_ReadsItsItemsOneByOne()
     {
@@ -167,11 +168,11 @@ internal sealed class ItemObjectArrayTests(
         }
     }
 
-    // A count of 0 or below from the caller or an array count of 0 gives nothing.
+    // A count of 0 or below from the caller or an array count of 0 returns nothing.
     [TestCase(0, 3)]
     [TestCase(-1, 3)]
     [TestCase(3, 0)]
-    public void Read_CountZeroOrBelow_GivesNothing(int count, int arrayCount)
+    public void Read_CountZeroOrBelow_ReturnsNothing(int count, int arrayCount)
     {
         var memory = MemoryWithItems(3);
         memory.WriteInt32(_array + layout.NumElements, arrayCount);

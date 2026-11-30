@@ -90,7 +90,7 @@ public sealed class UnrealGameLiveTests(
         });
     }
 
-    // Paths read Hp and IntValue of the real player and their watchers still read them on the 2nd tick.
+    // Paths read Hp and IntValue of the real player and their watchers still read them on the second tick.
     [Test]
     public void CreateWatcher_RealPlayer_WatchesHpAndIntValueThroughThePath()
     {
@@ -117,7 +117,7 @@ public sealed class UnrealGameLiveTests(
         });
     }
 
-    // A direct read gives the value of a watcher, boxed or typed and with the name in any case.
+    // A direct read returns the value of a watcher, boxed or typed and with the name in any case.
     [Test]
     public void Read_RealPlayerIntValueInAnyCase_EqualsTheWatcherValue()
     {
@@ -172,7 +172,7 @@ public sealed class UnrealGameLiveTests(
         });
     }
 
-    // Boxed watchers give every value of FixtureData in the type of its kind, so a script gets an int, a float, a bool or a string.
+    // Boxed watchers read every value of FixtureData in the type of its kind, so a script gets an int, a float, a bool or a string.
     [Test]
     public void CreateWatcher_RealPlayer_WatchesEveryFixtureValueBoxed()
     {
@@ -211,9 +211,9 @@ public sealed class UnrealGameLiveTests(
         });
     }
 
-    // On 2 ticks, 30 watchers of 1 counter that share the steps up to FixtureData give what a watcher of its own counter reads.
+    // On 2 ticks, 30 watchers of 1 counter that share the steps up to FixtureData read the same values as a watcher of its own counter.
     [Test]
-    public void CreateWatcher_RealPlayer_WatchersWithSharedStepsGiveTheValuesOfSingleReads()
+    public void CreateWatcher_RealPlayer_WatchersWithSharedStepsReadTheValuesOfSingleReads()
     {
         WithAttachedPlayer(game =>
         {
@@ -285,7 +285,7 @@ public sealed class UnrealGameLiveTests(
         });
     }
 
-    // Boxed watchers read the same collections with index and key steps and a 2nd tick gives the same instances.
+    // Boxed watchers read the same collections with index and key steps and a second tick returns the same instances.
     [Test]
     public void CreateWatcher_RealPlayer_WatchesCollectionsBoxed()
     {

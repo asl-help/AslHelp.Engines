@@ -5,7 +5,7 @@ namespace AslHelp.Engines.Tests;
 
 public sealed class PathKeyTests
 {
-    // Every integer size gives the same key as the long, so 2 and 2L find the same item.
+    // Every integer size creates the same key as the long, so 2 and 2L find the same item.
     [TestCase((sbyte)2)]
     [TestCase((byte)2)]
     [TestCase((short)2)]
@@ -14,7 +14,7 @@ public sealed class PathKeyTests
     [TestCase(2u)]
     [TestCase(2L)]
     [TestCase(2UL)]
-    public void TryCreate_EveryIntegerSize_GivesTheKeyOfTheLong(object index)
+    public void TryCreate_EveryIntegerSize_CreatesTheKeyOfTheLong(object index)
     {
         bool created = PathKey.TryCreate(index, out var key);
 
@@ -29,7 +29,7 @@ public sealed class PathKeyTests
 
     // A string and a bool keep their own type.
     [Test]
-    public void TryCreate_AStringAndABool_GivesTheirKeys()
+    public void TryCreate_AStringAndABool_CreatesTheirKeys()
     {
         using (Assert.EnterMultipleScope())
         {

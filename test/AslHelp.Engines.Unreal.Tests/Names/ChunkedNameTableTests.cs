@@ -55,7 +55,7 @@ public sealed class ChunkedNameTableTests(
         Assert.That(table.Read(KnownId).Unwrap(), Is.EqualTo("Grüße"));
     }
 
-    // Offset 0xFFFD is a 4-char entry at byte 0x1FFFA that ends at the last byte of block 0 and id 0x10000 is the 1st entry of block 1.
+    // Offset 0xFFFD is a 4-char entry at byte 0x1FFFA that ends at the last byte of block 0 and id 0x10000 is the first entry of block 1.
     [Test]
     public void Read_LastEntryOfBlockAndFirstOfNext_ReadsBoth()
     {
@@ -88,7 +88,7 @@ public sealed class ChunkedNameTableTests(
         Assert.That(new ChunkedNameTable(memory, _pool).Read(8191 << 16).Unwrap(), Is.EqualTo(Text));
     }
 
-    // The 1st block past the 8192 of a pool fails without reading memory, because a torn id would index past the block pointers.
+    // The first block past the 8192 of a pool fails without reading memory, because a torn id would index past the block pointers.
     [Test]
     public void Read_Block8192_FailsWithoutRead()
     {
@@ -230,7 +230,7 @@ public sealed class ChunkedNameTableTests(
         Assert.That(table.Read(KnownId).Unwrap(), Is.EqualTo("ĀȀ"));
     }
 
-    // The 2nd read of an id returns the 1st text without reading memory, although the block pointer has changed since.
+    // The second read of an id returns the first text without reading memory, although the block pointer has changed since.
     [Test]
     public void Read_SameIdTwice_ReadsMemoryOnce()
     {
@@ -269,7 +269,7 @@ public sealed class ChunkedNameTableTests(
     }
 
     // Id 0x30011 points 2 bytes into the entry of Core, so the header reads "Co" as a UTF-16 length of 445 that ends past the used bytes.
-    // The failure stays out of the cache, so the 2nd read checks the header again.
+    // The failure stays out of the cache, so the second read checks the header again.
     [Test]
     public void Read_IdInsideAnotherEntry_FailsWithTheEndAndStaysOutOfCache()
     {

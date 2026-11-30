@@ -11,7 +11,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     A value kind derives from <see cref="ValueAccess{T}"/>. A kind that a path goes on through overrides <see cref="Step"/>.
 ///     A collection steps into a <see cref="Container"/> with its <see cref="CollectionAccess"/>, which an index or <c>Count</c> reads.
 ///     Keeps the failures that don't depend on memory, like a wrong type, because a watcher fails the same way on every tick.
-///     Isn't thread-safe.
+///     The access isn't thread-safe.
 /// </remarks>
 /// <param name="property">The property, for the messages.</param>
 internal abstract class PropertyAccess(

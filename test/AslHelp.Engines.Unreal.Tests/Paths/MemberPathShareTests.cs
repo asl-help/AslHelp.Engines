@@ -73,9 +73,9 @@ public sealed class MemberPathShareTests(
         }
     }
 
-    // Each shared watcher gives what a watcher of its own counter reads after a written value, a null game mode and another game mode.
+    // Each shared watcher reads the same value as a watcher of its own counter after a written value, a null game mode and another game mode.
     [Test]
-    public void CreateWatcher_SharedStepsAcrossTicks_GivesTheValuesOfSingleReads()
+    public void CreateWatcher_SharedStepsAcrossTicks_ReadsTheValuesOfSingleReads()
     {
         ManualTicks ticks = new();
         var watchers = WatchNumbers(_numberMembers.Length, ticks);
@@ -115,7 +115,7 @@ public sealed class MemberPathShareTests(
         }
     }
 
-    // 2 watchers of 2 counters read the whole path each, so the 2nd one gets a game mode written after the 1st read.
+    // 2 watchers of 2 counters read the whole path each, so the second one gets a game mode written after the first read.
     [Test]
     public void CreateWatcher_TwoTickCounters_ReadTheSharedStepsEach()
     {

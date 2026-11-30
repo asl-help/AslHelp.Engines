@@ -49,7 +49,7 @@ public sealed class UnrealGameEdgeTests(
             Does.StartWith($"Can't find NamePoolData in {ModuleName}. "));
     }
 
-    // Attach locates the name table 1st, so with every global missing the message has NameTable.
+    // Attach locates the name table first, so with every global missing the message has NameTable.
     [Test]
     public void Attach_EveryGlobalWithoutMatch_FailsWithTheNameTable()
     {

@@ -90,7 +90,7 @@ public sealed class UnrealGameUdkTests
         Assert.That(game.FindClass(WideClassName).Unwrap().Name, Is.EqualTo(WideClassName));
     }
 
-    // A boxed watcher of IntValue still reads it on the 2nd tick.
+    // A boxed watcher of IntValue still reads it on the second tick.
     [Test]
     public void CreateWatcher_UdkGame_WatchesTheIntBoxed()
     {
@@ -122,7 +122,7 @@ public sealed class UnrealGameUdkTests
             Is.EqualTo((true, false, true)));
     }
 
-    // A mask in the 3rd byte of the word tests that byte, because the game stores the word little-endian.
+    // A mask in the third byte of the word tests that byte, because the game stores the word little-endian.
     [TestCase(0x0004_0000, true)]
     [TestCase(0x0000_0004, false)]
     public void Read_Unreal3BoolWithMaskInThirdByte_TestsThatByte(int bits, bool expected)
@@ -215,7 +215,7 @@ public sealed class UnrealGameUdkTests
             Does.StartWith($"Can't find GObjObjects in {ModuleName}. No route located the address. '2010-09': "));
     }
 
-    // A global keyed by 2 versions attaches when only the route of the 2nd version matches.
+    // A global keyed by 2 versions attaches when only the route of the second version matches.
     [Test]
     public void Attach_OnlySecondVersionMatches_Attaches()
     {

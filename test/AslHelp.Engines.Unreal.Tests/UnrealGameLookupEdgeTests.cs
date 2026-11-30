@@ -79,7 +79,7 @@ public sealed class UnrealGameLookupEdgeTests(
         Assert.That(_game.FindPackage("").UnwrapErr().Message, Is.EqualTo("Package  isn't loaded."));
     }
 
-    // The 2nd lookup in another case takes the kept package, so it still gives the real name and the same instance.
+    // The second lookup in another case takes the kept package, so it still returns the real name and the same instance.
     [Test]
     public void FindPackage_PathInOtherCaseTwice_KeepsTheRealName()
     {
@@ -115,7 +115,7 @@ public sealed class UnrealGameLookupEdgeTests(
             Does.StartWith("Can't search the object array for the class FixtureData."));
     }
 
-    // A class lookup in another case gives the instance of the exact lookup, so it doesn't replace the kept class.
+    // A class lookup in another case returns the instance of the exact lookup, so it doesn't replace the kept class.
     [Test]
     public void FindClass_NameInOtherCaseThenExact_ReturnsTheSameInstance()
     {
@@ -140,7 +140,7 @@ public sealed class UnrealGameLookupEdgeTests(
         Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(FakeGame.SubsystemValue));
     }
 
-    // The 1st FixtureData class got another name, so the name gives the 2nd class with that name.
+    // The first FixtureData class got another name, so the name finds the second class with that name.
     [Test]
     public void FindClass_FirstOfTwoClassesWithOneNameRenamed_ReturnsTheSecond()
     {
@@ -182,7 +182,7 @@ public sealed class UnrealGameLookupEdgeTests(
         Assert.That(klass.GetInstances().UnwrapErr().Message, Does.StartWith("Can't read "));
     }
 
-    // 2 live subsystems of 1 class give the one in the map of the game instance, not the 1st in array order.
+    // Of 2 live subsystems of 1 class, the lookup finds the one in the map of the game instance, not the first in array order.
     [Test]
     public void FindSubsystem_TwoLiveObjects_ReadsTheOneInTheMap()
     {

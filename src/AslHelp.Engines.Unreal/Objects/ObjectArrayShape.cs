@@ -61,7 +61,7 @@ internal abstract class ObjectArrayShape
     ///     Creates the object array of this shape.
     /// </summary>
     /// <remarks>
-    ///     An array with <paramref name="serialNumberBlocks"/> gives the serial number of the blocks for an item that doesn't keep one,
+    ///     An array with <paramref name="serialNumberBlocks"/> reads the serial number from the blocks for an item that doesn't keep one,
     ///     so <see cref="IObjectItemArray.ReadItem"/> has the serial number on every version or fails with the read of the blocks.
     ///     <see cref="IObjectItemArray.ReadObject"/> doesn't read the blocks.
     /// </remarks>

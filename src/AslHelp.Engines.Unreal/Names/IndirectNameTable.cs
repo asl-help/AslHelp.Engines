@@ -11,7 +11,7 @@ namespace AslHelp.Engines.Unreal.Names;
 /// <remarks>
 ///     Caches each name by id, because a name never changes once the engine has made it.
 ///     A failed read stays out of the cache, because the engine can add the entry later.
-///     Isn't thread-safe, because the cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
+///     The table isn't thread-safe, because its cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
 /// </remarks>
 /// <param name="memory">The memory to read from.</param>
 /// <param name="table">The address of the static that points at the table of chunk pointers.</param>

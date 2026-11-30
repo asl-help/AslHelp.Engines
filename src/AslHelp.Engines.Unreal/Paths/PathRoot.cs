@@ -51,7 +51,7 @@ internal abstract class PathRoot
     /// </summary>
     /// <remarks>
     ///     Reads the slot of the object in the object array and its class pointer on each read. Fails when the slot has another object
-    ///     or none or the address has an object of another class, so a freed object doesn't give its last values
+    ///     or none or the address has an object of another class, so a read of a freed object doesn't return its last values
     ///     or the values of the next object at its address.
     /// </remarks>
     /// <param name="classReader">The reader of the game.</param>
@@ -202,7 +202,7 @@ file sealed class SubsystemRoot(
         return subsystem;
     }
 
-    // Read the game instance of the engine 1st, because it outlives every world. Return 0 when neither has one and the failure of the
+    // Read the game instance of the engine first, because it outlives every world. Return 0 when neither has one and the failure of the
     // engine when neither reads.
     private Result<Address> ReadGameInstance()
     {

@@ -53,7 +53,7 @@ internal sealed class ObjectPropertyReader(
         int position = 0;
 
         // Keep the checks for this enumeration only, because the game can free a class and reuse its address between calls.
-        // Create the map at the 1st class, because a failed probe would pay for it on every call.
+        // Create the map at the first class, because a failed probe would pay for it on every call.
         Dictionary<Address, bool>? propertyClasses = null;
 
         foreach (var child in _structReader.ChildrenOf(type))

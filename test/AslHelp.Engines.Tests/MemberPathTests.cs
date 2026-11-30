@@ -97,7 +97,7 @@ public sealed class MemberPathTests
         Assert.That(_player.Path.Member("Name").Count.Read().UnwrapErr().Message, Is.EqualTo("player.Name doesn't take .Count."));
     }
 
-    // A value written between 2 ticks shows up as a change and each call gives a new watcher.
+    // A value written between 2 ticks shows up as a change and each call creates a new watcher.
     [Test]
     public void CreateWatcher_ValueChangesBetweenTicks_ReportsOldAndCurrent()
     {
@@ -118,9 +118,9 @@ public sealed class MemberPathTests
         }
     }
 
-    // CreateWatcher<int> on an int member gives a typed watcher.
+    // CreateWatcher<int> on an int member creates a typed watcher.
     [Test]
-    public void CreateWatcher_TheTypeOfTheMember_GivesATypedWatcher()
+    public void CreateWatcher_TheTypeOfTheMember_CreatesATypedWatcher()
     {
         var watcher = _player.Path.Member("Stats").Member("Health").CreateWatcher<int>(new ManualTicks());
 
@@ -169,7 +169,7 @@ public sealed class MemberPathTests
 
     // A struct reads as a StructValue with its members by name and changes when 1 member changes.
     [Test]
-    public void CreateWatcher_AStruct_GivesAStructValue()
+    public void CreateWatcher_AStruct_ReadsAStructValue()
     {
         ManualTicks ticks = new();
         var watcher = _player.Path.Member("Position").CreateWatcher<StructValue>(ticks);
@@ -215,7 +215,7 @@ public sealed class MemberPathTests
         }
     }
 
-    // The world gets another Player between 2 ticks, so both watchers read the new object on the 2nd tick.
+    // The world gets another Player between 2 ticks, so both watchers read the new object on the second tick.
     [Test]
     public void CreateWatcher_SharedStepChangesBetweenTicks_EveryWatcherGetsTheNewObject()
     {
@@ -256,7 +256,7 @@ public sealed class MemberPathTests
         }
     }
 
-    // A watcher of another counter reads the shared steps itself, so it gets a Player written after the 1st watcher read.
+    // A watcher of another counter reads the shared steps itself, so it gets a Player written after the first watcher read.
     [Test]
     public void CreateWatcher_TwoTickCounters_DoNotShare()
     {
@@ -291,7 +291,7 @@ public sealed class MemberPathTests
         }
     }
 
-    // A direct read gives the value boxed or typed without creating a watcher.
+    // A direct read returns the value boxed or typed without creating a watcher.
     [Test]
     public void Read_ValueAtTheEnd_ReturnsItWithoutAWatcher()
     {
@@ -336,7 +336,7 @@ public sealed class MemberPathTests
         Assert.That(error.Message, Is.EqualTo("player.Stats.Health isn't a String."));
     }
 
-    // A typo written while the object is null passes the step, then the 1st read with the object fails as a shape mismatch.
+    // A typo written while the object is null passes the step, then the first read with the object fails as a shape mismatch.
     [Test]
     public void Read_MissingMemberAfterTheObjectShowsUp_FailsWithAShapeMismatch()
     {

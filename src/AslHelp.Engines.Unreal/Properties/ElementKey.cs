@@ -9,8 +9,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// </summary>
 /// <remarks>
 ///     Keeps the key converted to the key type of the last collection that read it and its last failure,
-///     so a steady lookup doesn't convert or allocate.
-///     Isn't thread-safe.
+///     so a steady lookup doesn't convert or allocate. The key isn't thread-safe.
 /// </remarks>
 internal sealed class ElementKey
 {

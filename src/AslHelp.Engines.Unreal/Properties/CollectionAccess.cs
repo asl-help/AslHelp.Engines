@@ -7,7 +7,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// </summary>
 /// <remarks>
 ///     An index or a key finds the address of 1 element, which <see cref="Element"/> then reads or steps into.
-///     A count hop reads the number of elements. Isn't thread-safe.
+///     A count hop reads the number of elements. The access isn't thread-safe.
 /// </remarks>
 /// <param name="property">The collection property, for the messages.</param>
 internal abstract class CollectionAccess(

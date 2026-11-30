@@ -11,7 +11,7 @@ namespace AslHelp.Engines.Unreal.Names;
 /// <remarks>
 ///     Caches each name by id, because a name never changes once the engine has made it.
 ///     A failed read stays out of the cache, because the pool can fill the entry later.
-///     Isn't thread-safe, because the cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
+///     The table isn't thread-safe, because its cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
 ///     Fails an entry that ends past the byte cursor of the current block or past the end of its block, because the engine never splits an entry.
 ///     Passes an id inside another entry when its bytes read as an entry that ends inside the used bytes without a 0 char,
 ///     because the header doesn't have any other field to check.
@@ -140,7 +140,7 @@ internal sealed class ChunkedNameTable(
         int end = offset + TextOffset + (length * (wide ? sizeof(char) : sizeof(byte)));
 
         // Fail an entry that ends past the used bytes, because the engine never splits an entry across blocks
-        // and the text bytes that an id inside another entry reads as its header often give a long length.
+        // and an id inside another entry reads text bytes as its header, which often read as a long length.
         if (end > used)
         {
             return NameTableError.EntryPastUsed(id, entry, block, end, used);

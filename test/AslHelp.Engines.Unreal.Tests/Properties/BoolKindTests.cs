@@ -69,7 +69,7 @@ public sealed class BoolKindTests(
             Is.EqualTo((true, false, true)));
     }
 
-    // bFourth has the byte offset 1 and its mask is clear in the 1st byte, so a read of the 1st byte would give false.
+    // bFourth has the byte offset 1 and its mask is clear in the first byte, so a read of the first byte would return false.
     [Test]
     public void Read_BitfieldInSecondByte_UsesByteOffset()
     {

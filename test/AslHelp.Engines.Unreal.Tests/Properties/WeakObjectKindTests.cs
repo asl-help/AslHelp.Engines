@@ -76,7 +76,7 @@ public sealed class WeakObjectKindTests(
         Assert.That(Data.Member("WeakItem").Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
     }
 
-    // A document without FUObjectItem.SerialNumber gives items without serial numbers, so a weak pointer fails with the property.
+    // A document without FUObjectItem.SerialNumber reads items without serial numbers, so a weak pointer fails with the property.
     [Test]
     public void Read_ItemsWithoutSerialNumbers_Fails()
     {
@@ -100,7 +100,7 @@ public sealed class WeakObjectKindTests(
             Is.EqualTo(matches ? _fakeGame.World : Address.Zero));
     }
 
-    // The engine allocates a block on the 1st weak pointer into it, so a slot whose block is missing reads as a stale pointer.
+    // The engine allocates a block on the first weak pointer into it, so a slot whose block is missing reads as a stale pointer.
     [Test]
     public void Read_SerialNumberBlockNotAllocated_ReturnsZero()
     {
@@ -109,7 +109,7 @@ public sealed class WeakObjectKindTests(
         Assert.That(game.GWorld.Member("GameMode").Member("Data").Member("WeakItem").Read<Address>().Unwrap(), Is.EqualTo(Address.Zero));
     }
 
-    // The engine allocates the table on the 1st weak pointer, so a table pointer of 0 reads as a stale pointer.
+    // The engine allocates the table on the first weak pointer, so a table pointer of 0 reads as a stale pointer.
     [Test]
     public void Read_SerialNumberTableNotAllocated_ReturnsZero()
     {
@@ -191,7 +191,7 @@ public sealed class WeakObjectKindTests(
         }
     }
 
-    // A block has the serial numbers of 16384 slots, so the slot 16385 reads the 2nd int of the block in the 2nd table entry.
+    // A block has the serial numbers of 16384 slots, so the slot 16385 reads the second int of the block in the second table entry.
     [Test]
     public void Read_IndexInSecondBlock_ReadsTheBlockOfTheSecondTableEntry()
     {

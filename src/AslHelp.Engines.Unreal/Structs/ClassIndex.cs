@@ -14,7 +14,7 @@ namespace AslHelp.Engines.Unreal.Structs;
 ///     Keeps the object and its class of every array slot, so a search reads the array and only the objects in slots that changed.
 ///     Keeps the name of every class and every package. Reads the outer object and the super class of a class once, when a listing needs it.
 ///     Checks the name of a kept class or package each time a lookup returns it, because the game can free an object and reuse its address.
-///     Isn't thread-safe.
+///     The index isn't thread-safe.
 /// </remarks>
 /// <param name="objectReader">The reader of the names, the classes and the outer objects of objects.</param>
 /// <param name="structReader">The reader of the super chains of classes.</param>
@@ -39,7 +39,7 @@ internal sealed class ClassIndex(
     // and a search has to check that such a slot still has its class.
     private readonly HashSet<int> _blueprintSlots = [];
 
-    // Keep the address and the slot of the 1st class that a search found for each name.
+    // Keep the address and the slot of the first class that a search found for each name.
     private readonly Dictionary<string, (Address Address, int Slot)> _classesByName = [];
 
     // Keep the outer object and the super class of each class slot once a listing read them, because the engine doesn't change a loaded class.
@@ -60,13 +60,13 @@ internal sealed class ClassIndex(
     // Keep the name of the package in each slot, so a slot that changes takes its name out of the kept names.
     private readonly Dictionary<int, string> _packageNamesBySlot = [];
 
-    // Keep the address and the slot of the 1st package for each name, compared without case like the engine compares package names.
+    // Keep the address and the slot of the first package for each name, compared without case like the engine compares package names.
     private readonly Dictionary<string, (Address Address, int Slot)> _packagesByName = [with(StringComparer.OrdinalIgnoreCase)];
 
     // Read the slots in front of the class Package again for packages, because packages are in front of it in the array.
     private bool _packagesPending;
 
-    // Keep the names that 2 or more classes have, because the search has to read every slot again when the 1st of them is gone.
+    // Keep the names that 2 or more classes have, because the search has to read every slot again when the first of them is gone.
     private readonly HashSet<string> _sharedNames = [];
 
     // Keep the class of the object of each slot, so a search for packages or live objects doesn't read the class pointers again.
@@ -90,7 +90,7 @@ internal sealed class ClassIndex(
     ///     Returns a class a search found before while its name still matches and its class still derives from <c>Class</c>.
     ///     Otherwise reads the array and, for each slot whose object changed since the last search, the class pointer of the object
     ///     and the name of each object whose class is <c>Class</c> or derives from it, as <c>BlueprintGeneratedClass</c> does.
-    ///     Keeps the 1st class it finds for each name, in array order within 1 search,
+    ///     Keeps the first class it finds for each name, in array order within 1 search,
     ///     and reads the name of each kept Blueprint class again on every search.
     ///     Reads every slot again when the name or the class of a kept class doesn't match or a kept class that shared its name is gone.
     ///     Skips an object that doesn't read, reads it again on the next search and fails with that read only when no class matches.
@@ -104,7 +104,7 @@ internal sealed class ClassIndex(
     /// </returns>
     public Result<(Address Address, string Name)> FindClass(string name)
     {
-        // Skip the kept class while every slot has to be read again, because the name can give another class after that.
+        // Skip the kept class while every slot has to be read again, because a lookup of the name can find another class after that.
         if (!_slotsOutdated && _classesByName.TryGetValue(name, out var kept))
         {
             if (_objectReader.NameOf(kept.Address).TryUnwrap(out string? keptName, out _)
@@ -370,7 +370,7 @@ internal sealed class ClassIndex(
             : error;
     }
 
-    // Return the 1st skipped read in place of an empty list, so a broken profile doesn't look like a class without objects.
+    // Return the first skipped read in place of an empty list, so a broken profile doesn't look like a class without objects.
     private static Result<IReadOnlyList<T>> ToResult<T>(List<T> items, ResultError? skipped)
     {
         return items.Count == 0 && skipped is not null ? skipped : Result.Ok<IReadOnlyList<T>>(items);
@@ -447,7 +447,7 @@ internal sealed class ClassIndex(
         return error;
     }
 
-    // Return the 1st failure only when no slot reads, because the other slots of an array with 1 unreadable block still have their objects.
+    // Return the first failure only when no slot reads, because the other slots of an array with 1 unreadable block still have their objects.
     private ResultError? ReadSlots(int count, ref ResultError? skipped)
     {
         int slot = -1;
@@ -563,7 +563,7 @@ internal sealed class ClassIndex(
                 _packagesPending = true;
             }
 
-            // Keep the 1st class of a name, so the name gives the same class while that class is loaded.
+            // Keep the first class of a name, so a lookup of the name finds the same class while that class is loaded.
             if (_classesByName.ContainsKey(name))
             {
                 _sharedNames.Add(name);
@@ -661,7 +661,7 @@ internal sealed class ClassIndex(
         return true;
     }
 
-    // Keep the 1st kept package with the name, because the package that a search kept for the name can be gone while another stays loaded.
+    // Keep the first kept package with the name, because the package that a search kept for the name can be gone while another stays loaded.
     private bool KeepFirstPackage(string name, out (Address Address, int Slot) found)
     {
         found = default;

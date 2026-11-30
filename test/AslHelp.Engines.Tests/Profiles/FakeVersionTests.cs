@@ -30,7 +30,7 @@ public sealed class FakeVersionTests
         }
     }
 
-    // c ranks like f. Text after the increment, a 2nd release type and a letter outside the types don't count.
+    // c ranks like f. Text after the increment, a second release type and a letter outside the types don't count.
     [TestCase("2022.3.8f1", "2022.3.8c1")]
     [TestCase("2019.3.0f11", "2019.3.0f11-Sunflower")]
     [TestCase("2022.3.8f1", "2022.3.8f1c1")]

@@ -10,10 +10,10 @@ namespace AslHelp.Engines.Unreal;
 ///     Represents a class of a running game with its own and its inherited properties.
 /// </summary>
 /// <remarks>
-///     Reads the properties at the 1st <see cref="FindProperty"/> or <see cref="Properties"/> and keeps them,
+///     Reads the properties at the first <see cref="FindProperty"/> or <see cref="Properties"/> and keeps them,
 ///     because the engine doesn't change a loaded class.
 ///     <see cref="UnrealGame"/> replaces the instance when the game frees the class and another class takes its address.
-///     Isn't thread-safe.
+///     The class isn't thread-safe.
 /// </remarks>
 public sealed class UnrealClass
 {
@@ -144,7 +144,7 @@ public sealed class UnrealClass
                     return error;
                 }
 
-                // Keep the 1st, because the enumeration starts at the most derived class.
+                // Keep the first, because the enumeration starts at the most derived class.
                 if (!properties.ContainsKey(property.Name))
                 {
                     properties[property.Name] = property;

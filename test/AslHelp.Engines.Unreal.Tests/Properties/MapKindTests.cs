@@ -32,7 +32,7 @@ public sealed class MapKindTests(
         _game = _fakeGame.Attach();
     }
 
-    // Dict has FString keys, so "two" finds the 2nd pair and reads its value at the offset of the value property.
+    // Dict has FString keys, so "two" finds the second pair and reads its value at the offset of the value property.
     [Test]
     public void Element_StringKey_ReadsTheValueAtTheValueOffset()
     {
@@ -164,9 +164,9 @@ public sealed class MapKindTests(
         }
     }
 
-    // A changed value gives a new dictionary, so Old keeps the value before.
+    // A changed value creates a new dictionary, so Old keeps the value before.
     [Test]
-    public void CreateWatcher_ChangedValue_GivesANewDictionary()
+    public void CreateWatcher_ChangedValue_CreatesANewDictionary()
     {
         ManualTicks ticks = new();
         var watcher = Data.Member("IntDict").CreateWatcher<Dictionary<int, int>>(ticks);
@@ -228,7 +228,7 @@ public sealed class MapKindTests(
         Assert.That(Data.Member("IntDict").Count.Read<int>().Unwrap(), Is.EqualTo(3));
     }
 
-    // 2 paths to MixedDict share 1 read, so another value read between 2 ticks still gives the watcher its dictionary.
+    // 2 paths to MixedDict share 1 read, so another value read between 2 ticks keeps the dictionary of the watcher.
     [Test]
     public void CreateWatcher_OtherReadBetweenTicks_KeepsTheDictionary()
     {

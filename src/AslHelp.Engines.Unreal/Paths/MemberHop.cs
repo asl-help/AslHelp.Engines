@@ -11,11 +11,11 @@ namespace AslHelp.Engines.Unreal.Paths;
 /// </summary>
 /// <remarks>
 ///     Paths from 1 root with equal steps are 1 node with 1 hop, so a class gets resolved once per hop.
-///     Isn't thread-safe.
+///     A hop isn't thread-safe.
 /// </remarks>
 internal sealed class MemberHop
 {
-    // Key by address and check the kept class, because UnrealGame gives a new UnrealClass for a class at a reused address.
+    // Key by address and check the kept class, because UnrealGame creates a new UnrealClass for a class at a reused address.
     private readonly Dictionary<Address, (UnrealClass Class, Result<UnrealProperty> Property)> _properties = [];
 
     private readonly string _text;

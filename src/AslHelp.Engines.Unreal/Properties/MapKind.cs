@@ -48,7 +48,7 @@ internal sealed class MapKind : LayoutKind<MapPropertyLayout>
     /// <param name="layout">The offsets of the map.</param>
     /// <returns>
     ///     The access or a failure when a member doesn't read or the slot size isn't above 0.
-    ///     Keys that don't read as values give an access that fails every read.
+    ///     For keys that don't read as values, the access fails every read.
     /// </returns>
     protected override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader, MapPropertyLayout layout)
     {

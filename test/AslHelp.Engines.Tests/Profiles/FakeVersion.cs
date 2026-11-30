@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace AslHelp.Engines.Tests.Profiles;
 
 /// <summary>
-///     Provides the version scheme of the made-up engine, like <c>2022.3.5f1</c>, through public members of AslHelp.Engines only.
+///     Provides the version scheme of the made-up engine, like <c>2022.3.5f1</c>, only through public members of AslHelp.Engines.
 /// </summary>
 /// <remarks>
 ///     A version is 2 to 4 numbers between dots. After the last number comes an optional release type and its increment.

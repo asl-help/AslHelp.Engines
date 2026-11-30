@@ -279,7 +279,7 @@ public static class UnrealTarget
         return TargetError.StampMissing(moduleName);
     }
 
-    // Read the version after Release- up to the 1st character that isn't a digit or a dot, like 5.8 in ++UE5+Release-5.8-CL-58902052.
+    // Read the version after Release- up to the first character that isn't a digit or a dot, like 5.8 in ++UE5+Release-5.8-CL-58902052.
     private static ProfileVersion? ReadReleaseVersion(string? text)
     {
         int start = text?.IndexOf(ReleaseMarker, StringComparison.Ordinal) ?? -1;

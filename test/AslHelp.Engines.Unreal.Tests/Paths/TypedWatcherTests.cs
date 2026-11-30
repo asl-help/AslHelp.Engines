@@ -42,7 +42,7 @@ public sealed class TypedWatcherTests(
         Assert.That(Hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
     }
 
-    // A read after the 1st costs 1 read of the slot, then the class pointer, the class name and the value per hop.
+    // A read after the first costs 1 read of the slot, then the class pointer, the class name and the value per hop.
     [Test]
     public void Read_SteadyState_ReadsTheSlotAndThreeReadsPerHop()
     {
@@ -59,7 +59,7 @@ public sealed class TypedWatcherTests(
         }
     }
 
-    // A read after the 1st doesn't allocate, because a watcher reads the path on each tick.
+    // A read after the first doesn't allocate, because a watcher reads the path on each tick.
     [Test]
     public void Read_SteadyState_DoesNotAllocate()
     {
@@ -115,7 +115,7 @@ public sealed class TypedWatcherTests(
             Does.StartWith($"Can't read GWorld.GameMode.Data.Hp. Can't read Hp of the object at {_fakeGame.Data}: reading {value} failed. "));
     }
 
-    // The 1st read only fills the values.
+    // The first read only fills the values.
     [Test]
     public void CreateWatcher_ReadableValue_CurrentIsTheValue()
     {
@@ -128,7 +128,7 @@ public sealed class TypedWatcherTests(
         }
     }
 
-    // A value written between 2 ticks shows up as a change on the 2nd tick.
+    // A value written between 2 ticks shows up as a change on the second tick.
     [Test]
     public void CreateWatcher_ValueChangesBetweenTicks_ReportsOldAndCurrent()
     {
@@ -196,9 +196,9 @@ public sealed class TypedWatcherTests(
         }
     }
 
-    // The text of the watcher and the error of a failed read both give the path.
+    // The text of the watcher and the error of a failed read both name the path.
     [Test]
-    public void CreateWatcher_FailedRead_GivesThePathInTheTextAndTheError()
+    public void CreateWatcher_FailedRead_NamesThePathInTheTextAndTheError()
     {
         var watcher = Hp.CreateWatcher<int>(new ManualTicks());
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);

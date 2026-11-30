@@ -1002,7 +1002,7 @@ internal sealed class FakeGame
         Memory.AddPointers(GEngineSlot, Engine);
     }
 
-    // Adds a flat array with the world class and the world 1st, so a weak pointer to index 1 reaches the world,
+    // Adds a flat array with the world class and the world first, so a weak pointer to index 1 reaches the world,
     // then /Script/CoreUObject in front of the class Package, the other classes and the objects.
     private void AddItems()
     {
@@ -1288,7 +1288,7 @@ internal sealed class FakeGame
         Memory.Write(Data + 0x68, ByteValue);
         Memory.Write<byte>(Data + 0x69, 1);
 
-        // Set bFirst and bThird and leave bSecond, then set bFourth in the next byte and leave its mask clear in the 1st byte.
+        // Set bFirst and bThird and leave bSecond, then set bFourth in the next byte and leave its mask clear in the first byte.
         Memory.Write<byte>(Data + BitsOffset, 0b101);
         Memory.Write<byte>(Data + BitsOffset + 1, 0x10);
         Memory.Write(Data + 0x6C, Kind);
@@ -1304,7 +1304,7 @@ internal sealed class FakeGame
         AddCollections();
     }
 
-    // Adds the members of the data object past its 1st 0x100 bytes and the elements of the collections behind CollectionData.
+    // Adds the members of the data object past its first 0x100 bytes and the elements of the collections behind CollectionData.
     private void AddCollections()
     {
         Memory.Add(Data + 0x100, new byte[0x300]);
@@ -1331,7 +1331,7 @@ internal sealed class FakeGame
         Memory.WritePointer(CollectionData + 0x4300, FloatData);
         Memory.WritePointer(CollectionData + 0x4300 + Memory.Layout.PointerSize, OtherData);
 
-        // Leave the 4th slot free with its old bytes, so a lookup has to skip it by its bit.
+        // Leave the fourth slot free with its old bytes, so a lookup has to skip it by its bit.
         var setSlots = CollectionData + 0x4400;
         WriteSparse(IntSetOffset, setSlots, 4, 1, 0b0111);
 
@@ -1358,7 +1358,7 @@ internal sealed class FakeGame
         WriteInts(mixedDictPairs, 5, 5);
         Memory.Write(mixedDictPairs + 0x8, 6f);
 
-        // Leave the 2nd slot free with a pointer to the float data object, so a position has to skip it by its bit.
+        // Leave the second slot free with a pointer to the float data object, so a position has to skip it by its bit.
         var objectSetSlots = CollectionData + 0x4A00;
         WriteSparse(ObjectSetOffset, objectSetSlots, 3, 1, 0b101);
         Memory.WritePointer(objectSetSlots, Data);
@@ -1484,7 +1484,7 @@ internal sealed class FakeGame
         Memory.WriteInt32(property + PropertyOffsetOffset, offset);
     }
 
-    // Points the struct at its 1st property and each property at the next one in the property shape.
+    // Points the struct at its first property and each property at the next one in the property shape.
     private void LinkProperties(Address owner, params Address[] properties)
     {
         int first = _shape == FieldShape ? FieldChildPropertiesOffset : ObjectChildrenOffset;

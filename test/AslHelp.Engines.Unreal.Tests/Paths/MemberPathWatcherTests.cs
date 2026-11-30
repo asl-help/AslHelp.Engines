@@ -43,9 +43,9 @@ public sealed class MemberPathWatcherTests(
         Assert.That(Watch("Hp").ToString(), Is.EqualTo("GWorld.GameMode.Data.Hp"));
     }
 
-    // The 1st good read gives the value in the type of the kind, Old stays null and Changed stays false.
+    // The first good read returns the value in the type of the kind, Old stays null and Changed stays false.
     [TestCaseSource(nameof(KindValues))]
-    public void CreateWatcher_FirstGoodRead_GivesTheTypedValue(KindCase kindCase)
+    public void CreateWatcher_FirstGoodRead_ReadsTheTypedValue(KindCase kindCase)
     {
         var watcher = Watch(kindCase.Member);
 
@@ -57,7 +57,7 @@ public sealed class MemberPathWatcherTests(
         }
     }
 
-    // A value written between 2 ticks shows up as a change on the 2nd tick.
+    // A value written between 2 ticks shows up as a change on the second tick.
     [Test]
     public void CreateWatcher_ValueChangesBetweenTicks_ReportsOldAndCurrent()
     {
@@ -76,7 +76,7 @@ public sealed class MemberPathWatcherTests(
         }
     }
 
-    // A null game mode fails every read before the 1st good one, so both values stay null without a change for Clear and KeepOld.
+    // A null game mode fails every read before the first good one, so both values stay null without a change for Clear and KeepOld.
     [TestCase(FailAction.Clear)]
     [TestCase(FailAction.KeepOld)]
     public void CreateWatcher_BeforeFirstGoodRead_CurrentAndOldAreNullAndChangedIsFalse(FailAction failAction)
@@ -98,7 +98,7 @@ public sealed class MemberPathWatcherTests(
         }
     }
 
-    // A failed read before the 1st good one keeps the error with the path and the null object.
+    // A failed read before the first good one keeps the error with the path and the null object.
     [Test]
     public void CreateWatcher_BeforeFirstGoodRead_KeepsTheErrorWithThePath()
     {
@@ -110,9 +110,9 @@ public sealed class MemberPathWatcherTests(
         Assert.That(watcher.Error?.Message, Is.EqualTo("Can't read GWorld.GameMode.Data.Hp: GWorld.GameMode is null."));
     }
 
-    // FloatFixtureData has a Hp that is a float, so the watcher keeps the int as Old and gives the float with a change.
+    // FloatFixtureData has a Hp that is a float, so the watcher keeps the int as Old and reads the float with a change.
     [Test]
-    public void CreateWatcher_KindChangesBetweenReads_GivesTheNewTypeAndChanged()
+    public void CreateWatcher_KindChangesBetweenReads_ReadsTheNewTypeAndChanged()
     {
         ManualTicks ticks = new();
         var watcher = Watch("Hp", ticks);
@@ -161,9 +161,9 @@ public sealed class MemberPathWatcherTests(
         Assert.That(watcher.Current, Is.EqualTo(FakeGame.CoordY));
     }
 
-    // Mixed has an int and a float, so its boxed value gives each member in its own type.
+    // Mixed has an int and a float, so its boxed value has each member in its own type.
     [Test]
-    public void CreateWatcher_PathEndsOnMixedStruct_GivesEachMemberInItsOwnType()
+    public void CreateWatcher_PathEndsOnMixedStruct_ReadsEachMemberInItsOwnType()
     {
         var watcher = Watch("Mixed");
 
@@ -210,7 +210,7 @@ public sealed class MemberPathWatcherTests(
         }
     }
 
-    // A tick of an unchanged value returns the box of the tick before, so a kind doesn't allocate after the 1st read.
+    // A tick of an unchanged value returns the box of the tick before, so a kind doesn't allocate after the first read.
     [TestCaseSource(nameof(KindValues))]
     public void CreateWatcher_SteadyStateEachKind_DoesNotAllocate(KindCase kindCase)
     {

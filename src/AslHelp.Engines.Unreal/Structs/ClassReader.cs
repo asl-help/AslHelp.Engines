@@ -15,7 +15,7 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <remarks>
 ///     Keeps every class and package it finds by address, so each gets 1 <see cref="UnrealClass"/> or <see cref="UnrealPackage"/> for the game.
 ///     Finds classes and packages by name through a <see cref="ClassIndex"/> of the object array.
-///     Isn't thread-safe.
+///     The reader isn't thread-safe.
 /// </remarks>
 /// <param name="memory">The memory of the game.</param>
 /// <param name="nameTable">The name table of the game.</param>
@@ -234,7 +234,7 @@ internal sealed class ClassReader(
     ///     Enumerates the properties that the class at <paramref name="type"/> declares itself, without the properties of its super classes.
     /// </summary>
     /// <remarks>
-    ///     Reads each property when the enumeration moves to it. Ends at the 1st read that fails, with the failure as the last item.
+    ///     Reads each property when the enumeration moves to it. Ends at the first read that fails, with the failure as the last item.
     /// </remarks>
     /// <param name="type">The address of the class.</param>
     /// <returns>
@@ -260,7 +260,7 @@ internal sealed class ClassReader(
     /// <remarks>
     ///     Reads each property when the enumeration moves to it, so a caller can stop early.
     ///     Stops at a super pointer of 0 and fails after 64 levels, because a damaged chain can loop.
-    ///     Ends at the 1st read that fails, with the failure as the last item.
+    ///     Ends at the first read that fails, with the failure as the last item.
     /// </remarks>
     /// <param name="type">The address of the class.</param>
     /// <returns>

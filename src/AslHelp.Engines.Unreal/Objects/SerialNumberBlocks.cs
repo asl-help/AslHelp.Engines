@@ -10,7 +10,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// </summary>
 /// <remarks>
 ///     <c>GSerialNumberBlocksForDebugVisualizersRoot</c> points at a table of block pointers. Each block has the serial numbers of 16384 slots.
-///     The engine allocates a block the 1st time a weak pointer to an object in it is made, so a slot in a missing block reads as 0.
+///     The engine allocates a block the first time a weak pointer to an object in it is made, so a slot in a missing block reads as 0.
 /// </remarks>
 /// <param name="memory">The memory of the game.</param>
 /// <param name="root">The slot of <c>GSerialNumberBlocksForDebugVisualizersRoot</c>.</param>

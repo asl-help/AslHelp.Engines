@@ -128,7 +128,7 @@ public sealed class CommandLineEdgeTests
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, "engine-2.0-0123456789abcdef"));
 
         _ = await RunAsync(new ScriptedMeasurer(static directory => directory.Contains("engine-2.0", StringComparison.Ordinal)
-            ? new TextError("The player did not start.")
+            ? new MeasureError("The player did not start.")
             : Measurement()));
 
         string written = await File.ReadAllTextAsync(_report);

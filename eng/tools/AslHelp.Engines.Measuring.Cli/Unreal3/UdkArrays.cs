@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Unreal3.Errors;
 using AslHelp.Engines.Unreal;
 using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Objects;
@@ -70,7 +69,7 @@ internal static class UdkArrays
 
         if (candidates.Count == 0)
         {
-            return UdkArrayError.NameArrayNotFound(firstNames[0], firstNames[1]);
+            return new MeasureError(UdkSR.FormatNameArrayNotFound(firstNames[0], firstNames[1]));
         }
 
         var (firstRva, data, layout) = candidates[0];
@@ -78,7 +77,7 @@ internal static class UdkArrays
 
         if (other >= 0)
         {
-            return UdkArrayError.NameArrayAmbiguous(Hex(firstRva), Hex(candidates[other].Rva));
+            return new MeasureError(UdkSR.FormatNameArrayAmbiguous(Hex(firstRva), Hex(candidates[other].Rva)));
         }
 
         FlatNameTable table = new(memory, moduleBase + firstRva, layout);
@@ -87,12 +86,12 @@ internal static class UdkArrays
         {
             if (!table.Read(id).TryUnwrap(out string? name, out var error))
             {
-                return UdkArrayError.NameArrayNameUnreadable(Hex(firstRva), id, error);
+                return new MeasureError(UdkSR.FormatNameArrayNameUnreadable(Hex(firstRva), id), error);
             }
 
             if (!string.Equals(name, firstNames[id], StringComparison.Ordinal))
             {
-                return UdkArrayError.NameArrayWrongName(Hex(firstRva), name, id, firstNames[id]);
+                return new MeasureError(UdkSR.FormatNameArrayWrongName(Hex(firstRva), name, id, firstNames[id]));
             }
         }
 
@@ -128,7 +127,7 @@ internal static class UdkArrays
 
         if (candidates.Count == 0)
         {
-            return UdkArrayError.ObjectArrayNotFound();
+            return new MeasureError(UdkSR.ObjectArrayNotFound);
         }
 
         // Take the longest array, because a shorter array that starts with the same objects also fits the sample.
@@ -137,7 +136,7 @@ internal static class UdkArrays
 
         if (other >= 0)
         {
-            return UdkArrayError.ObjectArrayAmbiguous(Hex(firstRva), Hex(candidates[other].Rva));
+            return new MeasureError(UdkSR.FormatObjectArrayAmbiguous(Hex(firstRva), Hex(candidates[other].Rva)));
         }
 
         PointerObjectArray array = new(memory, moduleBase + firstRva);
@@ -147,7 +146,7 @@ internal static class UdkArrays
         {
             if (!item.TryUnwrap(out var obj, out var error))
             {
-                return UdkArrayError.ObjectArrayUnreadable(Hex(firstRva), error);
+                return new MeasureError(UdkSR.FormatObjectArrayUnreadable(Hex(firstRva)), error);
             }
 
             if (obj != Address.Zero)

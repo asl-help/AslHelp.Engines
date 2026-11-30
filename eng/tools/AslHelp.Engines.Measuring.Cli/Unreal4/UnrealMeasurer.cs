@@ -1,7 +1,6 @@
 using AslHelp.Engines.Fixtures.Unreal4;
 using AslHelp.Engines.Measuring.Cli.Pdb;
 using AslHelp.Engines.Measuring.Cli.Routes;
-using AslHelp.Engines.Measuring.Cli.Unreal4.Errors;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -122,7 +121,7 @@ internal sealed class UnrealMeasurer : IEngineMeasurer
     {
         if (!UnrealPlayer.TryParseId(player.Version, out var version, out var parsed))
         {
-            return UnrealPlayerError.PlayerIdInvalid(player.Version);
+            return new MeasureError(UnrealSR.FormatPlayerIdInvalid(player.Version));
         }
 
         string executablePath = parsed.ExecutablePath(player.Directory, version);
@@ -130,12 +129,12 @@ internal sealed class UnrealMeasurer : IEngineMeasurer
 
         if (!File.Exists(executablePath))
         {
-            return UnrealPlayerError.ExecutableNotFound(executablePath);
+            return new MeasureError(UnrealSR.FormatExecutableNotFound(executablePath));
         }
 
         if (!File.Exists(pdbPath))
         {
-            return UnrealPlayerError.PdbNotFound(pdbPath);
+            return new MeasureError(UnrealSR.FormatPdbNotFound(pdbPath));
         }
 
         if (!ExecutableIdentity.Read(executablePath).TryUnwrap(out var identity, out var error))

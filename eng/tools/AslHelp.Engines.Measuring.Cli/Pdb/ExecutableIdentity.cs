@@ -1,5 +1,4 @@
 using AslHelp.Engines.Measuring.Cli.Files;
-using AslHelp.Engines.Measuring.Cli.Pdb.Errors;
 using System;
 using System.Reflection.PortableExecutable;
 
@@ -51,11 +50,11 @@ internal sealed record ExecutableIdentity(
                 }
             }
 
-            return PdbError.ExecutableNoCodeView(path);
+            return new MeasureError(SR.FormatExecutableNoCodeView(path));
         }
         catch (BadImageFormatException exception)
         {
-            return PdbError.ExecutableCodeViewInvalid(path, exception.Message);
+            return new MeasureError(SR.FormatExecutableCodeViewInvalid(path, exception.Message));
         }
     }
 }

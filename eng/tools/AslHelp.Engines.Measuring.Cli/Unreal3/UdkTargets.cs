@@ -1,6 +1,4 @@
 using AslHelp.Engines.Measuring.Cli.Targets;
-using AslHelp.Engines.Measuring.Cli.Targets.Errors;
-using AslHelp.Engines.Measuring.Cli.Unreal3.Errors;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -55,24 +53,24 @@ internal static class UdkTargets
         {
             if (HasBlankValue(target))
             {
-                return TargetsError.BlankValue(path, global);
+                return new MeasureError(SR.FormatTargetsBlankValue(path, global));
             }
 
             if (target is UdkNameArrayTarget { FirstNames.Count: < LeastFirstNames })
             {
-                return UdkTargetsError.TargetsFewFirstNames(path, global, LeastFirstNames);
+                return new MeasureError(UdkSR.FormatTargetsFewFirstNames(path, global, LeastFirstNames));
             }
         }
 
         if (targets.Values.OfType<UdkNameArrayTarget>().Count() != 1)
         {
-            return UdkTargetsError.TargetsNeedsOneNameArray(path);
+            return new MeasureError(UdkSR.FormatTargetsNeedsOneNameArray(path));
         }
 
         // Require the object array too, because the search for every member and slot starts from it.
         if (targets.Values.OfType<UdkObjectArrayTarget>().Count() != 1)
         {
-            return UdkTargetsError.TargetsNeedsOneObjectArray(path);
+            return new MeasureError(UdkSR.FormatTargetsNeedsOneObjectArray(path));
         }
 
         return Result.Ok();

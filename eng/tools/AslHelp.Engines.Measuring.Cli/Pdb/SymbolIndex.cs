@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Pdb.Errors;
 using AsmResolver.Symbols.Pdb;
 using AsmResolver.Symbols.Pdb.Records;
 using System;
@@ -92,10 +91,10 @@ internal sealed class SymbolIndex
     {
         if (!index.TryGetValue(name, out var rvas))
         {
-            return PdbError.SymbolNotFound(name);
+            return new MeasureError(SR.FormatPdbSymbolNotFound(name));
         }
 
-        return rvas.Other is uint other ? PdbError.SymbolAmbiguous(name, rvas.First, other) : rvas.First;
+        return rvas.Other is uint other ? new MeasureError(SR.FormatPdbSymbolAmbiguous(name, $"{rvas.First:X}", $"{other:X}")) : rvas.First;
     }
 
     private static void Add(Dictionary<string, (uint First, uint? Other)> index, string name, uint rva)

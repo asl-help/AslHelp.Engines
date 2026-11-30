@@ -75,7 +75,7 @@ public sealed class TargetsFileTests
         {
             seenPath = path;
 
-            return new TextError("The engine refuses it.");
+            return new MeasureError("The engine refuses it.");
         }).UnwrapErr().Message;
 
         using (Assert.EnterMultipleScope())

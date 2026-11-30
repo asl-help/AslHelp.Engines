@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Profiles.Errors;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -39,7 +38,11 @@ internal static class ProfileDocuments
 
             if (!documents.TryAdd(document.FileName, document))
             {
-                return ProfileWriteError.SameFileName(document.FileName, documents[document.FileName].Versions, document.Versions);
+                return new MeasureError(
+                    SR.FormatProfileSameFileName(
+                        document.FileName,
+                        string.Join(", ", documents[document.FileName].Versions),
+                        string.Join(", ", document.Versions)));
             }
         }
 

@@ -1,6 +1,4 @@
 using AslHelp.Engines.Measuring.Cli.Targets;
-using AslHelp.Engines.Measuring.Cli.Targets.Errors;
-using AslHelp.Engines.Measuring.Cli.Unreal4.Errors;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -57,18 +55,18 @@ internal static class UnrealTargets
         {
             if (HasBlankValue(target))
             {
-                return TargetsError.BlankValue(path, name);
+                return new MeasureError(SR.FormatTargetsBlankValue(path, name));
             }
 
             if (!IsRange(target.From, target.FromMinor, target.Until, target.UntilMinor))
             {
-                return UnrealTargetsError.TargetsBadRange(path, name, target.From, target.Until);
+                return new MeasureError(UnrealSR.FormatTargetsBadRange(path, name, target.From, target.Until));
             }
 
             // Refuse a constant without a scope, because the report lists each value under a type.
             if (target is UnrealConstantTarget && UnrealConstantTarget.ReportKey(name) is null)
             {
-                return UnrealTargetsError.TargetsConstantUnscoped(path, name);
+                return new MeasureError(UnrealSR.FormatTargetsConstantUnscoped(path, name));
             }
 
             if (target is UnrealGlobalTarget global && ValidateConstructed(global, name, path).TryUnwrapErr(out var constructedError))
@@ -89,7 +87,7 @@ internal static class UnrealTargets
     {
         if (!IsConstructedRange(global))
         {
-            return UnrealTargetsError.TargetsBadRange(path, name, global.ConstructedFrom, global.ConstructedUntil);
+            return new MeasureError(UnrealSR.FormatTargetsBadRange(path, name, global.ConstructedFrom, global.ConstructedUntil));
         }
 
         // Refuse a constructed range past the range of the global, because the measurement never reaches a version outside it.
@@ -99,7 +97,8 @@ internal static class UnrealTargets
 
         return inside
             ? Result.Ok()
-            : UnrealTargetsError.TargetsConstructedOutside(path, name, global);
+            : new MeasureError(
+                UnrealSR.FormatTargetsConstructedOutside(path, name, global.ConstructedFrom, global.ConstructedUntil, global.From, global.Until));
     }
 
     private static Result ValidateMembers(UnrealLayoutTarget layout, string type, string path)
@@ -110,29 +109,29 @@ internal static class UnrealTargets
 
             if (range is null)
             {
-                return TargetsError.Null(path, name);
+                return new MeasureError(SR.FormatTargetsNull(path, name));
             }
 
             if (string.IsNullOrWhiteSpace(member) || (range.OldName is { } oldName && string.IsNullOrWhiteSpace(oldName)))
             {
-                return TargetsError.BlankValue(path, name);
+                return new MeasureError(SR.FormatTargetsBlankValue(path, name));
             }
 
             // Refuse the name of the size, because the report lists the size of each type under it.
             if (member == UnrealLayoutTarget.SizeofMember)
             {
-                return UnrealTargetsError.TargetsMemberReserved(path, name);
+                return new MeasureError(UnrealSR.FormatTargetsMemberReserved(path, name));
             }
 
             // Refuse a member range outside the range of its type too, because the measurement never reaches a version outside it.
             if (!IsRange(range.From, range.FromMinor, range.Until, range.UntilMinor) || !Overlaps(layout, range))
             {
-                return UnrealTargetsError.TargetsBadRange(path, name, range.From, range.Until);
+                return new MeasureError(UnrealSR.FormatTargetsBadRange(path, name, range.From, range.Until));
             }
 
             if (!IsOldNameRange(range))
             {
-                return UnrealTargetsError.TargetsBadRange(path, name, range.From, range.OldNameUntil);
+                return new MeasureError(UnrealSR.FormatTargetsBadRange(path, name, range.From, range.OldNameUntil));
             }
         }
 
@@ -161,7 +160,7 @@ internal static class UnrealTargets
         {
             if (target is UnrealConstantTarget && UnrealConstantTarget.ReportKey(name) is { } key && memberKeys.Contains(key))
             {
-                return UnrealTargetsError.TargetsReportKeyTaken(path, name, key);
+                return new MeasureError(UnrealSR.FormatTargetsReportKeyTaken(path, name, key));
             }
         }
 

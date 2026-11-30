@@ -21,7 +21,7 @@ internal sealed class FakeMeasurer(params string[] failing) : IEngineMeasurer
 
     public Result LoadTargets()
     {
-        return TargetsError is null ? Result.Ok() : new TextError(TargetsError);
+        return TargetsError is null ? Result.Ok() : new MeasureError(TargetsError);
     }
 
     public IReadOnlyList<PlayerFolder> SelectPlayers(IReadOnlyList<PlayerFolder> players, ParseResult parseResult, ILogger logger)
@@ -45,7 +45,7 @@ internal sealed class FakeMeasurer(params string[] failing) : IEngineMeasurer
 
         if (Array.Exists(failing, player.Directory.EndsWith))
         {
-            return Task.FromResult<Result<PlayerMeasurement>>(new TextError("The player did not start."));
+            return Task.FromResult<Result<PlayerMeasurement>>(new MeasureError("The player did not start."));
         }
 
         return Task.FromResult<Result<PlayerMeasurement>>(new PlayerMeasurement(

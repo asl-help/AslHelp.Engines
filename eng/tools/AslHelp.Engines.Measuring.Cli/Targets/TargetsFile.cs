@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Targets.Errors;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -32,7 +31,7 @@ internal static class TargetsFile
     {
         using var json = typeof(TargetsFile).Assembly.GetManifestResourceStream(resource);
 
-        return json is null ? TargetsError.NotEmbedded(resource) : Read(json, resource, typeInfo, validate);
+        return json is null ? new MeasureError(SR.FormatTargetsNotEmbedded(resource)) : Read(json, resource, typeInfo, validate);
     }
 
     /// <summary>
@@ -62,12 +61,12 @@ internal static class TargetsFile
         catch (Exception exception) when (exception is JsonException or NotSupportedException)
         {
             // Catch NotSupportedException too, because a target of an abstract type without a type key throws it.
-            return TargetsError.Invalid(path, exception.Message);
+            return new MeasureError(SR.FormatTargetsInvalid(path, exception.Message));
         }
 
         if (targets is null or { Count: 0 })
         {
-            return TargetsError.Empty(path);
+            return new MeasureError(SR.FormatTargetsEmpty(path));
         }
 
         foreach ((string name, var target) in targets)
@@ -75,12 +74,12 @@ internal static class TargetsFile
             // Check for null, because the nullable annotations of the parse do not reach the values of a dictionary.
             if (target is null)
             {
-                return TargetsError.Null(path, name);
+                return new MeasureError(SR.FormatTargetsNull(path, name));
             }
 
             if (string.IsNullOrWhiteSpace(name))
             {
-                return TargetsError.BlankName(path);
+                return new MeasureError(SR.FormatTargetsBlankName(path));
             }
         }
 

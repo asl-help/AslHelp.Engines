@@ -1,8 +1,8 @@
 using AslHelp.Engines.Measuring.Cli.Pdb;
 using AslHelp.Engines.Measuring.Cli.Routes;
-using AslHelp.Engines.Measuring.Cli.Unreal4.Errors;
 using Iced.Intel;
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 
@@ -40,7 +40,7 @@ internal static class UnrealStatics
 
         if (section is null)
         {
-            return UnrealStaticError.FunctionStaticNotFound(function, functionRva);
+            return new MeasureError(UnrealSR.FormatFunctionStaticNotFound(function, Hex(functionRva)));
         }
 
         int start = (int)(functionRva - section.Rva);
@@ -66,7 +66,7 @@ internal static class UnrealStatics
             }
         }
 
-        return UnrealStaticError.FunctionStaticNotFound(function, functionRva);
+        return new MeasureError(UnrealSR.FormatFunctionStaticNotFound(function, Hex(functionRva)));
     }
 
     /// <summary>
@@ -120,14 +120,14 @@ internal static class UnrealStatics
 
                 if (found is uint other && other != rva)
                 {
-                    return UnrealStaticError.ConstructedStaticAmbiguous(type, other, rva);
+                    return new MeasureError(UnrealSR.FormatConstructedStaticAmbiguous(type, Hex(other), Hex(rva)));
                 }
 
                 found = rva;
             }
         }
 
-        return found is uint result ? result : UnrealStaticError.ConstructedStaticNotFound(type, constructorRva);
+        return found is uint result ? result : new MeasureError(UnrealSR.FormatConstructedStaticNotFound(type, Hex(constructorRva)));
     }
 
     /// <summary>
@@ -197,5 +197,10 @@ internal static class UnrealStatics
     private static bool Contains(CodeSection section, uint rva)
     {
         return rva >= section.Rva && rva - section.Rva < section.Bytes.Length;
+    }
+
+    private static string Hex(uint rva)
+    {
+        return rva.ToString("X", CultureInfo.InvariantCulture);
     }
 }

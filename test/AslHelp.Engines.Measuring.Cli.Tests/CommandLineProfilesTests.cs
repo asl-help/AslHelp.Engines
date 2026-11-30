@@ -349,7 +349,7 @@ public sealed class CommandLineProfilesTests
 
                     if (!measured.TryGetValue(Path.GetFileName(directory), out var player))
                     {
-                        return new TextError("not measured");
+                        return new MeasureError("not measured");
                     }
 
                     return new PlayerMeasurement(

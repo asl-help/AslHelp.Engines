@@ -1,5 +1,4 @@
 using AslHelp.Engines.Fixtures.Unreal3;
-using AslHelp.Engines.Measuring.Cli.Unreal3.Errors;
 using AslHelp.Memory;
 using AslHelp.Memory.Remote;
 using Microsoft.Extensions.Logging;
@@ -105,7 +104,7 @@ internal sealed class UdkMeasurer : IEngineMeasurer
             // Fail the row, because the members of a server that dies during the searches end up in unmeasured with the wrong reason.
             // Put the exit first, because a dead server does not have a module and its sections read as zeros, which fail the search.
             return server.Process.HasExited
-                ? UdkPlayerError.PlayerExitedDuringMeasurement(server.Process.ExitCode, measurement.Error)
+                ? new MeasureError(UdkSR.FormatPlayerExitedDuringMeasurement(server.Process.ExitCode), measurement.Error)
                 : measurement;
         }
     }
@@ -114,7 +113,7 @@ internal sealed class UdkMeasurer : IEngineMeasurer
     {
         if (!memory.GetModule(UdkInstall.ExecutableName).TryUnwrap(out var module, out var moduleError))
         {
-            return UdkPlayerError.ModuleNotLoaded(UdkInstall.ExecutableName, moduleError);
+            return new MeasureError(UdkSR.FormatModuleNotLoaded(UdkInstall.ExecutableName, moduleError.Message));
         }
 
         var moduleBase = module.Range.Start;

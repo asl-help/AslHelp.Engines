@@ -24,7 +24,7 @@ internal sealed class ScriptedMeasurer(Func<string, Result<PlayerMeasurement>> m
 
     public Result LoadTargets()
     {
-        return TargetsError is null ? Result.Ok() : new TextError(TargetsError);
+        return TargetsError is null ? Result.Ok() : new MeasureError(TargetsError);
     }
 
     public IReadOnlyList<PlayerFolder> SelectPlayers(IReadOnlyList<PlayerFolder> players, ParseResult parseResult, ILogger logger)

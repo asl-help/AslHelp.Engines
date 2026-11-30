@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Profiles.Errors;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -65,7 +64,7 @@ internal sealed record ProfileDocument(
 
                 if (!routes.TryAdd(name, [new(route.Forward, route.Offset, null), _readGlobal]))
                 {
-                    return ProfileWriteError.SameRouteName(global, name, group.Versions);
+                    return new MeasureError(SR.FormatProfileSameRouteName(global, string.Join(", ", group.Versions), name));
                 }
             }
 

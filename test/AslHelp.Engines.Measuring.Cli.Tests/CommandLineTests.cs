@@ -134,7 +134,7 @@ public sealed class CommandLineTests
         const string Chain = "The fields do not read. Can't read the next field after the field at 0x10. No block contains 0x4C.";
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
 
-        int code = await RunAsync(new ScriptedMeasurer(static _ => new TextError(Chain)));
+        int code = await RunAsync(new ScriptedMeasurer(static _ => new MeasureError(Chain)));
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
 
@@ -955,7 +955,7 @@ public sealed class CommandLineTests
     [Test]
     public async Task RunAsync_EngineSubcommandHelp_ListsTheMeasurerOptions()
     {
-        ScriptedMeasurer measurer = new(static _ => new TextError("The player did not start."))
+        ScriptedMeasurer measurer = new(static _ => new MeasureError("The player did not start."))
         {
             Options = [new Option<string?>("--extra") { Description = "The extra value." }],
         };
@@ -1019,7 +1019,7 @@ public sealed class CommandLineTests
     {
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, First));
 
-        int code = await RunAsync(new ScriptedMeasurer(static _ => new TextError("The player did not start."))
+        int code = await RunAsync(new ScriptedMeasurer(static _ => new MeasureError("The player did not start."))
         {
             Select = static _ => [],
         });

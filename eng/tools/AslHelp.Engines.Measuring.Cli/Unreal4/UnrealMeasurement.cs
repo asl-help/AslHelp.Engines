@@ -1,9 +1,9 @@
 using AslHelp.Engines.Measuring.Cli.Pdb;
 using AslHelp.Engines.Measuring.Cli.Routes;
-using AslHelp.Engines.Measuring.Cli.Unreal4.Errors;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 
@@ -106,7 +106,7 @@ internal static class UnrealMeasurement
 
                     if (value is < int.MinValue or > int.MaxValue)
                     {
-                        return UnrealLayoutError.ConstantOutOfRange(name, value);
+                        return new MeasureError(UnrealSR.FormatConstantOutOfRange(name, value));
                     }
 
                     offsets[UnrealConstantTarget.ReportKey(name)!] = (int)value;
@@ -137,6 +137,11 @@ internal static class UnrealMeasurement
         };
     }
 
+    private static string HexList(IEnumerable<uint> values)
+    {
+        return string.Join(", ", values.Select(static value => $"0x{value.ToString("X", CultureInfo.InvariantCulture)}"));
+    }
+
     /// <summary>
     ///     Reads the size and the members of a type, checked against every layout of the type in the PDB.
     /// </summary>
@@ -165,7 +170,7 @@ internal static class UnrealMeasurement
         // Compare only the reported values, because compile units complete a type with other members that a report doesn't use.
         if (sizes.Length > 1)
         {
-            return UnrealLayoutError.LayoutsDiffer(type, UnrealLayoutTarget.SizeofMember, sizes);
+            return new MeasureError(UnrealSR.FormatLayoutsDiffer(type, UnrealLayoutTarget.SizeofMember, HexList(sizes)));
         }
 
         offsets[$"{type}.{UnrealLayoutTarget.SizeofMember}"] = (int)sizes[0];
@@ -182,14 +187,14 @@ internal static class UnrealMeasurement
 
             if (found.Contains(null))
             {
-                return UnrealLayoutError.MemberNotFound(type, pdbName);
+                return new MeasureError(UnrealSR.FormatMemberNotFound(type, pdbName));
             }
 
             uint[] memberOffsets = [.. found.Select(static item => item!.Offset).Distinct()];
 
             if (memberOffsets.Length > 1)
             {
-                return UnrealLayoutError.LayoutsDiffer(type, member, memberOffsets);
+                return new MeasureError(UnrealSR.FormatLayoutsDiffer(type, member, HexList(memberOffsets)));
             }
 
             offsets[$"{type}.{member}"] = (int)memberOffsets[0];

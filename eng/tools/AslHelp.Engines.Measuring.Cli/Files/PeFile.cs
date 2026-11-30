@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Files.Errors;
 using System;
 using System.IO;
 using System.Reflection.PortableExecutable;
@@ -29,7 +28,7 @@ internal static class PeFile
             // Check the optional header, because PEReader reads a file without the PE signature as an object file with no error.
             if (reader.PEHeaders.PEHeader is null)
             {
-                return FileError.NotPe(path);
+                return new MeasureError(SR.FormatExecutableNotPe(path));
             }
 
             var opened = reader;
@@ -39,11 +38,11 @@ internal static class PeFile
         }
         catch (BadImageFormatException)
         {
-            return FileError.NotPe(path);
+            return new MeasureError(SR.FormatExecutableNotPe(path));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            return FileError.Unreadable(path, exception.Message);
+            return new MeasureError(SR.FormatFileUnreadable(path, exception.Message));
         }
         finally
         {

@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Unreal3.Errors;
 using AslHelp.Engines.Unreal;
 using AslHelp.Engines.Unreal.Structs;
 using AslHelp.Memory;
@@ -59,7 +58,7 @@ internal static class UdkFixtureCheck
         {
             if (!offsets.ContainsKey(member))
             {
-                return UdkFixtureError.FixtureCheckNeeds(member);
+                return new MeasureError(UdkSR.FormatFixtureCheckNeeds(member));
             }
         }
 
@@ -76,7 +75,7 @@ internal static class UdkFixtureCheck
 
         if (fixtureClass == Address.Zero)
         {
-            return UdkMemberError.ClassNotFound(ClassName);
+            return new MeasureError(UdkSR.FormatClassNotFound(ClassName));
         }
 
         // Try the objects with the base name of the class first, because the game spawns the instance as the class name with a number
@@ -91,7 +90,7 @@ internal static class UdkFixtureCheck
 
         if (instance == Address.Zero)
         {
-            return UdkFixtureError.FixtureInstanceNotFound();
+            return new MeasureError(UdkSR.FixtureInstanceNotFound);
         }
 
         var field = Address.Zero;
@@ -101,7 +100,7 @@ internal static class UdkFixtureCheck
         {
             if (!child.TryUnwrap(out var address, out var chainError))
             {
-                return UdkFixtureError.FixtureChildrenUnreadable(chainError);
+                return new MeasureError(UdkSR.FixtureChildrenUnreadable, chainError);
             }
 
             // Go on past a name that does not read, because the field behind it can still be IntValue.
@@ -122,26 +121,28 @@ internal static class UdkFixtureCheck
 
         if (field == Address.Zero)
         {
-            return firstNameError is null ? UdkFixtureError.FixtureFieldNotFound() : UdkFixtureError.FixtureFieldNameUnreadable(firstNameError);
+            return firstNameError is null
+                ? new MeasureError(UdkSR.FixtureFieldNotFound)
+                : new MeasureError(UdkSR.FixtureFieldNameUnreadable, firstNameError);
         }
 
         var offsetAddress = field + offsets[UdkMembers.Offset];
 
         if (!memory.Read<int>(offsetAddress).TryUnwrap(out int fieldOffset, out var error))
         {
-            return UdkFixtureError.FixtureOffsetUnreadable(offsetAddress, error);
+            return new MeasureError(UdkSR.FormatFixtureOffsetUnreadable(offsetAddress), error);
         }
 
         var valueAddress = instance + fieldOffset;
 
         if (!memory.Read<int>(valueAddress).TryUnwrap(out int value, out error))
         {
-            return UdkFixtureError.FixtureValueUnreadable(valueAddress, error);
+            return new MeasureError(UdkSR.FormatFixtureValueUnreadable(valueAddress), error);
         }
 
         if (value != ExpectedValue)
         {
-            return UdkFixtureError.FixtureValueWrong(ExpectedValue, value);
+            return new MeasureError(UdkSR.FormatFixtureValueWrong(ExpectedValue, value));
         }
 
         logger.FixtureValueRead(value, instance);

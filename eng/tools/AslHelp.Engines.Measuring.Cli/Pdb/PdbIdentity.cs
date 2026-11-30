@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Pdb.Errors;
 using System;
 
 namespace AslHelp.Engines.Measuring.Cli.Pdb;
@@ -23,6 +22,6 @@ internal sealed record PdbIdentity(
     {
         return Guid == executable.Guid && Age == executable.Age
             ? Result.Ok()
-            : PdbError.IdentityMismatch(Guid, Age, executable.Guid, executable.Age);
+            : new MeasureError(SR.FormatPdbIdentityMismatch(Guid, Age, executable.Guid, executable.Age));
     }
 }

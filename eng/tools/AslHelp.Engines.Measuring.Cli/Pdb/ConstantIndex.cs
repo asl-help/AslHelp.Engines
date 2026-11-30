@@ -1,4 +1,3 @@
-using AslHelp.Engines.Measuring.Cli.Pdb.Errors;
 using AsmResolver.IO;
 using AsmResolver.Symbols.Pdb.Leaves;
 using AsmResolver.Symbols.Pdb.Records;
@@ -84,23 +83,23 @@ internal sealed class ConstantIndex
                 }
                 catch (Exception exception) when (PdbFile.IsBadData(exception))
                 {
-                    return PdbError.TypeUnreadable(record.Name!, exception.Message);
+                    return new MeasureError(SR.FormatPdbTypeUnreadable(record.Name!, exception.Message));
                 }
             }
         }
 
         if (values.Contains(null))
         {
-            return PdbError.ConstantDoesNotFit(name);
+            return new MeasureError(SR.FormatPdbConstantDoesNotFit(name));
         }
 
         long[] distinct = [.. values.Select(static value => value!.Value).Distinct()];
 
         return distinct switch
         {
-            [] => PdbError.ConstantNotFound(name),
+            [] => new MeasureError(SR.FormatPdbConstantNotFound(name)),
             [long value] => value,
-            [long first, long other, ..] => PdbError.ConstantAmbiguous(name, first, other),
+            [long first, long other, ..] => new MeasureError(SR.FormatPdbConstantAmbiguous(name, first, other)),
         };
     }
 

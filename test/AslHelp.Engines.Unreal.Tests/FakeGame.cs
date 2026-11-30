@@ -22,8 +22,9 @@ namespace AslHelp.Engines.Unreal.Tests;
 ///     <para>
 ///         The outer object of every class is 1 of the packages <c>/Script/CoreUObject</c>, <c>/Script/Engine</c> or <c>/Script/Fixture</c>.
 ///         After the world class and the world, the object array lists <c>/Script/CoreUObject</c> in front of the class <c>Package</c>,
-///         then the classes, the game modes, the data objects, <c>Default__FixtureData</c> and the engine. <c>GEngine</c> points at the engine, an object of <c>GameEngine</c>,
-///         whose base <c>Engine</c> has <c>Data</c>. The subsystem isn't in the array until a test adds it.
+///         then the classes, the game modes, the data objects, <c>Default__FixtureData</c> and the engine.
+///         <c>GEngine</c> points at the engine, an object of <c>GameEngine</c>, whose base <c>Engine</c> has <c>Data</c>.
+///         The subsystem isn't in the array until a test adds it.
 ///     </para>
 ///     <para>
 ///         <c>FixtureData</c>, the class of the data object, has <c>Hp</c>, <c>Speed</c> and a property per value kind, each listed with its

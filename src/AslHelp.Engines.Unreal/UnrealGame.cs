@@ -267,8 +267,8 @@ public sealed class UnrealGame
     /// </remarks>
     /// <param name="className">The name of the class without a prefix, like <c>MySubsystem</c>.</param>
     /// <returns>
-    ///     The path or a failure when the profile doesn't have <c>UGameInstance.SubsystemCollection</c> and <c>FSubsystemCollectionBase.SubsystemMap</c>,
-    ///     like a profile before 4.22.
+    ///     The path or a failure when the profile doesn't have <c>UGameInstance.SubsystemCollection</c>
+    ///     and <c>FSubsystemCollectionBase.SubsystemMap</c>, like a profile before 4.22.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="className"/> is <see langword="null"/>.

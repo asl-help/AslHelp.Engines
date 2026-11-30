@@ -106,7 +106,8 @@ internal sealed class FieldPropertyReader(
     /// </summary>
     /// <param name="prop">The address of the property.</param>
     /// <returns>
-    ///     The class name or a failure with the property and the failed read when a read fails, the class pointer is 0 or the name number is negative.
+    ///     The class name or a failure with the property and the failed read when a read fails,
+    ///     the class pointer is 0 or the name number is negative.
     /// </returns>
     public Result<string> ClassNameOf(Address prop)
     {

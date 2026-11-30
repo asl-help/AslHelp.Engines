@@ -285,7 +285,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// <param name="instruction">The address of the 1st byte of the instruction.</param>
     /// <param name="opcode">The bytes in front of the 4-byte operand.</param>
     /// <param name="global">The address of the global.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains the instruction.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains the instruction.
+    /// </exception>
     public void WriteGlobalReference(Address instruction, byte[] opcode, Address global)
     {
         opcode.CopyTo(BytesAt(instruction, opcode.Length));
@@ -303,7 +305,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// <typeparam name="T">The type of the value.</typeparam>
     /// <param name="address">The address of the value.</param>
     /// <param name="value">The value.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void Write<T>(Address address, T value)
         where T : unmanaged
     {
@@ -318,7 +322,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// </summary>
     /// <param name="address">The address of the 1st character.</param>
     /// <param name="text">The text.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void WriteUtf16(Address address, string text)
     {
         byte[] bytes = Encoding.Unicode.GetBytes(text);
@@ -330,7 +336,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// </summary>
     /// <param name="address">The address of the value.</param>
     /// <param name="value">The value.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void WriteInt32(Address address, int value)
     {
         BinaryPrimitives.WriteInt32LittleEndian(BytesAt(address, sizeof(int)), value);
@@ -341,7 +349,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// </summary>
     /// <param name="address">The address of the pointer.</param>
     /// <param name="value">The pointer.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void WritePointer(Address address, Address value)
     {
         // Write the low bytes of 8, so a 4-byte pointer gets the low half of the value.

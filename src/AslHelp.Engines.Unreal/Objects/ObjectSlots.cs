@@ -119,7 +119,8 @@ internal static class ObjectSlots
     /// </summary>
     /// <remarks>
     ///     Keeps <see cref="Address.Zero"/> for each position of a chunk pointer of 0, because the engine allocates a chunk late.
-    ///     Gives a failure for each position of a chunk whose pointer doesn't read and from the 1st block of a chunk where no item reads to the end of the chunk, then goes on with the next chunk.
+    ///     Gives a failure for each position of a chunk whose pointer doesn't read and from the 1st block of a chunk where no item reads
+    ///     to the end of the chunk, then goes on with the next chunk.
     ///     Ends with 1 failure when the 1st chunk pointer doesn't read.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>

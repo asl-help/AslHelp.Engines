@@ -18,7 +18,8 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// <param name="structReader">The reader of the fields and the super chains of their classes.</param>
 /// <param name="propertyLayout">The offsets inside a property.</param>
 /// <exception cref="ArgumentNullException">
-///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structReader"/> or <paramref name="propertyLayout"/> is <see langword="null"/>.
+///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structReader"/> or <paramref name="propertyLayout"/>
+///     is <see langword="null"/>.
 /// </exception>
 internal sealed class ObjectPropertyReader(
     IMemoryReader memory,

@@ -13,7 +13,8 @@ namespace AslHelp.Engines.Unreal.Names;
 ///     A failed read stays out of the cache, because the pool can fill the entry later.
 ///     Isn't thread-safe, because the cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
 ///     Fails an entry that ends past the byte cursor of the current block or past the end of its block, because the engine never splits an entry.
-///     Passes an id inside another entry when its bytes read as an entry that ends inside the used bytes and has no 0 char, because the header holds no more to check.
+///     Passes an id inside another entry when its bytes read as an entry that ends inside the used bytes without a 0 char,
+///     because the header doesn't have any other field to check.
 /// </remarks>
 /// <param name="memory">The memory to read from.</param>
 /// <param name="pool">The address of the name pool.</param>

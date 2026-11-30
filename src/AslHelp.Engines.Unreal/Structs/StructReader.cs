@@ -17,7 +17,8 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <param name="structLayout">The offsets inside a struct.</param>
 /// <param name="childLayout">The offsets inside a field on the children chain.</param>
 /// <exception cref="ArgumentNullException">
-///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structLayout"/> or <paramref name="childLayout"/> is <see langword="null"/>.
+///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structLayout"/> or <paramref name="childLayout"/>
+///     is <see langword="null"/>.
 /// </exception>
 public sealed class StructReader(
     IMemoryReader memory,

@@ -188,21 +188,9 @@ internal static class CommandLine
         {
             var listed = toolchain.ListPlayers(version, parseResult);
 
-            // Fail on an empty list, because a run that exits with 0 without a player folder looks like a success to a script.
-            if (listed.Count == 0)
-            {
-                throw new InvalidOperationException(SR.FormatNoPlayers(toolchain.Name, version));
-            }
-
             // Build the keys first, so a missing project folder or an unknown version fails before the store opens and before the install.
             string project = Path.Combine(projectsDirectory, toolchain.Name);
             PlayerKey[] keys = [.. listed.Select(player => PlayerCache.KeyOf(toolchain, player, project))];
-
-            // Fail on a repeated player here, because after the install and the build its 2nd store needs the folder that the 1st store moved.
-            if (keys.CountBy(static key => key.Version).FirstOrDefault(static entry => entry.Value > 1).Key is { } repeated)
-            {
-                throw new InvalidOperationException(SR.FormatPlayerListedTwice(toolchain.Name, version, repeated));
-            }
 
             // Lock the output folder for the whole run, because a 2nd run into it deletes the .partial files of the 1st.
             using var outputLock = LockOutput(outputDirectory);
@@ -240,12 +228,6 @@ internal static class CommandLine
                 string building = SR.FormatBuilding(project, install, string.Join(", ", players));
                 await output.WriteLineAsync(building.AsMemory(), cancellationToken).ConfigureAwait(false);
                 var built = await toolchain.BuildAsync(install, project, players, cancellationToken).ConfigureAwait(false);
-
-                // Fail on a wrong count, because the folders pair up with the players by position and a wrong pair caches the wrong player.
-                if (built.Count != players.Length)
-                {
-                    throw new InvalidOperationException(SR.FormatBuiltFolderCount(toolchain.Name, players.Length, built.Count));
-                }
 
                 for (int i = 0; i < missing.Count; i++)
                 {

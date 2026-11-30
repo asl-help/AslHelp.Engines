@@ -78,14 +78,11 @@
   <data name="ManifestEmpty" xml:space="preserve">
     <value>'{0}' has no manifest.</value>
   </data>
-  <data name="ManifestNoFixtureData" xml:space="preserve">
-    <value>The headers in '{0}' don't declare {1}.</value>
-  </data>
-  <data name="ManifestNoMemberName" xml:space="preserve">
-    <value>The declaration '{0}' in '{1}' doesn't end in a member name.</value>
-  </data>
   <data name="ManifestNotPinned" xml:space="preserve">
     <value>The manifest of {0} doesn't match its pin in {1}. Epic changed the manifest or the row is wrong.{2}</value>
+  </data>
+  <data name="NoPlayers" xml:space="preserve">
+    <value>{0} {1} doesn't have a player that fits the options.</value>
   </data>
   <data name="NotLoggedIn" xml:space="preserve">
     <value>Legendary isn't logged in. Run 'just legendary auth'.{0}</value>

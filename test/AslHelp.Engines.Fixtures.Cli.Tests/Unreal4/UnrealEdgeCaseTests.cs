@@ -321,7 +321,7 @@ public sealed class UnrealEdgeCaseTests
     public void CheckAsync_ManifestPlayerNotATag_ThrowsWithThePlayer()
     {
         string player = _folder.NewFolder();
-        new UnrealFixtureManifest("4.19.2", "win-arm64-shipping", UnrealConfig.Shipping, [], []).Write(player);
+        new UnrealFixtureManifest("4.19.2", "win-arm64-shipping").Write(player);
 
         Assert.That(
             async () => await NewUnreal().CheckAsync(player, CancellationToken.None),

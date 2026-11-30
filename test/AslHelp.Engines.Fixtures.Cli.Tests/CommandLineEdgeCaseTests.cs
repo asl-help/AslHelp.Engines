@@ -38,59 +38,20 @@ public sealed class CommandLineEdgeCaseTests
         _folder.Delete();
     }
 
-    // A toolchain that lists 0 players for its options fails before the store, so a script never reads a step line as a player folder.
-    [Test]
-    public async Task RunAsync_BuildLists0Players_FailsBeforeTheStore()
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { ListedPlayers = [] };
-
-        int code = await RunBuildAsync(output, error, toolchain);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("player 1.0"));
-            Assert.That(_storeOpens, Is.Zero);
-            Assert.That(toolchain.Calls, Is.Empty);
-        }
-    }
-
-    // 2 listed ids with 1 pinned version fail before the store, because the 2nd store needs the folder that the 1st store moved.
-    [TestCase("1.0-a", "1.0-a")]
-    [TestCase("1.0-a", "1.0-A")]
-    public async Task RunAsync_BuildListsAPlayerTwice_FailsBeforeTheStore(string first, string second)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { ListedPlayers = [first, second], PinnedVersion = "1.0-a" };
-
-        int code = await RunBuildAsync(output, error, toolchain);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("player 1.0 lists the player 1.0-a twice."));
-            Assert.That(_storeOpens, Is.Zero);
-            Assert.That(toolchain.Calls, Is.Empty);
-        }
-    }
-
     // A bad 2nd player fails with the good 1st player still unbuilt, because every key is built before the store opens.
     [Test]
     public async Task RunAsync_Build2ndPlayerKeyFails_FailsBeforeTheStore()
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FakeToolchain toolchain = new("player");
+        FakeToolchain toolchain = new("player") { FailingStep = "AddKeyInputs 1.0-b" };
 
-        int code = await RunBuildAsync(output, error, toolchain, "--variant", "a", "--variant", "../x");
+        int code = await RunBuildAsync(output, error, toolchain, "--variant", "a", "--variant", "b");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("1.0-../x"));
+            Assert.That(error.ToString(), Does.Contain("AddKeyInputs 1.0-b failed"));
             Assert.That(_storeOpens, Is.Zero);
             Assert.That(toolchain.Calls, Is.Empty);
         }
@@ -387,27 +348,6 @@ public sealed class CommandLineEdgeCaseTests
             Assert.That(toolchain.Calls, Is.EqualTo([$"InstallAsync 1.0-b {_output}"]));
             Assert.That(Directory.Exists(cached), Is.True);
             Assert.That(Lines(output), Has.None.EqualTo(cached));
-        }
-    }
-
-    // A toolchain that returns too few or too many folders fails before the 1st check, because the folders pair up with the players by position.
-    [TestCase(0)]
-    [TestCase(3)]
-    public async Task RunAsync_BuildReturnsWrongFolderCount_FailsBeforeTheChecks(int count)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        FakeToolchain toolchain = new("player") { ReturnedFolders = [.. Enumerable.Repeat(_output, count)] };
-        _store = new();
-
-        int code = await RunBuildAsync(output, error, toolchain, "--variant", "a", "--variant", "b");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain($"player built 2 players but returned {count} folders."));
-            Assert.That(toolchain.Calls, Has.None.StartsWith("CheckAsync"));
-            Assert.That(_store.Files, Is.Empty);
         }
     }
 

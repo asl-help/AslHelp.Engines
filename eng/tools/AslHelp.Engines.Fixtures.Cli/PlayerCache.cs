@@ -3,7 +3,6 @@ using AslHelp.Engines.Fixtures.Cli.Transfer;
 using System;
 using System.Buffers;
 using System.IO;
-using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -34,7 +33,6 @@ internal sealed class PlayerCache(
     private const string ManifestExtension = ".json";
     private const string ManifestFileName = "manifest.json";
     private const string RemoteFolder = "players";
-    private const string VersionInput = "version";
 
     private static readonly SearchValues<char> _hashChars = SearchValues.Create("0123456789abcdef");
 
@@ -59,13 +57,12 @@ internal sealed class PlayerCache(
     ///     The player key, with a key of kind <c>player</c>, the version as the toolchain pins it and the inputs the key hashed.
     /// </returns>
     /// <exception cref="ArgumentException">
-    ///     <paramref name="toolchain"/> adds an input called <c>toolchain</c> or pins a version that is not a valid folder name.
+    ///     <paramref name="toolchain"/> adds an input called <c>toolchain</c>.
     /// </exception>
     /// <exception cref="DirectoryNotFoundException"><paramref name="projectDirectory"/> does not exist.</exception>
     /// <exception cref="IOException">A file of the project folder cannot be read.</exception>
     /// <exception cref="InvalidOperationException">
-    ///     <paramref name="toolchain"/> doesn't have a release of <paramref name="version"/>. It is also thrown when the version
-    ///     the toolchain returns is not the input <c>version</c> it adds.
+    ///     <paramref name="toolchain"/> doesn't have a release of <paramref name="version"/>.
     /// </exception>
     public static PlayerKey KeyOf(IToolchain toolchain, string version, string projectDirectory)
     {
@@ -74,21 +71,7 @@ internal sealed class PlayerCache(
 
         string pinned = toolchain.AddKeyInputs(builder, version, projectDirectory);
 
-        // Check the pinned version first, because it becomes a folder name and a store path segment.
-        if (!IsFolderName(pinned))
-        {
-            throw new ArgumentException(SR.FormatVersionNotFolderName(pinned, toolchain.Name), nameof(toolchain));
-        }
-
-        var key = builder.Build();
-
-        // Compare the returned version with the hashed one, because the paths use the 1st and the manifest lists the 2nd.
-        if (!builder.Inputs.Contains(new CacheKeyInput(VersionInput, pinned)))
-        {
-            throw new InvalidOperationException(SR.FormatVersionNotHashed(toolchain.Name, pinned));
-        }
-
-        return new(key, toolchain.Name, pinned, builder.Inputs);
+        return new(builder.Build(), toolchain.Name, pinned, builder.Inputs);
     }
 
     /// <summary>
@@ -331,19 +314,6 @@ internal sealed class PlayerCache(
     private static bool IsShortHash(ReadOnlySpan<char> value)
     {
         return value.Length == CacheKey.ShortHashLength && !value.ContainsAnyExcept(_hashChars);
-    }
-
-    /// <summary>
-    ///     Checks whether <paramref name="value"/> can be 1 folder name.
-    /// </summary>
-    /// <param name="value">The name to check.</param>
-    /// <returns>
-    ///     <see langword="true"/> when a folder can be called <paramref name="value"/>, so it can be a path segment on disk
-    ///     and in the store.
-    /// </returns>
-    private static bool IsFolderName(string value)
-    {
-        return value is not ("" or "." or "..") && value.AsSpan().IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
     }
 
     /// <summary>

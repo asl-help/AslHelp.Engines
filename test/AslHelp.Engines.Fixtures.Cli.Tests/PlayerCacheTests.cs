@@ -139,17 +139,6 @@ public sealed class PlayerCacheTests
         Assert.That(key.Version, Is.EqualTo("1.0-PINNED"));
     }
 
-    // The paths use the returned version and the manifest lists the hashed one, so a toolchain that returns another throws.
-    [Test]
-    public void KeyOf_ReturnedVersionNotHashed_ThrowsInvalidOperationException()
-    {
-        FakeToolchain toolchain = new("player") { PinnedVersion = "1.0-PINNED", HashedVersion = "1.0-pinned" };
-
-        Assert.That(
-            () => PlayerCache.KeyOf(toolchain, "1.0-pinned", _project),
-            Throws.InvalidOperationException.With.Message.Contains("'1.0-PINNED'").And.Message.Contains("'version'"));
-    }
-
     // The folder and the store path use the version the toolchain pins, so the typed spelling appears in neither.
     [Test]
     public async Task StoreAsync_ToolchainPinsVersion_UsesPinnedVersionInFolderAndStorePath()
@@ -169,21 +158,6 @@ public sealed class PlayerCacheTests
             Assert.That(player, Is.EqualTo(Path.Combine(output, $"player-1.0-PINNED-{key.Key.ShortHash}")));
             Assert.That(store.Calls, Is.EqualTo(calls));
         }
-    }
-
-    // The pinned version becomes a folder name and a store path segment, so a separator or a dot name throws before any path exists.
-    [TestCase("1/0")]
-    [TestCase("1\\0")]
-    [TestCase("..")]
-    [TestCase(".")]
-    [TestCase("")]
-    public void KeyOf_PinnedVersionNotAFolderName_ThrowsArgumentException(string pinned)
-    {
-        FakeToolchain toolchain = new("player") { PinnedVersion = pinned };
-
-        Assert.That(
-            () => PlayerCache.KeyOf(toolchain, "1.0", _project),
-            Throws.ArgumentException.With.Message.Contains($"'{pinned}'"));
     }
 
     // The archive goes up before the manifest, so a store manifest always has its archive. The stored JSON is the player's manifest.json.

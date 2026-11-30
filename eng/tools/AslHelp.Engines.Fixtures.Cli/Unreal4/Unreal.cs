@@ -77,7 +77,8 @@ internal sealed class Unreal(
     ///     players that don't fit.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
-    ///     <see cref="EmbeddedReleases{UnrealRelease}.All"/> doesn't have a row of <paramref name="version"/>.
+    ///     <see cref="EmbeddedReleases{UnrealRelease}.All"/> doesn't have a row of <paramref name="version"/> or the options
+    ///     leave out every player of the row.
     /// </exception>
     public IReadOnlyList<string> ListPlayers(string version, ParseResult parseResult)
     {
@@ -94,6 +95,12 @@ internal sealed class Unreal(
             {
                 players.Add(player.IdOf(release.Version));
             }
+        }
+
+        // Fail on an empty list, because a run that exits with 0 without a player folder looks like a success to a script.
+        if (players.Count == 0)
+        {
+            throw new InvalidOperationException(UnrealSR.FormatNoPlayers(Name, version));
         }
 
         return players;
@@ -386,7 +393,7 @@ internal sealed class Unreal(
             : Environment.GetFolderPath(Environment.SpecialFolder.SystemX86);
 
         UnrealRuntimes.Add(executablePath, pool, system);
-        UnrealFixtureManifest.FromProject(paths.Project, release.Version, player.Tag, player.Config).Write(playerDirectory);
+        new UnrealFixtureManifest(release.Version, player.Tag).Write(playerDirectory);
 
         string logs = Directory.CreateDirectory(Path.Combine(playerDirectory, "logs")).FullName;
 

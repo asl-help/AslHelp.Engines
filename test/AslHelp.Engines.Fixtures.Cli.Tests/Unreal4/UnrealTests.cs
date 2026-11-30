@@ -61,16 +61,26 @@ public sealed class UnrealTests
         Assert.That(unreal.ListPlayers("4.19", Parse(unreal, ["-a", "x86", "-c", "shipping"])), Is.EqualTo(["4.19.2-win-x86-shipping"]));
     }
 
-    // --arch and --config leave out the players that don't fit, also down to none, which the command line then refuses.
+    // --arch and --config leave out the players that don't fit.
     [TestCase("4.19", "x86", "shipping", new[] { "4.19.2-win-x86-shipping" })]
     [TestCase("4.19", "x64", null, new[] { "4.19.2-win-x64-shipping", "4.19.2-win-x64-development" })]
-    [TestCase("4.0", "x86", "development", new string[0])]
     public void ListPlayers_ArchAndConfig_NarrowTheList(string version, string? arch, string? config, string[] expected)
     {
         var unreal = NewUnreal();
         string[] args = [.. arch is null ? [] : new[] { "--arch", arch }, .. config is null ? [] : new[] { "--config", config }];
 
         Assert.That(unreal.ListPlayers(version, Parse(unreal, args)), Is.EqualTo(expected));
+    }
+
+    // 4.0 doesn't have an x86 development player, so the options leave none and the list throws with the typed version.
+    [Test]
+    public void ListPlayers_OptionsLeaveNoPlayer_ThrowsWithTheVersion()
+    {
+        var unreal = NewUnreal();
+
+        Assert.That(
+            () => unreal.ListPlayers("4.0", Parse(unreal, ["--arch", "x86", "--config", "development"])),
+            Throws.InvalidOperationException.With.Message.EqualTo("unreal4 4.0 doesn't have a player that fits the options."));
     }
 
     // A casing variant lists the pinned spelling, so the key and the folders never use the typed spelling.
@@ -454,7 +464,7 @@ public sealed class UnrealTests
     {
         string player = _folder.NewFolder();
         string executable = Path.Combine(player, "Fixture", "Binaries", "Win32", "Fixture-Win32-Shipping.exe");
-        new UnrealFixtureManifest("4.19.2", "win-x86-shipping", UnrealConfig.Shipping, [], []).Write(player);
+        new UnrealFixtureManifest("4.19.2", "win-x86-shipping").Write(player);
         WriteBytes(player, Path.GetRelativePath(player, executable), File.ReadAllBytes(Path.Combine(Environment.SystemDirectory, "PING.EXE")));
 
         Assert.That(

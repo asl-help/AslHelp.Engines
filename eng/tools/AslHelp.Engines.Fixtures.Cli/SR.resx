@@ -42,9 +42,6 @@
   <data name="Building" xml:space="preserve">
     <value>Building {0} in {1}: {2}</value>
   </data>
-  <data name="BuiltFolderCount" xml:space="preserve">
-    <value>{0} built {1} players but returned {2} folders.</value>
-  </data>
   <data name="CabinetEndsEarly" xml:space="preserve">
     <value>The cabinet ends before its last file entry.</value>
   </data>
@@ -171,9 +168,6 @@
   <data name="NoContentRange" xml:space="preserve">
     <value>(none)</value>
   </data>
-  <data name="NoPlayers" xml:space="preserve">
-    <value>{0} {1} doesn't have a player that fits the options.</value>
-  </data>
   <data name="OutputDescription" xml:space="preserve">
     <value>The folder for the downloads, the install and the players.</value>
   </data>
@@ -197,9 +191,6 @@
   </data>
   <data name="PinnedHashInvalid" xml:space="preserve">
     <value>'{0}' is not a sha1 digest. Write the pin as 40 lowercase hex chars.</value>
-  </data>
-  <data name="PlayerListedTwice" xml:space="preserve">
-    <value>{0} {1} lists the player {2} twice.</value>
   </data>
   <data name="ProcessFailed" xml:space="preserve">
     <value>'{0}' exited with code {1} (0x{1:X8}).</value>
@@ -263,12 +254,6 @@
   </data>
   <data name="VersionDescription" xml:space="preserve">
     <value>The version of the toolchain, as its release lists it.</value>
-  </data>
-  <data name="VersionNotFolderName" xml:space="preserve">
-    <value>The version '{0}' that {1} pins is not a valid folder name, so the player folder cannot use it. Pin a version that is not '.' or '..' and doesn't have a path separator or other char a file name cannot have.</value>
-  </data>
-  <data name="VersionNotHashed" xml:space="preserve">
-    <value>{0} pins the version '{1}' but does not hash it. Add the pinned version as the input 'version', so the paths and the manifest agree.</value>
   </data>
   <data name="Zip64ExtraData" xml:space="preserve">
     <value>The zip in '{0}' has a zip64 end record with extra data, which is not read. Extract it with another tool.</value>

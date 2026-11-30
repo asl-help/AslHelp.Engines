@@ -8,8 +8,8 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     Represents the index of an array element or the key of a set or map element, as the script wrote it.
 /// </summary>
 /// <remarks>
-///     Keeps the key converted to the key type of the last collection that read it, the slot it matched there
-///     and its last failure, so a steady lookup doesn't convert or allocate.
+///     Keeps the key converted to the key type of the last collection that read it and its last failure,
+///     so a steady lookup doesn't convert or allocate.
 ///     Isn't thread-safe.
 /// </remarks>
 internal sealed class ElementKey
@@ -29,11 +29,6 @@ internal sealed class ElementKey
         Value = key.Value;
         Text = key.ToString();
     }
-
-    /// <summary>
-    ///     Gets or sets the slot that the key matched last or -1. A lookup checks this slot 1st.
-    /// </summary>
-    public int SlotHint { get; set; } = -1;
 
     /// <summary>
     ///     Gets the text of the key as a script writes it, like <c>2</c> or <c>"two"</c>.
@@ -71,7 +66,6 @@ internal sealed class ElementKey
                 : outOfRange
                     ? NotFound(property)
                     : CollectionError.KeyTypeMismatch(property, typeof(TKey).Name, Text);
-            SlotHint = -1;
         }
 
         if (_error is not null)
@@ -95,7 +89,7 @@ internal sealed class ElementKey
     }
 
     /// <summary>
-    ///     Returns the failure for an index outside the <paramref name="count"/> elements of an array or the used slots of a set or map.
+    ///     Returns the failure for an index outside the <paramref name="count"/> elements of an array.
     /// </summary>
     /// <param name="property">The name of the collection.</param>
     /// <param name="index">The index, which is the key converted by <see cref="As{TKey}"/>.</param>

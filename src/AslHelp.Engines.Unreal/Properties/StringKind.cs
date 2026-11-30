@@ -55,8 +55,72 @@ file sealed class StringAccess(
     StringLayout layout,
     int maxChars) : ValueAccess<string>(property)
 {
-    private char[] _chars = [];
     private readonly StringLayout _layout = layout;
+
+    private char[] _chars = [];
+    private byte[] _slots = [];
+
+    // Read the slots in 1 read and compare the length of each used slot first, so only a used slot of the same length reads its characters.
+    public override Result<int> FindUsed(IMemoryReader memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, string value)
+    {
+        if (slotCount == 0)
+        {
+            return -1;
+        }
+
+        if (Property.Offset < 0)
+        {
+            return ValueError.OffsetNegative(Property.Name, Property.Offset);
+        }
+
+        // Read up to the count of the last slot, so the count of every slot is inside the bytes of the read.
+        long end = ((long)(slotCount - 1) * slotSize) + Property.Offset + _layout.Count + sizeof(int);
+
+        if (end > MaxSpan)
+        {
+            return base.FindUsed(memory, sparseArray, data, slotCount, slotSize, value);
+        }
+
+        if (_slots.Length < end)
+        {
+            _slots = new byte[Math.Max((int)end, (int)Math.Min(_slots.Length * 2L, int.MaxValue))];
+        }
+
+        var slots = _slots.AsSpan(0, (int)end);
+
+        if (memory.Read(data, slots).TryUnwrapErr(out var error))
+        {
+            return ValueError.Unreadable(data, Property.Name, data, error);
+        }
+
+        for (int slot = 0; slot < slotCount; slot++)
+        {
+            if (!sparseArray.IsUsed(slot))
+            {
+                continue;
+            }
+
+            // Skip a slot of another length. The count includes the terminator, so 0 and 1 are both empty.
+            int count = LayoutBytes.Read<int>(slots.Slice((slot * slotSize) + Property.Offset + _layout.Count), memory.Layout.ByteOrder);
+
+            if (count >= 0 && Math.Max(count - 1, 0) != value.Length)
+            {
+                continue;
+            }
+
+            if (!Matches(memory, data + ((long)slot * slotSize), value).TryUnwrap(out bool matches, out error))
+            {
+                return error;
+            }
+
+            if (matches)
+            {
+                return slot;
+            }
+        }
+
+        return -1;
+    }
 
     public override Result<string> Read(IMemoryReader memory, Address container, string? last)
     {

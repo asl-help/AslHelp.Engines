@@ -88,6 +88,8 @@ var two = data.Member("Dict").Item("two").CreateWatcher<int>(ticks);
 var items = data.Member("Items").Count.CreateWatcher<int>(ticks);
 ```
 
+A set of objects and a map keyed by objects only read whole, because a key can't be an address.
+
 Any other kind fails with the property and its class, like `TextProperty`. A read fails on a string with more than 512 characters and on a whole collection with more than 1024 elements or slots. Pass a `ValueBounds` to `UnrealGame.Attach` for other limits.
 
 ### Roots and lookups

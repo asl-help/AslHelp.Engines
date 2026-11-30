@@ -124,19 +124,20 @@ public sealed class SetKindTests(
         }
     }
 
-    // A path key can't be an address, so an index on a set of objects is the position among the used slots and skips the free slot.
+    // A path key can't be an address, so a set of objects reads whole and a step through a key on it fails with the key type.
     [Test]
-    public void Item_SetOfObjects_StepsIntoTheObjectAtThePosition()
+    public void Item_SetOfObjects_FailsWithTheKeyType()
     {
         var objectSet = _game.GWorld.Path.Member("GameMode").Member("Data").Member("ObjectSet");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(objectSet.Item(1).Member("Hp").Read<int>().Unwrap(), Is.EqualTo(500));
-            Assert.That(objectSet.Item(1).Read().Unwrap(), Is.EqualTo(_fakeGame.OtherData));
             Assert.That(
                 objectSet.Read().Unwrap(),
                 Is.EquivalentTo((Address[])[_fakeGame.Data, _fakeGame.OtherData]).And.InstanceOf<HashSet<Address>>());
+            Assert.That(
+                objectSet.Item(1).Member("Hp").Read<int>().UnwrapErr().Message,
+                Does.EndWith("The keys of ObjectSet are Address, which the key 1 can't match."));
         }
     }
 

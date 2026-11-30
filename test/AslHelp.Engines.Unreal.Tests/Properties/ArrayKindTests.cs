@@ -282,6 +282,17 @@ public sealed class ArrayKindTests(
         }
     }
 
+    // An inner property whose offset reads below 0 fails the read with the offset and doesn't throw.
+    [Test]
+    public void Read_InnerOffsetBelowZero_FailsWithTheOffset()
+    {
+        _fakeGame.Memory.WriteInt32(_fakeGame.PropertyAddress("IntArrayInner") + FakeGame.PropertyOffsetOffset, -8);
+
+        Assert.That(
+            Data.Member("IntArray").Read<int[]>().UnwrapErr().Message,
+            Does.EndWith("IntArray has the offset -8, which is below 0. Check PropertyLayout.Offset."));
+    }
+
     // A document without the array offsets still attaches and only the array read fails with the missing paths.
     [Test]
     public void Read_ArrayWithoutArrayOffsets_FailsWithProfilePath()

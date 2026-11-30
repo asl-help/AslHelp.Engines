@@ -351,6 +351,9 @@
   <data name="ValueNotContainer" xml:space="preserve">
     <value>{0} is {1}, which doesn't have members.</value>
   </data>
+  <data name="ValueOffsetNegative" xml:space="preserve">
+    <value>{0} has the offset {1}, which is below 0. Check PropertyLayout.Offset.</value>
+  </data>
   <data name="ValueStringCountNegative" xml:space="preserve">
     <value>{0} has the count {1}, which is below 0.</value>
   </data>

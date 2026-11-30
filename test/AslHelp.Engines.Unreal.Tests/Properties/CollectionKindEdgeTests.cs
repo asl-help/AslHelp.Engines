@@ -306,7 +306,7 @@ public sealed class CollectionKindEdgeTests(
         Assert.That(Data.Member("IntDict").Read<Dictionary<int, int>>().Unwrap(), Is.EquivalentTo(expected));
     }
 
-    // The pair of 6 moves from slot 2 to slot 0, so the lookup misses at the slot it matched last and finds the new slot.
+    // The pair of 6 moves from slot 2 to slot 0, so the next lookup finds it in the new slot.
     [Test]
     public void Element_KeyMovesToAnotherSlot_FindsTheNewSlot()
     {
@@ -323,7 +323,7 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // The slot of key 6 gets freed with its old bytes, so the lookup at that slot doesn't count and the key isn't there.
+    // The slot of key 6 gets freed with its old bytes, so the lookup skips that slot and the key isn't there.
     [Test]
     public void Element_SlotOfLastMatchFreed_FailsWithTheKey()
     {
@@ -341,25 +341,16 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // ObjectSet has 2 used slots, so a position past them or below 0 fails the read with the count.
-    [TestCase(2)]
-    [TestCase(-1)]
-    public void Item_PositionPastTheCountOfAnObjectSet_FailsTheRead(int position)
+    // A path key can't be an address, so every key on a set of objects fails with the key type.
+    [TestCase(1, "1")]
+    [TestCase("data", "\"data\"")]
+    public void Item_KeyOnASetOfObjects_FailsWithTheKeyType(object key, string text)
     {
-        Assert.That(
-            Data.Member("ObjectSet").Item(position).Read<Address>().UnwrapErr().Message,
-            Is.EqualTo($"Can't read GWorld.GameMode.Data.ObjectSet[{position}]. ObjectSet doesn't have index {position}. It has 2 elements."));
-    }
+        _ = PathKey.TryCreate(key, out var pathKey);
 
-    // A set of objects takes a position, so a read of a text key fails.
-    [Test]
-    public void Read_TextKeyOnAnObjectSet_Fails()
-    {
         Assert.That(
-            Data.Member("ObjectSet").Item("data").Read().UnwrapErr().Message,
-            Is.EqualTo(
-                "Can't read GWorld.GameMode.Data.ObjectSet[\"data\"]. "
-                + "The keys of ObjectSet are Int32, which the key \"data\" can't match."));
+            Data.Member("ObjectSet").Item(pathKey).Read().UnwrapErr().Message,
+            Is.EqualTo($"Can't read GWorld.GameMode.Data.ObjectSet[{text}]. The keys of ObjectSet are Address, which the key {text} can't match."));
     }
 
     // A key outside the BMP and with accents matches the UTF-16 text of the FString key.

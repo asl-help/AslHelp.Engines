@@ -13,6 +13,11 @@ namespace AslHelp.Engines.Unreal.Properties;
 internal abstract class ValueAccess<T>(
     UnrealProperty property) : PropertyAccess(property)
 {
+    /// <summary>
+    ///     The most bytes that 1 read of elements that sit apart takes, because a damaged slot size would make the buffer huge.
+    /// </summary>
+    protected const int MaxSpan = 1024 * 1024;
+
     // Keep the failure of the last type read as, because a watcher of the wrong type reads as the same type on every tick.
     private (Type Type, ValueError Error)? _wrongTypeError;
 
@@ -20,6 +25,45 @@ internal abstract class ValueAccess<T>(
     public sealed override TResult Accept<TResult>(AccessVisitor<TResult> visitor)
     {
         return visitor.VisitValue(this);
+    }
+
+    /// <summary>
+    ///     Finds the first used slot of a set or a map whose value of this property equals <paramref name="value"/>.
+    /// </summary>
+    /// <remarks>
+    ///     Compares the value of each used slot in slot order with <see cref="Matches"/>, unless a kind overrides it,
+    ///     like a number or name kind that reads every slot in 1 read or a string kind that compares the lengths first.
+    /// </remarks>
+    /// <param name="memory">The memory to read from.</param>
+    /// <param name="sparseArray">The sparse array of the set or the map after its last read, which marks the used slots.</param>
+    /// <param name="data">The address of the first slot.</param>
+    /// <param name="slotCount">The number of slots, used or free.</param>
+    /// <param name="slotSize">The size of 1 slot in bytes.</param>
+    /// <param name="value">The value to find.</param>
+    /// <returns>
+    ///     The index of the slot, -1 when no used slot has the value or a failure when a read fails.
+    /// </returns>
+    public virtual Result<int> FindUsed(IMemoryReader memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, T value)
+    {
+        for (int slot = 0; slot < slotCount; slot++)
+        {
+            if (!sparseArray.IsUsed(slot))
+            {
+                continue;
+            }
+
+            if (!Matches(memory, data + ((long)slot * slotSize), value).TryUnwrap(out bool matches, out var error))
+            {
+                return error;
+            }
+
+            if (matches)
+            {
+                return slot;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>

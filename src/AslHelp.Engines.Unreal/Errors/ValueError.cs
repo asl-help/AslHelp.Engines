@@ -78,6 +78,19 @@ internal abstract record ValueError : ResultError
     }
 
     /// <summary>
+    ///     Creates the error for a property whose offset reads below 0, which a read of a slot or an element can't use.
+    /// </summary>
+    /// <param name="property">The name of the property.</param>
+    /// <param name="offset">The offset.</param>
+    /// <returns>
+    ///     The error.
+    /// </returns>
+    public static ValueError OffsetNegative(string property, int offset)
+    {
+        return new OffsetNegativeError(property, offset);
+    }
+
+    /// <summary>
     ///     Creates the error for an <c>FString</c> whose count is below 0.
     /// </summary>
     /// <param name="property">The name of the property.</param>
@@ -247,6 +260,13 @@ file sealed record NotContainerError(
     string ClassName) : ValueError
 {
     public override string Message => SR.FormatValueNotContainer(Property, ClassName);
+}
+
+file sealed record OffsetNegativeError(
+    string Property,
+    int Offset) : ValueError
+{
+    public override string Message => SR.FormatValueOffsetNegative(Property, Offset);
 }
 
 file sealed record StringCountNegativeError(

@@ -72,6 +72,7 @@ public sealed class MemberPathReadEdgeTests(
     {
         Assert.That(Data.Member("").Read().UnwrapErr(), Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True);
     }
+
     // A read of Count boxes the number of used slots of ObjectSet, not the 3 slots with the free one.
     [Test]
     public void Read_CountOfAnObjectSet_ReturnsTheUsedSlots()
@@ -79,26 +80,14 @@ public sealed class MemberPathReadEdgeTests(
         Assert.That(Data.Member("ObjectSet").Count.Read().Unwrap(), Is.EqualTo(2));
     }
 
-    // The 2nd used slot of ObjectSet points at OtherData, so a read after the free slot reads its Hp of 500.
-    [Test]
-    public void Read_MemberOfTheSecondUsedSlotOfAnObjectSet_SkipsTheFreeSlot()
-    {
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(Data.Member("ObjectSet").Item(1).Read().Unwrap(), Is.EqualTo(_fakeGame.OtherData));
-            Assert.That(Data.Member("ObjectSet").Item(1).Member("Hp").Read<int>().Unwrap(), Is.EqualTo(500));
-        }
-    }
-
-    // An object item of an array, a set and a map reads as an Address both boxed and typed.
+    // An object item of an array and a map reads as an Address both boxed and typed.
     [Test]
     public void Read_ObjectItemOfEachCollection_ReadsAsAnAddress()
     {
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Data.Member("Items").Item(1).Read().Unwrap(), Is.EqualTo(_fakeGame.OtherData));
-            Assert.That(Data.Member("ObjectSet").Item(0).Read<Address>().Unwrap(), Is.EqualTo(_fakeGame.Data));
-            Assert.That(Data.Member("ObjectDict").Item("other").Read().Unwrap(), Is.EqualTo(_fakeGame.OtherData));
+            Assert.That(Data.Member("ObjectDict").Item("other").Read<Address>().Unwrap(), Is.EqualTo(_fakeGame.OtherData));
         }
     }
 

@@ -21,7 +21,11 @@ internal sealed class StartedPlayer : IDisposable
     private static readonly TimeSpan _readyPollInterval = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan _readyTimeout = TimeSpan.FromMinutes(2);
 
-    private readonly string _executablePath;
+    private readonly Action? _beforeStart;
+    private readonly Func<DateTime, bool> _isReady;
+    private readonly string _moduleName;
+    private readonly string _readyName;
+    private readonly ProcessStartInfo _startInfo;
 
     private RemoteProcessMemory _memory;
     private MemoryModule _module;
@@ -33,9 +37,29 @@ internal sealed class StartedPlayer : IDisposable
     /// </summary>
     /// <param name="executablePath">The path of the executable of the player.</param>
     public StartedPlayer(string executablePath)
+        : this(
+            new ProcessStartInfo(executablePath, "-nullrhi -nosound") { UseShellExecute = false },
+            beforeStart: null,
+            started => HasReadyFile(Path.Combine(Path.GetDirectoryName(executablePath)!, ReadyFileName), started),
+            ReadyFileName)
     {
-        _executablePath = executablePath;
-        (_process, _memory, _module) = Open(executablePath);
+    }
+
+    /// <summary>
+    ///     Starts the player with <paramref name="startInfo"/> and waits until <paramref name="isReady"/> returns <see langword="true"/>.
+    /// </summary>
+    /// <param name="startInfo">The start info of the player.</param>
+    /// <param name="beforeStart">The step before each start, like the delete of the log of an earlier run, or <see langword="null"/>.</param>
+    /// <param name="isReady">The check of whether the player that started at the given time is ready.</param>
+    /// <param name="readyName">The name of what shows that the player is ready, for the message of a failed start.</param>
+    public StartedPlayer(ProcessStartInfo startInfo, Action? beforeStart, Func<DateTime, bool> isReady, string readyName)
+    {
+        _startInfo = startInfo;
+        _beforeStart = beforeStart;
+        _isReady = isReady;
+        _readyName = readyName;
+        _moduleName = Path.GetFileName(startInfo.FileName);
+        (_process, _memory, _module) = Open();
     }
 
     /// <summary>
@@ -52,7 +76,7 @@ internal sealed class StartedPlayer : IDisposable
         {
             Assert.Warn("The player exited after an earlier test, so this test starts it again.");
             Dispose();
-            (_process, _memory, _module) = Open(_executablePath);
+            (_process, _memory, _module) = Open();
             _stopped = false;
         }
 
@@ -74,52 +98,6 @@ internal sealed class StartedPlayer : IDisposable
         Stop(_process);
     }
 
-    // Kill the player when its memory or its module doesn't open, because nothing else has the process then.
-    private static (Process Process, RemoteProcessMemory Memory, MemoryModule Module) Open(string executablePath)
-    {
-        var process = Start(executablePath);
-        RemoteProcessMemory? memory = null;
-
-        try
-        {
-            memory = RemoteProcessMemory.Open(process).Unwrap();
-
-            return (process, memory, memory.GetModule(Path.GetFileName(executablePath)).Unwrap());
-        }
-        catch
-        {
-            memory?.Dispose();
-            Stop(process);
-
-            throw;
-        }
-    }
-
-    // Start again up to 3 times, because another test run can use the same player.
-    private static Process Start(string executablePath)
-    {
-        string readyPath = Path.Combine(Path.GetDirectoryName(executablePath)!, ReadyFileName);
-        ProcessStartInfo startInfo = new(executablePath, "-nullrhi -nosound") { UseShellExecute = false };
-
-        for (int attempt = 1; ; attempt++)
-        {
-            var started = DateTime.UtcNow;
-            var process = Process.Start(startInfo)!;
-
-            if (WaitForReadyFile(process, readyPath, started))
-            {
-                return process;
-            }
-
-            string message = process.HasExited
-                ? $"The player exited before it wrote {ReadyFileName}, {MaxStarts} starts."
-                : $"The player didn't write {ReadyFileName} within {_readyTimeout}, {MaxStarts} starts.";
-
-            Stop(process);
-            Assert.That(attempt, Is.LessThan(MaxStarts), message);
-        }
-    }
-
     // Skip the kill of a player that already exited, because Kill throws for it on .NET Framework.
     private static void Stop(Process process)
     {
@@ -132,13 +110,63 @@ internal sealed class StartedPlayer : IDisposable
         process.Dispose();
     }
 
-    // Wait for a ready file written after the start, because the file of an earlier run stays next to the executable.
-    // Return false when the player exits before it or doesn't write it in time.
-    private static bool WaitForReadyFile(Process process, string readyPath, DateTime started)
+    // Check for a ready file written after the start, because the file of an earlier run stays next to the executable.
+    private static bool HasReadyFile(string readyPath, DateTime started)
+    {
+        return File.Exists(readyPath) && File.GetLastWriteTimeUtc(readyPath) >= started;
+    }
+
+    // Kill the player when its memory or its module doesn't open, because nothing else has the process then.
+    private (Process Process, RemoteProcessMemory Memory, MemoryModule Module) Open()
+    {
+        var process = Start();
+        RemoteProcessMemory? memory = null;
+
+        try
+        {
+            memory = RemoteProcessMemory.Open(process).Unwrap();
+
+            return (process, memory, memory.GetModule(_moduleName).Unwrap());
+        }
+        catch
+        {
+            memory?.Dispose();
+            Stop(process);
+
+            throw;
+        }
+    }
+
+    // Start again up to 3 times, because another test run can use the same player.
+    private Process Start()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            _beforeStart?.Invoke();
+
+            var started = DateTime.UtcNow;
+            var process = Process.Start(_startInfo)!;
+
+            if (WaitUntilReady(process, started))
+            {
+                return process;
+            }
+
+            string message = process.HasExited
+                ? $"The player exited before {_readyName} showed up, {MaxStarts} starts."
+                : $"{_readyName} didn't show up within {_readyTimeout}, {MaxStarts} starts.";
+
+            Stop(process);
+            Assert.That(attempt, Is.LessThan(MaxStarts), message);
+        }
+    }
+
+    // Return false when the player exits before it's ready or isn't ready in time.
+    private bool WaitUntilReady(Process process, DateTime started)
     {
         var clock = Stopwatch.StartNew();
 
-        while (!File.Exists(readyPath) || File.GetLastWriteTimeUtc(readyPath) < started)
+        while (!_isReady(started))
         {
             if (process.HasExited || clock.Elapsed > _readyTimeout)
             {

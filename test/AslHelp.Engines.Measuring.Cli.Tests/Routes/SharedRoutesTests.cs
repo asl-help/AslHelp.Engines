@@ -546,6 +546,34 @@ public sealed class SharedRoutesTests
         }
     }
 
+    // A push of a relocated address in a moved image can turn into the shortest route at some base, like in 4.18.3 x86 Development,
+    // so the search takes a route that no base can repeat. The same file without DYNAMIC_BASE keeps the shortest route.
+    [TestCase(true, "FC B9 ???????? 50")]
+    [TestCase(false, "B9 ????????")]
+    public void Find_RelocatedAddressThatFormsTheRouteAtAnotherBase_TakesAnotherRoute(bool dynamicBase, string forward)
+    {
+        const uint PushOperand = CodeBuilder.CodeRva + 13;
+        var builder = new CodeBuilder(false)
+            .Fillers(1)
+            .MovEcxAddress(GlobalA)
+            .Raw(0x50, 0x89, 0x44, 0x24, 0x1C)
+            .Ret()
+            .Push(0x3D64)
+            .Raw(0x8D, 0x41, 0x01, 0x50, 0x89, 0x44, 0x24, 0x1C)
+            .Ret();
+        CodeSection table = new(0x4000, RelocationTable.Of(RelocationTable.HighLow, PushOperand));
+        string path = Path.Combine(_folder.Root, "a.bin");
+        CodeBuilder.WritePe(path, builder.Build(table), relocations: table, dynamicBase: dynamicBase);
+
+        var route = Find(new RouteVersion("a", path, Globals(GlobalA)))[Global].Routes.Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(route.Forward, Is.EqualTo(forward));
+            Assert.That(route.Reached["a"], Is.EqualTo("0x2000"));
+        }
+    }
+
     private static IReadOnlyDictionary<string, GlobalRoutes> Find(params RouteVersion[] versions)
     {
         return SharedRoutes.Find(versions, 1, 2, NullLogger.Instance, CancellationToken.None);

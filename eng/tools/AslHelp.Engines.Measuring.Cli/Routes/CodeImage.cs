@@ -65,6 +65,11 @@ internal sealed class CodeImage : IDisposable
     public bool Is64Bit { get; }
 
     /// <summary>
+    ///     Gets the bytes that change when the loader moves the image away from its preferred base.
+    /// </summary>
+    public RelocatedBytes Relocated { get; init; } = RelocatedBytes.None;
+
+    /// <summary>
     ///     Gets the executable sections in file order.
     /// </summary>
     public IReadOnlyList<CodeSection> Sections { get; }
@@ -178,9 +183,25 @@ internal sealed class CodeImage : IDisposable
 
         return new CodeImage(is64Bit.Value, peHeader.ImageBase, (uint)peHeader.SizeOfImage, sections, data)
         {
+            Relocated = ReadRelocated(reader, peHeader),
             _block = block,
             _reader = reader
         };
+    }
+
+    // Read the relocations only of an image that ASLR moves, because an image without DYNAMIC_BASE loads at its preferred base.
+    private static RelocatedBytes ReadRelocated(PEReader reader, PEHeader peHeader)
+    {
+        var directory = peHeader.BaseRelocationTableDirectory;
+
+        if ((peHeader.DllCharacteristics & DllCharacteristics.DynamicBase) == 0 || directory.Size <= 0)
+        {
+            return RelocatedBytes.None;
+        }
+
+        var table = reader.GetSectionData(directory.RelativeVirtualAddress);
+
+        return RelocatedBytes.Read(table.GetContent(0, Math.Min(directory.Size, table.Length)).AsSpan(), (uint)peHeader.SizeOfImage);
     }
 }
 

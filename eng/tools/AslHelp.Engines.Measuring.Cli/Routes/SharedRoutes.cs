@@ -363,6 +363,7 @@ file sealed record Picked(
 file sealed class VersionCode : IDisposable
 {
     private readonly CodeImage _image;
+    private readonly Dictionary<RouteCandidate, bool> _relocatedMatches = [];
     private readonly Dictionary<RouteCandidate, ScanResult> _results = [];
     private readonly ILookup<ulong, SiteWindow> _sites;
 
@@ -415,16 +416,28 @@ file sealed class VersionCode : IDisposable
     }
 
     // Counts a match that reaches an RVA of the global as no conflict, because the route then covers this version too.
+    // Counts a place that depends on the base as a conflict, because at some base the search at run time finds it or misses the global.
     public bool Conflicts(string global, RouteCandidate candidate)
     {
         var result = Scan(candidate);
 
-        return result.Matched && !(result.Rva is { } rva && IsOf(global, rva));
+        return (result.Matched && !(result.Rva is { } rva && IsOf(global, rva))) || MatchesRelocated(candidate);
     }
 
     private bool IsOf(string global, uint rva)
     {
         return Version.Globals.TryGetValue(global, out var rvas) && rvas.Contains(rva);
+    }
+
+    private bool MatchesRelocated(RouteCandidate candidate)
+    {
+        if (!_relocatedMatches.TryGetValue(candidate, out bool matches))
+        {
+            matches = RouteScan.MatchesRelocatedBytes(_image, candidate);
+            _relocatedMatches[candidate] = matches;
+        }
+
+        return matches;
     }
 
     private ScanResult Scan(RouteCandidate candidate)

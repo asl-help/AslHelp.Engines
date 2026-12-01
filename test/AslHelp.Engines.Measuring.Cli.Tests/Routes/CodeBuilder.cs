@@ -254,7 +254,9 @@ internal sealed class CodeBuilder(
     /// <param name="path">The file.</param>
     /// <param name="image">The image.</param>
     /// <param name="machine">The machine in the COFF header or <see langword="null"/> for the machine of the image.</param>
-    public static void WritePe(string path, CodeImage image, Machine? machine = null)
+    /// <param name="relocations">The part of <see cref="CodeImage.Data"/> with the base relocation table or <see langword="null"/> for none.</param>
+    /// <param name="dynamicBase">Whether the image has <c>DYNAMIC_BASE</c>, so ASLR moves it.</param>
+    public static void WritePe(string path, CodeImage image, Machine? machine = null, CodeSection? relocations = null, bool dynamicBase = true)
     {
         const int CoffAt = 0x44;
         const int FileAlignment = 0x200;
@@ -300,6 +302,15 @@ internal sealed class CodeBuilder(
         BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(optionalAt + 36), FileAlignment);
         BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(optionalAt + 56), image.ImageSize);
         BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(optionalAt + 60), (uint)headersSize);
+
+        if (relocations is not null)
+        {
+            int directoriesAt = optionalAt + (image.Is64Bit ? 112 : 96);
+            BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(optionalAt + 70), (ushort)(dynamicBase ? DllCharacteristics.DynamicBase : 0));
+            BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(directoriesAt - 4), 16);
+            BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(directoriesAt + 40), relocations.Rva);
+            BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(directoriesAt + 44), relocations.Bytes.Length);
+        }
 
         int rawAt = headersSize;
 

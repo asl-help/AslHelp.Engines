@@ -43,6 +43,50 @@ internal static class RouteScan
     }
 
     /// <summary>
+    ///     Checks for a place where a fixed byte of the candidate overlaps a byte that the loader changes when it moves the image,
+    ///     with every other fixed byte matching or changing too.
+    /// </summary>
+    /// <remarks>
+    ///     Counts each byte of <see cref="CodeImage.Relocated"/> as any value, because the base that decides it is only known at run time.
+    ///     At some base such a place becomes a match that reaches another address, or the match of the global goes away.
+    /// </remarks>
+    /// <param name="image">The code.</param>
+    /// <param name="candidate">The candidate.</param>
+    /// <returns>
+    ///     <see langword="true"/> if such a place exists.
+    /// </returns>
+    public static bool MatchesRelocatedBytes(CodeImage image, RouteCandidate candidate)
+    {
+        var relocated = image.Relocated;
+
+        if (relocated.IsEmpty)
+        {
+            return false;
+        }
+
+        var pattern = ScanPattern.Parse(candidate.Forward);
+        byte[] masks = pattern.Masks.ToArray();
+        byte[] values = pattern.Values.ToArray();
+        int[] fixedAt = [.. Enumerable.Range(0, masks.Length).Where(index => masks[index] != 0)];
+        ImageBytes bytes = new(image);
+
+        foreach (uint rva in relocated.Rvas)
+        {
+            foreach (int index in fixedAt)
+            {
+                long start = rva - index;
+
+                if (start >= 0 && start + masks.Length <= image.ImageSize && bytes.MatchesAt(relocated, start, fixedAt, masks, values))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///     Checks for a match that starts before <paramref name="boundary"/> and ends after it.
     /// </summary>
     /// <param name="image">The code.</param>
@@ -236,5 +280,51 @@ internal static class RouteScan
         {
             reader?.Dispose();
         }
+    }
+}
+
+// Reads the bytes of an image by RVA, with zeros outside its parts, and keeps the last part, because the reads go up through the image.
+file sealed class ImageBytes(CodeImage image)
+{
+    private readonly CodeSection[] _parts =
+    [
+        .. image.Sections.Concat(image.Data).Where(static part => !part.Bytes.IsEmpty).OrderBy(static part => part.Rva),
+    ];
+
+    private CodeSection? _last;
+
+    // Take a fixed byte that differs as a match when the loader changes it.
+    public bool MatchesAt(RelocatedBytes relocated, long start, int[] fixedAt, byte[] masks, byte[] values)
+    {
+        foreach (int index in fixedAt)
+        {
+            long rva = start + index;
+
+            if ((At(rva) & masks[index]) != values[index] && !relocated.Contains(rva))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private byte At(long rva)
+    {
+        var part = _last;
+
+        if (part is null || rva < part.Rva || rva >= part.Rva + part.Bytes.Length)
+        {
+            part = Array.Find(_parts, other => rva >= other.Rva && rva < other.Rva + other.Bytes.Length);
+
+            if (part is null)
+            {
+                return 0;
+            }
+
+            _last = part;
+        }
+
+        return part.Bytes.Span[(int)(rva - part.Rva)];
     }
 }

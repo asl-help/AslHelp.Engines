@@ -112,9 +112,6 @@
       "NamePrivate": "0x10",
       "OuterPrivate": "0x18"
     },
-    "UObjectProperty": {
-      "PropertyClass": "0x50"
-    },
     "UProperty": {
       "ArrayDim": "0x20",
       "ElementSize": "0x24",
@@ -160,8 +157,8 @@
     "GEngine": {
       "4.23.1": [
         {
-          "forward": "66 89 41 08 8B 0D ????????",
-          "offset": 6
+          "forward": "8B 0D ???????? FF 74 24 68",
+          "offset": 2
         },
         {
           "read": "global"

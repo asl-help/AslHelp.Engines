@@ -58,9 +58,6 @@
       "AnsiName": "0x2",
       "WideName": "0x2"
     },
-    "FObjectProperty": {
-      "PropertyClass": "0x78"
-    },
     "FProperty": {
       "ArrayDim": "0x38",
       "ElementSize": "0x3C",
@@ -147,8 +144,8 @@
     "GUObjectArray": {
       "5.1.1": [
         {
-          "forward": "48 8D 1D ???????? 48 89 19",
-          "offset": 3
+          "forward": "44 0F AF EF 44 03 2D ????????",
+          "offset": 7
         },
         {
           "read": "global"
@@ -169,7 +166,7 @@
     "GEngine": {
       "5.1.1": [
         {
-          "forward": "0F 10 01 48 8B 0D ????????",
+          "forward": "0F 28 F1 48 8B 0D ????????",
           "offset": 6
         },
         {

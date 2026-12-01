@@ -101,9 +101,6 @@
       "NamePrivate": "0x10",
       "OuterPrivate": "0x18"
     },
-    "UObjectProperty": {
-      "PropertyClass": "0x54"
-    },
     "UProperty": {
       "ArrayDim": "0x24",
       "ElementSize": "0x28",
@@ -127,8 +124,8 @@
     "GUObjectArray": {
       "4.21.2": [
         {
-          "forward": "03 35 ???????? 39 44 24 2C",
-          "offset": 2
+          "forward": "0F AF 74 24 2C 03 35 ????????",
+          "offset": 7
         },
         {
           "read": "global"
@@ -138,8 +135,8 @@
     "GWorld": {
       "4.21.2": [
         {
-          "forward": "89 0D ???????? 89 44 24 28",
-          "offset": 2
+          "forward": "0F 45 7C 24 7C FF 35 ????????",
+          "offset": 7
         },
         {
           "read": "global"

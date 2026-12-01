@@ -93,9 +93,6 @@
       "NamePrivate": "0x18",
       "OuterPrivate": "0x20"
     },
-    "UObjectProperty": {
-      "PropertyClass": "0x70"
-    },
     "UProperty": {
       "ArrayDim": "0x30",
       "ElementSize": "0x34",
@@ -115,8 +112,8 @@
     "GUObjectArray": {
       "4.8.3": [
         {
-          "forward": "48 8D 35 ???????? F6 C1 01",
-          "offset": 3
+          "forward": "8B 54 24 48 89 15 ????????",
+          "offset": 6
         },
         {
           "read": "global"
@@ -124,8 +121,8 @@
       ],
       "4.10.4": [
         {
-          "forward": "89 05 ???????? 41 B8 00 10 00 00",
-          "offset": 2
+          "forward": "C7 05 ???????? FF FF FF FF 33 D2 89 05 ????????",
+          "offset": 14
         },
         {
           "read": "global"
@@ -168,7 +165,7 @@
     "NameTable": {
       "4.8.3": [
         {
-          "forward": "48 89 35 ???????? 83 3B 00",
+          "forward": "48 8B 35 ???????? 49 63 C4 4D 8D 6C C5 00",
           "offset": 3
         },
         {

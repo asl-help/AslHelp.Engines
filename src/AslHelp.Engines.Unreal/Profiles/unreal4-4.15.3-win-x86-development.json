@@ -101,9 +101,6 @@
       "NamePrivate": "0x10",
       "OuterPrivate": "0x18"
     },
-    "UObjectProperty": {
-      "PropertyClass": "0x58"
-    },
     "UProperty": {
       "ArrayDim": "0x24",
       "ElementSize": "0x28",
@@ -127,8 +124,8 @@
     "GUObjectArray": {
       "4.15.3": [
         {
-          "forward": "56 68 ???????? 8D 4C 24 5C",
-          "offset": 2
+          "forward": "33 DB 89 74 24 14 68 ????????",
+          "offset": 7
         },
         {
           "read": "global"
@@ -138,8 +135,8 @@
     "GWorld": {
       "4.15.3": [
         {
-          "forward": "8B 80 D8 01 00 00 A3 ????????",
-          "offset": 7
+          "forward": "8B 80 D8 01 00 00 3B 05 ????????",
+          "offset": 8
         },
         {
           "read": "global"
@@ -149,8 +146,8 @@
     "GEngine": {
       "4.15.3": [
         {
-          "forward": "0F 11 47 2C 8B 0D ????????",
-          "offset": 6
+          "forward": "8B 2D ???????? 89 6C 24 34",
+          "offset": 2
         },
         {
           "read": "global"
@@ -160,8 +157,8 @@
     "NameTable": {
       "4.15.3": [
         {
-          "forward": "83 C4 0C 89 35 ???????? 8B C6",
-          "offset": 5
+          "forward": "E8 ???????? 83 C4 0C 89 35 ???????? 8B C6",
+          "offset": 10
         },
         {
           "read": "global"

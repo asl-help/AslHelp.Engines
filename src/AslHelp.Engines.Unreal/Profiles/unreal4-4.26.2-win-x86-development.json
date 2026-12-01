@@ -58,9 +58,6 @@
       "AnsiName": "0x2",
       "WideName": "0x2"
     },
-    "FObjectProperty": {
-      "PropertyClass": "0x50"
-    },
     "FProperty": {
       "ArrayDim": "0x20",
       "ElementSize": "0x24",
@@ -147,8 +144,8 @@
     "GUObjectArray": {
       "4.26.2": [
         {
-          "forward": "03 0D ???????? 89 4C 24 1C",
-          "offset": 2
+          "forward": "80 7C 24 64 00 C7 07 ????????",
+          "offset": 7
         },
         {
           "read": "global"

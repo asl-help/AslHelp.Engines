@@ -101,9 +101,6 @@
       "NamePrivate": "0x10",
       "OuterPrivate": "0x18"
     },
-    "UObjectProperty": {
-      "PropertyClass": "0x54"
-    },
     "UProperty": {
       "ArrayDim": "0x20",
       "ElementSize": "0x24",

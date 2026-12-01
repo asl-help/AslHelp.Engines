@@ -57,9 +57,6 @@
       "AnsiName": "0x2",
       "WideName": "0x2"
     },
-    "FObjectProperty": {
-      "PropertyClass": "0x70"
-    },
     "FProperty": {
       "ArrayDim": "0x30",
       "ElementSize": "0x34",
@@ -179,8 +176,8 @@
     "NamePoolData": {
       "5.8.4": [
         {
-          "forward": "48 8D 0D ???????? 8B FA 75 ??",
-          "offset": 3
+          "forward": "8B 19 74 ?? 48 8D 15 ????????",
+          "offset": 7
         },
         {
           "read": "global"

@@ -192,7 +192,7 @@ internal sealed class Udk(
     /// </exception>
     /// <exception cref="InvalidDataException">
     ///     The config file doesn't have a <c>ModEditPackages</c> line to change, a file that <c>UDK.exe</c> or a DLL it
-    ///     loads imports is not a PE file or the redist does not give every DLL.
+    ///     loads imports is not a PE file or the redist does not have every DLL.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     A DLL imports a Visual C++ runtime that Windows does not ship and the tool does not extract, no x86 cabinet of the

@@ -118,7 +118,7 @@ internal static class UdkRuntimes
     /// </exception>
     /// <exception cref="InvalidDataException">
     ///     A file that <c>UDK.exe</c> or a DLL it loads imports is not a PE file. <c>UE3Redist.exe</c> lacks an entry or
-    ///     does not give a DLL.
+    ///     does not have a DLL.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     A DLL imports a Visual C++ runtime that Windows does not ship and the tool does not extract, no x86 cabinet of the

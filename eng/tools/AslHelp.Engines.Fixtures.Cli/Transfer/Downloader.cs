@@ -314,7 +314,7 @@ internal sealed class Downloader : IDisposable
         // Take the length of the whole file from Content-Range on a resume, because Content-Length then counts only the rest.
         long? length = response.Content.Headers.ContentRange?.Length ?? (response.Content.Headers.ContentLength + total);
 
-        // Report the start total, so an empty body still gives the final total.
+        // Report the start total, so an empty body still reports the final total.
         progress?.Report(new TransferProgress(total, length));
 
         var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);

@@ -128,7 +128,7 @@ public sealed class UnrealTests
 
     // 2 versions whose projects render to the same bytes get the same project input and a version that renders other bytes doesn't.
     [Test]
-    public void AddKeyInputs_VersionsWithEqualRenders_GiveEqualProjectInputs()
+    public void AddKeyInputs_VersionsWithEqualRenders_AddEqualProjectInputs()
     {
         string project = _folder.NewFolder();
         WriteBytes(project, "Source/Fixture.h", "//@if >=4.14\nA\n//@endif\nB\n"u8.ToArray());
@@ -164,7 +164,7 @@ public sealed class UnrealTests
 
     // 2 players of 1 version never share a key, because each is its own build.
     [Test]
-    public void AddKeyInputs_OtherPlayerOfSameVersion_GivesOtherKey()
+    public void AddKeyInputs_OtherPlayerOfSameVersion_ChangesTheKey()
     {
         var unreal = NewUnreal();
 
@@ -173,7 +173,7 @@ public sealed class UnrealTests
 
     // 1 changed byte in the image folder changes the tag and the key, so a new image builds every player again.
     [Test]
-    public void AddKeyInputs_ImageFileChanged_GivesOtherKey()
+    public void AddKeyInputs_ImageFileChanged_ChangesTheKey()
     {
         string copy = CopyBuildDirectory();
         string script = Path.Combine(copy, "image", "cleanup.ps1");

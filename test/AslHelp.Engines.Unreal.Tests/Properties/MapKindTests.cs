@@ -117,7 +117,7 @@ public sealed class MapKindTests(
         }
     }
 
-    // A key property whose offset reads below 0 fails the lookup with the offset, because a slot can't hold its key in front of its start.
+    // A key property whose offset reads below 0 fails the lookup with the offset, because a key can't sit in front of the start of its slot.
     [Test]
     public void Element_IntKeyOffsetBelowZero_FailsWithTheOffset()
     {

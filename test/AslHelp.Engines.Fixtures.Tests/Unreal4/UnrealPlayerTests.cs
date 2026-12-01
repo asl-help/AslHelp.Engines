@@ -10,12 +10,12 @@ public sealed class UnrealPlayerTests
 {
     private const string Player = "player";
 
-    // Each tag gives the platform and the configuration the build tools take, so a step never builds the wrong player.
+    // Each tag parses to the platform and the configuration the build tools take, so a step never builds the wrong player.
     [TestCase("win-x64-shipping", "Win64", "Shipping")]
     [TestCase("win-x64-development", "Win64", "Development")]
     [TestCase("win-x86-shipping", "Win32", "Shipping")]
     [TestCase("win-x86-development", "Win32", "Development")]
-    public void Parse_EveryTag_GivesPlatformAndConfiguration(string tag, string platform, string configuration)
+    public void Parse_EveryTag_ReturnsPlatformAndConfiguration(string tag, string platform, string configuration)
     {
         var player = UnrealPlayer.Parse(tag);
 
@@ -40,7 +40,7 @@ public sealed class UnrealPlayerTests
         Assert.That(() => UnrealPlayer.Parse(tag), Throws.TypeOf<FormatException>().With.Message.EqualTo(SR.FormatPlayerTagInvalid(tag)));
     }
 
-    // The version and the tag come out of the id and put back together give the id, because the report and the group key come from them.
+    // The version and the tag come out of the id and join back into the id, because the report and the group key come from them.
     [TestCase("4.19.2-win-x64-shipping", Architecture.X64, UnrealConfig.Shipping)]
     [TestCase("4.9.2-win-x86-development", Architecture.X86, UnrealConfig.Development)]
     [TestCase("5.8-win-x64-development", Architecture.X64, UnrealConfig.Development)]

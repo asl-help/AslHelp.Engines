@@ -193,7 +193,7 @@ public sealed class UdkTests
 
     // A casing variant adds the pinned spelling, so 2011-03-beta2 and 2011-03-BETA2 share 1 player.
     [Test]
-    public void AddKeyInputs_CasingVariant_GivesSameKey()
+    public void AddKeyInputs_CasingVariant_SharesTheKey()
     {
         Assert.That(KeyOf("2011-03-beta2"), Is.EqualTo(KeyOf("2011-03-BETA2")));
     }
@@ -216,7 +216,7 @@ public sealed class UdkTests
 
     // Another version adds another pinned spelling and sha1, so 2 versions never share a player.
     [Test]
-    public void AddKeyInputs_OtherVersion_GivesOtherKey()
+    public void AddKeyInputs_OtherVersion_ChangesTheKey()
     {
         Assert.That(KeyOf("2015-02"), Is.Not.EqualTo(KeyOf("2014-02")));
     }
@@ -364,7 +364,7 @@ public sealed class UdkTests
         string install = WriteInstall(_folder, DefaultIni);
         File.Copy(Path.Combine(Environment.SystemDirectory, "tree.com"), Path.Combine(Binaries(install), "UDK.com"));
 
-        // Give the install a UDK.exe with no imports, so the runtime step needs no redist.
+        // Write a UDK.exe with no imports into the install, so the runtime step needs no redist.
         WriteServer(install);
 
         using (Assert.EnterMultipleScope())

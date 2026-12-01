@@ -208,7 +208,7 @@ public sealed class ProcessRunnerTests
         Assert.That(OutputLines(exception!).LastOrDefault(), Is.EqualTo("line 3000"));
     }
 
-    // A canceled token throws before the start, so a file that does not exist gives no Win32Exception and no tool starts.
+    // A canceled token throws before the start, so a file that does not exist throws no Win32Exception and no tool starts.
     [Test]
     public void RunAsync_CanceledToken_ThrowsBeforeTheStart()
     {

@@ -40,9 +40,9 @@ public sealed class PlayerCacheTests
         Assert.That(key.Key.Kind, Is.EqualTo("player"));
     }
 
-    // The same inputs give the same key, so a 2nd run finds the folder of the 1st run.
+    // The same inputs build the same key, so a 2nd run finds the folder of the 1st run.
     [Test]
-    public void KeyOf_SameInputs_GivesSameKey()
+    public void KeyOf_SameInputs_ReturnsSameKey()
     {
         FakeToolchain toolchain = new("player");
         var first = PlayerCache.KeyOf(toolchain, "1.0", _project);

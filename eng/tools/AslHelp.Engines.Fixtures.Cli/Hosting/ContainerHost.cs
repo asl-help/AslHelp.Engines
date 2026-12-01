@@ -157,7 +157,7 @@ internal sealed class ContainerHost(
 
     /// <inheritdoc/>
     /// <remarks>
-    ///     Gives this user full control of <paramref name="directory"/> and of everything created in it later. A file that a
+    ///     Grants this user full control of <paramref name="directory"/> and of everything created in it later. A file that a
     ///     container writes belongs to the administrator of the container, so without the inherited rule this user can neither
     ///     delete nor move it once the container is gone. A folder that has the rule already stays as it is.
     /// </remarks>

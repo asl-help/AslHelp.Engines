@@ -28,7 +28,7 @@ internal static class UdkFixtureCheck
     public const string ClassName = "FixtureData";
 
     /// <summary>
-    ///     Represents the value the fixture game gives the field.
+    ///     Represents the value the fixture game writes into the field.
     /// </summary>
     public const int ExpectedValue = 1337;
 

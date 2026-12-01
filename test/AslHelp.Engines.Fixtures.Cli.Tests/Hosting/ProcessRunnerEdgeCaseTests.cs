@@ -236,7 +236,7 @@ public sealed class ProcessRunnerEdgeCaseTests
         Assert.That(async () => await ProcessRunner.RunAsync(info, CancellationToken.None), Throws.TypeOf<Win32Exception>());
     }
 
-    // A start info that does not redirect stdout or stderr throws before the start, so a file that does not exist gives no Win32Exception.
+    // A start info that does not redirect stdout or stderr throws before the start, so a file that does not exist throws no Win32Exception.
     [TestCase(false, true)]
     [TestCase(true, false)]
     public void RunAsync_OutputNotRedirected_ThrowsBeforeTheStart(bool redirectStandardOutput, bool redirectStandardError)

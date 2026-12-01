@@ -30,7 +30,7 @@ public sealed class UdkRuntimesTests
         _folder.Delete();
     }
 
-    // A UDK.exe that imports D3DCOMPILER_43.dll, d3dx9_43.dll and KERNEL32.dll gives those 2 runtimes and no d3dcsx_43.dll, so
+    // A UDK.exe that imports D3DCOMPILER_43.dll, d3dx9_43.dll and KERNEL32.dll reads as those 2 runtimes and no d3dcsx_43.dll, so
     // the set comes from the install.
     [Test]
     public void FindImports_ImportsWithoutD3dcsx_OmitsIt()
@@ -216,7 +216,7 @@ public sealed class UdkRuntimesTests
         }
     }
 
-    // A real cabinet from makecab with d3dx9_43.dll and an inf gives only that DLL in Binaries/Win32 byte for byte and leaves
+    // A real cabinet from makecab with d3dx9_43.dll and an inf expands to only that DLL in Binaries/Win32 byte for byte and leaves
     // no temp folder, so the expand path works.
     [Test]
     [Platform("Win")]

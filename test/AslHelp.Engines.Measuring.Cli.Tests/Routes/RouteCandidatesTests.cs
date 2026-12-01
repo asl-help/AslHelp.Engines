@@ -133,7 +133,7 @@ public sealed class RouteCandidatesTests
         Assert.That(candidate, Is.EqualTo(new RouteCandidate("4? 8B 0D ????????", 3, 1, 7)));
     }
 
-    // A load without a REX prefix gives the prefix tier nothing to mask.
+    // A load without a REX prefix leaves the prefix tier nothing to mask.
     [Test]
     public void Enumerate_PrefixTierWithoutRexPrefix_YieldsNothing()
     {

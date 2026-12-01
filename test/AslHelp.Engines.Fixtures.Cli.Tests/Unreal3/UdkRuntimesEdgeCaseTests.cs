@@ -94,7 +94,7 @@ public sealed class UdkRuntimesEdgeCaseTests
                 .And.Message.Contains($"'{runtimePath}'"));
     }
 
-    // A cabinet that spells D3DX9_43.DLL gives d3dx9_43.dll in Binaries/Win32, because the .partial copy moves to the importer's spelling.
+    // AddAsync copies the D3DX9_43.DLL of a cabinet to d3dx9_43.dll in Binaries/Win32, because the .partial copy moves to the importer's spelling.
     [Test]
     [Platform("Win")]
     public async Task AddAsync_CabinetSpellsDllInOtherCase_CopiesUnderTheImportersSpelling()

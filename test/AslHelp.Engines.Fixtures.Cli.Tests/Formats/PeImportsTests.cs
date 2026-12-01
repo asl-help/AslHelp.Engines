@@ -22,7 +22,7 @@ public sealed class PeImportsTests
         _folder.Delete();
     }
 
-    // A hand-made PE32 that imports file.dll then other.dll gives both names in table order.
+    // Read returns both names of a hand-made PE32 that imports file.dll then other.dll, in table order.
     [Test]
     public void Read_FakeExecutable_ListsImportsInTableOrder()
     {
@@ -32,7 +32,7 @@ public sealed class PeImportsTests
         Assert.That(PeImports.Read(path), Is.EqualTo(["file.dll", "other.dll"]));
     }
 
-    // A PE32 with a zero import directory gives an empty list instead of throwing.
+    // A PE32 with a zero import directory reads as an empty list instead of throwing.
     [Test]
     public void Read_NoImportDirectory_ReturnsEmpty()
     {
@@ -115,7 +115,7 @@ public sealed class PeImportsTests
             Throws.TypeOf<FileNotFoundException>());
     }
 
-    // ping.exe from System32 gives DLL names only, so the reader works on a real linker layout.
+    // ping.exe from System32 reads as DLL names only, so the reader works on a real linker layout.
     [Test]
     [Platform("Win")]
     public void Read_SystemExecutable_ListsDllNames()

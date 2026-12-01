@@ -114,9 +114,9 @@ public sealed class ArchiveTests
         Assert.That(ReadAll(destination), Is.EqualTo(ReadAll(source)));
     }
 
-    // 2 folders with the same files and times give equal bytes, whatever order the files were written in.
+    // 2 folders with the same files and times pack to equal bytes, whatever order the files were written in.
     [Test]
-    public void Pack_TwoFoldersWithSameContent_GivesIdenticalBytes()
+    public void Pack_TwoFoldersWithSameContent_WritesIdenticalBytes()
     {
         string first = _folder.NewFolder();
         WriteBytes(first, "a.txt", Pattern(10));

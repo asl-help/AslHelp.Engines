@@ -379,7 +379,7 @@ public sealed class SharedRoutesTests
         }
     }
 
-    // 2 runs give the same JSON. Another version order gives the same route with the versions in that order.
+    // 2 runs write the same JSON. Another version order finds the same route with the versions in that order.
     [Test]
     public void Find_SameInputTwice_ReturnsEqualJson()
     {
@@ -495,8 +495,8 @@ public sealed class SharedRoutesTests
     [Test]
     public void Find_ParallelismOne_RunsOneWorkerPerStep()
     {
-        // Pad the code, because a scan of a few bytes ends before a 2nd worker of a step without the limit starts. Give e
-        // another global and no load, because the conflict check then scans a version that the search of the route left uncached.
+        // Pad the code, because a scan of a few bytes ends before a 2nd worker of a step without the limit starts. Add another
+        // global to e without a load, because the conflict check then scans a version that the search of the route left uncached.
         var padded = new CodeBuilder(false).Fillers(PaddingBytes).Ret();
         RouteVersion[] versions =
         [

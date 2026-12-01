@@ -47,7 +47,7 @@ public sealed class VisualCppRuntimesTests
         Assert.That(VisualCppRuntimes.IsRuntime(fileName), Is.False);
     }
 
-    // A vc_red.cab from makecab with F_CENTRAL_msvcr100_x86 and F_CENTRAL_msvcp100_x86 gives msvcr100.dll and msvcp100.dll byte for byte.
+    // A vc_red.cab from makecab with F_CENTRAL_msvcr100_x86 and F_CENTRAL_msvcp100_x86 expands to msvcr100.dll and msvcp100.dll byte for byte.
     [Test]
     [Platform("Win")]
     public async Task ExpandCabinetAsync_MakecabCabinet_RenamesBothDlls()

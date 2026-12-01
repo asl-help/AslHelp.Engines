@@ -27,7 +27,7 @@ public sealed class UdkFixtureCheckTests(
 
     private FakeImage _image = null!;
 
-    // The filler sits in front of the classes, so a test can give it any role at the start of the object array.
+    // The filler sits in front of the classes, so a test can use it in any role at the start of the object array.
     private Address Filler => _image.Memory.ReadPointer(FakeImage.ObjectPointerAt(FakeImage.FirstFillerPosition)).UnwrapOr(Address.Zero);
 
     private static IReadOnlyList<string> FirstNames => _targets.Values.OfType<UdkNameArrayTarget>().Single().FirstNames;

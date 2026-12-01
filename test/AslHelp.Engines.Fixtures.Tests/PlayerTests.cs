@@ -120,7 +120,7 @@ public sealed class PlayerTests
             Throws.TypeOf<TimeoutException>().With.Message.Contains("player lock"));
     }
 
-    // Dispose gives the machine lock back before it returns.
+    // Dispose releases the machine lock before it returns.
     [Test]
     public void Start_AfterFirstPlayerDisposed_Succeeds()
     {
@@ -146,7 +146,7 @@ public sealed class PlayerTests
         Assert.That(_player.HasExited, Is.False);
     }
 
-    // A file that is not a program fails in CreateProcessW and the failure gives the machine lock back.
+    // A file that is not a program fails in CreateProcessW and the failure releases the machine lock.
     [Test]
     public void Start_ExecutableNotAProgram_ThrowsWin32ExceptionAndReleasesLock()
     {
@@ -351,7 +351,7 @@ public sealed class PlayerTests
     private static void TurnErrorDialogsOn()
     {
         // Clear every flag, because a test host that already runs with the dialogs off would pass these tests without
-        // the error mode Start gives the player. TearDown puts the old mode back.
+        // the error mode that Start sets for the player. TearDown puts the old mode back.
         _ = PInvoke.SetErrorMode(THREAD_ERROR_MODE.SEM_ALL_ERRORS);
     }
 

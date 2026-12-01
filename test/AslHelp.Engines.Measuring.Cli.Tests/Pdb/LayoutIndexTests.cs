@@ -14,7 +14,7 @@ public sealed class LayoutIndexTests
     private static readonly string[] _threeMembers = ["First", "Second", "Third"];
     private static readonly string[] _twoMembers = ["First", "Second"];
 
-    // 1 complete record gives 1 layout with the size of the record and the offsets of its field list.
+    // 1 complete record reads as 1 layout with the size of the record and the offsets of its field list.
     [Test]
     public void Find_CompleteRecord_ReturnsSizeAndOwnMembers()
     {
@@ -128,7 +128,7 @@ public sealed class LayoutIndexTests
         Assert.That(index.Find("Item").UnwrapErr().Message, Is.EqualTo(SR.FormatPdbTypeNotFound("Item")));
     }
 
-    // 2 compile units with different packing give 2 layouts in record order, so the caller picks.
+    // 2 compile units with different packing read as 2 layouts in record order, so the caller picks.
     [Test]
     public void Find_TwoDifferentCompleteRecords_ReturnsBoth()
     {
@@ -161,7 +161,7 @@ public sealed class LayoutIndexTests
         Assert.That(index.Find("Item").Unwrap(), Has.Count.EqualTo(1));
     }
 
-    // A base class with 2 layouts gives the derived type 2 layouts, so the fold doesn't pick 1.
+    // The derived type of a base class with 2 layouts has 2 layouts too, so the fold doesn't pick 1.
     [Test]
     public void Find_BaseWithTwoLayouts_ReturnsALayoutForEach()
     {

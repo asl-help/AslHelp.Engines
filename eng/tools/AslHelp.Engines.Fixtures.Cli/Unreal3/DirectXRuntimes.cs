@@ -54,7 +54,7 @@ internal static class DirectXRuntimes
     /// <param name="runtimes">The DirectX DLLs to map.</param>
     /// <param name="binariesDirectory">The <c>Binaries/Win32</c> folder of the install, for the message.</param>
     /// <returns>
-    ///     The entry names of the cabinets, each once, in the order of the 1st DLL they give.
+    ///     The entry names of the cabinets, each once, in the order of the 1st DLL they contain.
     /// </returns>
     /// <exception cref="InvalidDataException">
     ///     A cabinet is damaged.

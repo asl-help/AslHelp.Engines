@@ -32,11 +32,11 @@ internal static class Archive
     /// </summary>
     /// <remarks>
     ///     Entries are sorted by their relative path and keep the last write time from disk,
-    ///     so the same folder gives the same bytes.
+    ///     so the same folder packs to the same bytes.
     ///     Each folder comes right before what is in it, because the unpack only restores the time of a folder in that order.
     ///     Unix mode bits are not stored, so files unpacked on Linux or macOS lose their exec bit.
     ///     A file link is packed as a copy of its target.
-    ///     Every zstd frame ends with a checksum of its content, so a damaged archive fails to unpack instead of giving wrong files.
+    ///     Every zstd frame ends with a checksum of its content, so a damaged archive fails to unpack instead of writing wrong files.
     ///     The archive is written next to <paramref name="archivePath"/> first and then moved over it,
     ///     so a crash never leaves a half archive under the real name.
     /// </remarks>

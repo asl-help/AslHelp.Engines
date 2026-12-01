@@ -4,7 +4,7 @@ namespace AslHelp.Engines.Measuring.Cli.Unreal4;
 ///     Specifies 1 layout of a type that moved across engine versions.
 /// </summary>
 /// <remarks>
-///     <see cref="UnrealShapes.NameOf"/> gives the spelling of <c>$shape</c> in the engine library profiles.
+///     <see cref="UnrealShapes.NameOf"/> returns the spelling of <c>$shape</c> in the engine library profiles.
 /// </remarks>
 internal enum UnrealShape
 {

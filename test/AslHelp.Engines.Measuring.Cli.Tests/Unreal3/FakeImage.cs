@@ -101,7 +101,7 @@ internal sealed class FakeImage
         _fixtureField = AddFixtureField();
         AddValueFields();
 
-        // Give the class default object the value too, so a check that accepts it passes where it must fail.
+        // Write the value into the class default object too, so a check that accepts it passes where it must fail.
         _fixtureDefault = AddFixtureObject($"Default__{UdkFixtureCheck.ClassName}", core);
         FixtureInstance = AddFixtureObject(UdkFixtureCheck.ClassName, core);
         AddValues(FixtureInstance);
@@ -681,7 +681,7 @@ internal sealed class FakeImage
         Memory.WriteInt32(instance + StringValueAt + sizeof(uint), StringText.Length + 1);
         Memory.WriteInt32(instance + NameValueAt, NameId("fixture-name"));
 
-        // Give the spawned object the name number 1, which the game prints as FixtureData_0.
+        // Set the name number of the spawned object to 1, which the game prints as FixtureData_0.
         Memory.WriteInt32(instance + _layout.Name + sizeof(int), 1);
     }
 

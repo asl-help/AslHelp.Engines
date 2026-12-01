@@ -97,7 +97,7 @@
     <value>The ints at {0} and {1} both read as the element count of every property.</value>
   </data>
   <data name="UnmeasuredBitMask" xml:space="preserve">
-    <value>No int of the properties BoolValue, bFirst, bSecond and bThird reads as 1 bit that gives their fixture values.</value>
+    <value>No int of the properties BoolValue, bFirst, bSecond and bThird reads as 1 bit that matches their fixture values.</value>
   </data>
   <data name="UnmeasuredChildren" xml:space="preserve">
     <value>No pointer of the class Object starts a chain of 5 fields with Outer, Name and Class.</value>

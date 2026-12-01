@@ -99,7 +99,7 @@ public sealed class DownloaderTests
         }
     }
 
-    // A body with the wrong hash leaves nothing on disk and the message gives the URL and both hashes.
+    // A body with the wrong hash leaves nothing on disk and the message has the URL and both hashes.
     [Test]
     public async Task DownloadAsync_WrongHash_DeletesPartialAndThrowsInvalidDataExceptionWithBothHashes()
     {

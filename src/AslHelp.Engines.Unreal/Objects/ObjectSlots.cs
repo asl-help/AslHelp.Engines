@@ -140,7 +140,35 @@ internal static class ObjectSlots
         int perChunk,
         ObjectItemLayout item)
     {
-        return Enumerate(memory, array, table, Address.Zero, count, perChunk, item);
+        return Enumerate(memory, array, table, Address.Zero, isGrowing: false, count, perChunk, item);
+    }
+
+    /// <summary>
+    ///     Enumerates the object pointers of a flat array that the engine moves when it grows, in position order.
+    /// </summary>
+    /// <remarks>
+    ///     Reads the data pointer and the count again after each block of 1024 items and reads the block again from the new data
+    ///     when the data pointer moved, because the engine frees the old data and each position keeps its index in the new data.
+    ///     Stops at the new count when it's below the count of the enumeration.
+    ///     Keeps the read of the old data, a failed one too, when the data pointer didn't move or the header doesn't read.
+    ///     Ends at the first block of 1024 items where no item reads, with the failure as the last item.
+    /// </remarks>
+    /// <param name="memory">The memory to read from.</param>
+    /// <param name="array">The address of the array, which is a data pointer and then a 4-byte count.</param>
+    /// <param name="data">The data pointer that the enumeration starts with.</param>
+    /// <param name="count">The number of items to read, above 0.</param>
+    /// <param name="item">The offsets inside an item.</param>
+    /// <returns>
+    ///     The pointers, with a failure in place of each pointer that doesn't read, then a failure if a block didn't read at all.
+    /// </returns>
+    public static IEnumerable<Result<Address>> ReadGrowing(
+        IMemoryReader memory,
+        Address array,
+        Address data,
+        int count,
+        ObjectItemLayout item)
+    {
+        return Enumerate(memory, array, null, data, isGrowing: true, count, count, item);
     }
 
     /// <summary>
@@ -164,7 +192,7 @@ internal static class ObjectSlots
         int count,
         ObjectItemLayout item)
     {
-        return Enumerate(memory, array, null, start, count, count, item);
+        return Enumerate(memory, array, null, start, isGrowing: false, count, count, item);
     }
 
     /// <summary>
@@ -231,6 +259,10 @@ internal static class ObjectSlots
     /// <param name="array">The address of the array, for the failure.</param>
     /// <param name="table">The address of the first chunk pointer or <see langword="null"/> for 1 run at <paramref name="start"/>.</param>
     /// <param name="start">The address of the first item when <paramref name="table"/> is <see langword="null"/>.</param>
+    /// <param name="isGrowing">
+    ///     <see langword="true"/> to read the data pointer at <paramref name="array"/> and the count behind it again after each block,
+    ///     because the engine moves the items of a flat array that grows.
+    /// </param>
     /// <param name="count">The number of pointers to read, above 0.</param>
     /// <param name="perRun">The number of items in 1 run.</param>
     /// <param name="item">The offsets inside an item.</param>
@@ -242,6 +274,7 @@ internal static class ObjectSlots
         Address array,
         Address? table,
         Address start,
+        bool isGrowing,
         int count,
         int perRun,
         ObjectItemLayout item)
@@ -303,8 +336,33 @@ internal static class ObjectSlots
                 {
                     int blockLength = Math.Min(BlockLength, length - done);
                     var block = start + ((long)done * item.Size);
+                    var read = memory.Read(block, buffer.AsSpan(0, blockLength * item.Size));
 
-                    if (!memory.Read(block, buffer.AsSpan(0, blockLength * item.Size)).TryUnwrapErr(out var error))
+                    // Read the block again from the new data when the engine moved the array, because the engine frees the old data
+                    // and each position keeps its index in the new data.
+                    if (isGrowing && FindMove(memory, array, start) is { } move)
+                    {
+                        start = move.Data;
+
+                        // Stop at the new count, because the new data ends there.
+                        if (move.Count < position + length)
+                        {
+                            count = move.Count;
+                            length = count - position;
+
+                            if (done >= length)
+                            {
+                                yield break;
+                            }
+
+                            blockLength = Math.Min(blockLength, length - done);
+                        }
+
+                        block = start + ((long)done * item.Size);
+                        read = memory.Read(block, buffer.AsSpan(0, blockLength * item.Size));
+                    }
+
+                    if (!read.TryUnwrapErr(out var error))
                     {
                         for (int slot = 0; slot < blockLength; slot++)
                         {
@@ -394,5 +452,23 @@ internal static class ObjectSlots
         }
 
         return anyRead;
+    }
+
+    // Read the data pointer and the count of a flat array in 1 read and return them when the data pointer isn't data anymore.
+    // Return null when it's still data, the header doesn't read or the count is out of range, so the read of the old data stands.
+    private static (Address Data, int Count)? FindMove(IMemoryReader memory, Address array, Address data)
+    {
+        var layout = memory.Layout;
+        Span<byte> header = stackalloc byte[layout.PointerSize + sizeof(int)];
+
+        if (memory.Read(array, header).TryUnwrapErr(out _))
+        {
+            return null;
+        }
+
+        var moved = PointerAt(header.Slice(0, layout.PointerSize), layout.ByteOrder);
+        int count = LayoutBytes.Read<int>(header.Slice(layout.PointerSize), layout.ByteOrder);
+
+        return moved == data || count is < 0 or > MaxObjects ? null : (moved, count);
     }
 }

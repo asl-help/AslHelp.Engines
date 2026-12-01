@@ -93,6 +93,7 @@ public sealed class PointerObjectArrayTests(
     }
 
     // A sample of 512 takes 1 read of the block and not 1 read per pointer, because a real read is a system call.
+    // The header reads once more after the block, to see whether the engine moved the data.
     [Test]
     public void Read_SampleOf512_ReadsOneBlock()
     {
@@ -105,8 +106,68 @@ public sealed class PointerObjectArrayTests(
             Assert.That(pointers, Has.Count.EqualTo(512));
             Assert.That(memory.ReadsAt(_data), Is.EqualTo(1));
             Assert.That(memory.ReadsAt(_data + memoryLayout.PointerSize), Is.Zero);
-            Assert.That(memory.Reads, Is.EqualTo(3));
+            Assert.That(memory.Reads, Is.EqualTo(4));
         }
+    }
+
+    // The engine moves the array after the first block and frees the old data, so the enumeration reads that block again
+    // from the new data and the second block there too.
+    [Test]
+    public void Read_DataMovesAndOldDataIsFreedBetweenTwoBlocks_ReadsEveryPointerFromTheNewData()
+    {
+        var memory = MemoryWithObjects(2000);
+        var moved = AddMovedData(memory, 2000);
+        memory.AfterRead(_data, () =>
+        {
+            memory.WritePointer(_array, moved);
+            memory.Fail(_data);
+            memory.Fail(_data + (1024 * memoryLayout.PointerSize));
+        });
+
+        Assert.That(ReadAll(new PointerObjectArray(memory, _array), 2000), Is.EqualTo(MovedObjects(2000)));
+    }
+
+    // The engine moves the array after the first block and the old data still reads with stale pointers,
+    // so the enumeration reads that block again from the new data and doesn't keep the stale pointers.
+    [Test]
+    public void Read_DataMovesAndOldDataStaysStaleBetweenTwoBlocks_ReadsEveryPointerFromTheNewData()
+    {
+        var memory = MemoryWithObjects(2000);
+        var moved = AddMovedData(memory, 2000);
+        memory.AfterRead(_data, () => memory.WritePointer(_array, moved));
+
+        Assert.That(ReadAll(new PointerObjectArray(memory, _array), 2000), Is.EqualTo(MovedObjects(2000)));
+    }
+
+    // The engine moves the array between the reads of the data pointer and the slot and frees the old data,
+    // so a read of 1 slot reads it again from the new data.
+    [Test]
+    public void ReadItem_DataMovesBeforeTheSlotRead_ReadsTheSlotFromTheNewData()
+    {
+        var memory = MemoryWithObjects(3);
+        var moved = AddMovedData(memory, 3);
+        memory.AfterRead(_array, () =>
+        {
+            memory.WritePointer(_array, moved);
+            memory.Fail(_data + (2 * memoryLayout.PointerSize));
+        });
+
+        Assert.That(((IObjectItemArray)new PointerObjectArray(memory, _array)).ReadItem(2).Unwrap().Address, Is.EqualTo(MovedObjects(3)[2]));
+    }
+
+    // A move to a shorter array stops at its count, because the new data ends there.
+    [Test]
+    public void Read_DataMovesToAShorterArray_StopsAtTheNewCount()
+    {
+        var memory = MemoryWithObjects(2000);
+        var moved = AddMovedData(memory, 1500);
+        memory.AfterRead(_data, () =>
+        {
+            memory.WritePointer(_array, moved);
+            memory.WriteInt32(_array + memoryLayout.PointerSize, 1500);
+        });
+
+        Assert.That(ReadAll(new PointerObjectArray(memory, _array), 2000), Is.EqualTo(MovedObjects(1500)));
     }
 
     // 2000 pointers take 2 blocks, the second starting right after the 1024th pointer.
@@ -262,6 +323,20 @@ public sealed class PointerObjectArrayTests(
     private Address ObjectAt(int position)
     {
         return _object + (position * 0x100L);
+    }
+
+    // Add the data that the engine moves the array to, with other object pointers than the old data, so a test sees which data a read took.
+    private Address AddMovedData(FakeMemory memory, int count)
+    {
+        var moved = _array + 0x8000;
+        memory.AddPointers(moved, MovedObjects(count));
+
+        return moved;
+    }
+
+    private Address[] MovedObjects(int count)
+    {
+        return [.. Enumerable.Range(0, count).Select(position => ObjectAt(position) + 0x80)];
     }
 
     private FakeMemory MemoryWithObjects(int count)

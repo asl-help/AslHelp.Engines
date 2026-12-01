@@ -24,6 +24,7 @@ internal sealed class FakeMemory : IMemoryReader
     private const int ObjectSize = 0x100;
     private const int PoolBlockSize = 0x2_0000;
 
+    private readonly Dictionary<Address, Action> _afterRead = [];
     private readonly List<(Address Start, byte[] Bytes)> _blocks = [];
     private readonly HashSet<Address> _failing = [];
     private readonly Dictionary<Address, int> _readsAt = [];
@@ -369,12 +370,48 @@ internal sealed class FakeMemory : IMemoryReader
         _failing.Add(address);
     }
 
+    /// <summary>
+    ///     Runs <paramref name="action"/> once, right after the first read that starts at <paramref name="address"/>,
+    ///     like a game that changes its memory between 2 reads of a reader.
+    /// </summary>
+    /// <param name="address">The address of the first byte of the read.</param>
+    /// <param name="action">The change, like a write of a new data pointer.</param>
+    public void AfterRead(Address address, Action action)
+    {
+        _afterRead.Add(address, action);
+    }
+
     /// <inheritdoc/>
     public Result Read(Address address, Span<byte> buffer)
     {
         Reads++;
         _readsAt[address] = ReadsAt(address) + 1;
 
+        var read = ReadBlocks(address, buffer);
+
+        if (_afterRead.TryGetValue(address, out var action))
+        {
+            _afterRead.Remove(address);
+            action();
+        }
+
+        return read;
+    }
+
+    /// <summary>
+    ///     Gets the number of reads that started at <paramref name="address"/>.
+    /// </summary>
+    /// <param name="address">The address of the first byte of a read.</param>
+    /// <returns>
+    ///     The number of reads.
+    /// </returns>
+    public int ReadsAt(Address address)
+    {
+        return _readsAt.TryGetValue(address, out int reads) ? reads : 0;
+    }
+
+    private Result ReadBlocks(Address address, Span<byte> buffer)
+    {
         foreach (var failing in _failing)
         {
             long at = failing - address;
@@ -398,18 +435,6 @@ internal sealed class FakeMemory : IMemoryReader
         }
 
         return new UnreadableError(address);
-    }
-
-    /// <summary>
-    ///     Gets the number of reads that started at <paramref name="address"/>.
-    /// </summary>
-    /// <param name="address">The address of the first byte of a read.</param>
-    /// <returns>
-    ///     The number of reads.
-    /// </returns>
-    public int ReadsAt(Address address)
-    {
-        return _readsAt.TryGetValue(address, out int reads) ? reads : 0;
     }
 
     private Span<byte> BytesAt(Address address, int length)

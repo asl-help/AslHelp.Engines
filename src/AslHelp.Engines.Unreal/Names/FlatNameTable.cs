@@ -11,6 +11,8 @@ namespace AslHelp.Engines.Unreal.Names;
 /// <remarks>
 ///     Caches each name by id, because a name never changes once the engine has made it.
 ///     A failed read stays out of the cache, because the engine can add the entry later.
+///     Reads the data pointer again after the entry pointer and reads the entry pointer from the new data when it moved,
+///     because the engine can grow the array between the 2 reads.
 ///     The table isn't thread-safe, because its cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
 /// </remarks>
 /// <param name="memory">The memory to read from.</param>
@@ -82,9 +84,7 @@ public sealed class FlatNameTable(
             return NameTableError.HeaderUnreadable(_array, _array, error);
         }
 
-        var slot = data + ((long)id * pointerSize);
-
-        if (!_memory.ReadPointer(slot).TryUnwrap(out var entry, out error))
+        if (!FlatArrays.ReadPointer(_memory, _array, data, id, out var slot).TryUnwrap(out var entry, out error))
         {
             return NameTableError.Unreadable(NameTableError.Member.EntryPointer, id, slot, error);
         }

@@ -256,6 +256,7 @@ public sealed class ObjectReaderTests(
     }
 
     // 2 objects with 1 name id read both objects and read the entry once, because only the table caches.
+    // The table reads its data pointer twice for that entry, the second time to see whether the engine moved the array.
     [Test]
     public void NameOf_TwoObjectsWithSameId_ReadsEntryOnce()
     {
@@ -269,7 +270,7 @@ public sealed class ObjectReaderTests(
             Assert.That(reader.NameOf(_object).Unwrap(), Is.EqualTo("Core"));
             Assert.That(reader.NameOf(_otherObject).Unwrap(), Is.EqualTo("Core"));
             Assert.That(memory.ReadsAt(_otherObject + layout.Name), Is.EqualTo(1));
-            Assert.That(memory.ReadsAt(_nameArray), Is.EqualTo(1));
+            Assert.That(memory.ReadsAt(_nameArray), Is.EqualTo(2));
         }
     }
 

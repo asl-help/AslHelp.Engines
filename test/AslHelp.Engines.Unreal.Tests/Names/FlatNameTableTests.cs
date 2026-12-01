@@ -300,6 +300,39 @@ public sealed class FlatNameTableTests(
         }
     }
 
+    // The engine moves the array between the reads of the data pointer and the entry pointer and frees the old data,
+    // so the table reads the entry pointer again from the new data.
+    [Test]
+    public void Read_ArrayMovesAndOldDataIsFreed_ReadsTheEntryPointerFromTheNewData()
+    {
+        var memory = MemoryWithEntry(Id << 1, Text);
+        var moved = _array + 0x3000;
+        memory.AddPointers(moved, Address.Zero, Address.Zero, Address.Zero, _entry);
+        memory.AfterRead(_array, () =>
+        {
+            memory.WritePointer(_array, moved);
+            memory.Fail(_data + (Id * memoryLayout.PointerSize));
+        });
+
+        Assert.That(new FlatNameTable(memory, _array, layout).Read(Id).Unwrap(), Is.EqualTo(Text));
+    }
+
+    // The engine moves the array between the 2 reads and the old data still reads with a stale entry pointer,
+    // so the table takes the entry pointer of the new data and not the text of the stale entry.
+    [Test]
+    public void Read_ArrayMovesAndOldDataStaysStale_ReadsTheEntryPointerFromTheNewData()
+    {
+        var memory = MemoryWithEntry(Id << 1, Text);
+        var stale = _array + 0x4000;
+        memory.AddNameEntry(stale, layout, Id << 1, "Stale");
+        memory.WritePointer(_data + (Id * memoryLayout.PointerSize), stale);
+        var moved = _array + 0x3000;
+        memory.AddPointers(moved, Address.Zero, Address.Zero, Address.Zero, _entry);
+        memory.AfterRead(_array, () => memory.WritePointer(_array, moved));
+
+        Assert.That(new FlatNameTable(memory, _array, layout).Read(Id).Unwrap(), Is.EqualTo(Text));
+    }
+
     // A text of 1024 chars is the longest that comes back.
     [Test]
     public void Read_TextOf1024_ReturnsText()

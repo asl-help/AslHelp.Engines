@@ -83,8 +83,11 @@ internal static partial class MeasureLog
     [LoggerMessage(EventId = 10, Level = LogLevel.Information, Message = "[{Versions}]")]
     public static partial void Group(this ILogger logger, string versions);
 
-    [LoggerMessage(EventId = 11, Level = LogLevel.Information, Message = "{Global}: forward {Forward}, offset {Offset}, versions {Covered}/{Total}")]
-    public static partial void RouteFound(this ILogger logger, string global, string forward, int offset, int covered, int total);
+    [LoggerMessage(
+        EventId = 11,
+        Level = LogLevel.Information,
+        Message = "{Global}: forward {Forward}, offset {Offset}, tier {Tier}, versions {Covered}/{Total}")]
+    public static partial void RouteFound(this ILogger logger, string global, string forward, int offset, string tier, int covered, int total);
 
     [LoggerMessage(EventId = 12, Level = LogLevel.Warning, Message = "{Global}: uncovered [{Versions}]")]
     public static partial void RouteUncovered(this ILogger logger, string global, string versions);
@@ -106,4 +109,7 @@ internal static partial class MeasureLog
 
     [LoggerMessage(EventId = 19, Level = LogLevel.Information, Message = "profiles: {Profiles} in '{Folder}'")]
     public static partial void ProfilesWritten(this ILogger logger, int profiles, string folder);
+
+    [LoggerMessage(EventId = 20, Level = LogLevel.Information, Message = "tier {Tier}: routes {Routes}, versions {Versions}")]
+    public static partial void TierCounted(this ILogger logger, string tier, int routes, int versions);
 }

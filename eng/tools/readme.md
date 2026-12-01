@@ -187,6 +187,7 @@ After `players` comes `groups`. 2 versions are in the same group when the offset
           {
             "forward": "8B 3D ???????? 45",
             "offset": 2,
+            "tier": "strict",
             "versions": [
               "2010-09",
               "2015-02"
@@ -206,7 +207,7 @@ After `players` comes `groups`. 2 versions are in the same group when the offset
 ]
 ```
 
-Each group lists `routes` for the globals of its versions. A route finds a global with a signature search through the code of the executable and then reads the global from the operand at `offset`. Every route keeps at least 6 bytes unmasked, because a search at run time also reads the writable memory of the game, where a shorter pattern can match random data. `forward` uses the same format as the `forward` step of a `MemoryLocator` route in AslHelp.Memory, with `?` for the bytes of address operands and branch targets. When no such route covers a version, the search also masks the register of the load, 1 nibble at a time: first the low nibble of the REX prefix, as in `4? 8B 0D`, then the high nibble of the ModRM byte, as in `4? 8B ?D`, and last the whole ModRM byte. A route only counts for a version when every match in that version's image reaches the same RVA, which `reached` lists. A match that doesn't load an address at `offset`, like `8B 4D 08` for `8B ?D ????????`, makes the route conflict, because the library reads the bytes at `offset` of every match as an address without decoding the instruction. `uncovered` gives the reason for each version that no route covers.
+Each group lists `routes` for the globals of its versions. A route finds a global with a signature search through the code of the executable and then reads the global from the operand at `offset`. Every route keeps at least 6 bytes unmasked, because a search at run time also reads the writable memory of the game, where a shorter pattern can match random data. `forward` uses the same format as the `forward` step of a `MemoryLocator` route in AslHelp.Memory, with `?` for the bytes of address operands and branch targets. When no such route covers a version, the search also masks the register of the load, 1 nibble at a time: first the low nibble of the REX prefix, as in `4? 8B 0D`, then the high nibble of the ModRM byte, as in `4? 8B ?D`, and last the whole ModRM byte. `tier` shows which of these masks a route uses: `strict` when the register stays unmasked, then `prefix`, `nibble` and `register` for the 3 steps. The log also lists the tier of each route and counts the routes and the versions of each tier after the groups. A route only counts for a version when every match in that version's image reaches the same RVA, which `reached` lists. A match that doesn't load an address at `offset`, like `8B 4D 08` for `8B ?D ????????`, makes the route conflict, because the library reads the bytes at `offset` of every match as an address without decoding the instruction. `uncovered` gives the reason for each version that no route covers.
 
 ### Profiles
 

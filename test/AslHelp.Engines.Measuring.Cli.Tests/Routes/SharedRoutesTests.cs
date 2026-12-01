@@ -265,8 +265,10 @@ public sealed class SharedRoutesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(routes[0].Forward, Is.EqualTo("8B 0D ????????"));
+            Assert.That(routes[0].Tier, Is.EqualTo(MaskTier.Strict));
             Assert.That(routes[0].Versions, Is.EqualTo(_a));
             Assert.That(routes[1].Forward, Is.EqualTo("8B ?? ????????"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Register));
             Assert.That(routes[1].Versions, Is.EqualTo(_b));
             Assert.That(found[Global].Uncovered, Is.Null);
         }
@@ -287,6 +289,7 @@ public sealed class SharedRoutesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(routes[1].Forward, Is.EqualTo("4? 8B 0D ????????"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Prefix));
             Assert.That(routes[1].Versions, Is.EqualTo(_b));
             Assert.That(routes[1].Reached["b"], Is.EqualTo("0x3000"));
             Assert.That(found[Global].Uncovered, Is.Null);
@@ -306,6 +309,7 @@ public sealed class SharedRoutesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(routes[1].Forward, Is.EqualTo("8B ?D ????????"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Nibble));
             Assert.That(routes[1].Versions, Is.EqualTo(_b));
         }
     }
@@ -338,6 +342,7 @@ public sealed class SharedRoutesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(routes[1].Forward, Is.EqualTo("8B ?D ???????? C3"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Nibble));
             Assert.That(routes[1].Versions, Is.EqualTo(_b));
             Assert.That(routes[1].Reached["b"], Is.EqualTo("0x3000"));
             Assert.That(found[Global].Uncovered, Is.Null);
@@ -352,7 +357,11 @@ public sealed class SharedRoutesTests
             Version("a", new CodeBuilder(false).MovEcx(GlobalA), GlobalA),
             Version("b", new CodeBuilder(false).MovEdx(GlobalB), GlobalB));
 
-        Assert.That(found[Global].Routes.Select(static route => route.Forward), Is.EqualTo(_twoForwards));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(found[Global].Routes.Select(static route => route.Forward), Is.EqualTo(_twoForwards));
+            Assert.That(found[Global].Routes.Select(static route => route.Tier), Is.All.EqualTo(MaskTier.Strict));
+        }
     }
 
     // The register tier also matches 2 RVAs in b, so b stays uncovered.

@@ -21,6 +21,12 @@ namespace AslHelp.Engines.Measuring.Cli;
 /// </summary>
 internal static class CommandLine
 {
+    // Spell each tier the way the report writes it, like strict, so the log and the report use the same names.
+    private static readonly string[] _tierNames =
+    [
+        .. Enum.GetValues<MaskTier>().Select(static tier => JsonSerializer.Serialize(tier, MeasureReportContext.Default.MaskTier)[1..^1]),
+    ];
+
     /// <summary>
     ///     Parses <paramref name="args"/> and measures the players with <paramref name="measurers"/>, logging to the console.
     /// </summary>
@@ -219,12 +225,15 @@ internal static class CommandLine
             {
                 logger.GroupsHeader(measuredGroups.Count);
 
-                using var scope = logger.BeginGroupsScope();
-
-                foreach (var group in measuredGroups)
+                using (logger.BeginGroupsScope())
                 {
-                    groups.Add(FindRoutes(group, measurements, logger, cancellationToken));
+                    foreach (var group in measuredGroups)
+                    {
+                        groups.Add(FindRoutes(group, measurements, logger, cancellationToken));
+                    }
                 }
+
+                LogTiers(groups, logger);
             }
 
             MeasureReport report = new(measurer.Name, rows, groups);
@@ -374,7 +383,7 @@ internal static class CommandLine
         {
             foreach (var route in globalRoutes.Routes)
             {
-                logger.RouteFound(global, route.Forward, route.Offset, route.Versions.Count, group.Versions.Count);
+                logger.RouteFound(global, route.Forward, route.Offset, _tierNames[(int)route.Tier], route.Versions.Count, group.Versions.Count);
             }
 
             if (globalRoutes.Uncovered is { } uncovered)
@@ -396,6 +405,27 @@ internal static class CommandLine
         logger.RoutesDone(elapsed.TotalSeconds);
 
         return group with { Routes = routes };
+    }
+
+    /// <summary>
+    ///     Logs the number of routes of each tier and of the versions that they cover.
+    /// </summary>
+    /// <remarks>
+    ///     A tier without a route gets a line too, so the log of a run shows which tiers the search doesn't use.
+    /// </remarks>
+    /// <param name="groups">The groups with their routes.</param>
+    /// <param name="logger">The logger for the steps and the failures of the run.</param>
+    private static void LogTiers(List<VersionGroup> groups, ILogger logger)
+    {
+        List<Route> routes = [.. groups.SelectMany(static group => group.Routes.Values).SelectMany(static globalRoutes => globalRoutes.Routes)];
+
+        foreach (var tier in Enum.GetValues<MaskTier>())
+        {
+            var tierRoutes = routes.FindAll(route => route.Tier == tier);
+            int versions = tierRoutes.SelectMany(static route => route.Versions).Distinct(StringComparer.Ordinal).Count();
+
+            logger.TierCounted(_tierNames[(int)tier], tierRoutes.Count, versions);
+        }
     }
 
     // Describes the result of 1 player with the time it took.

@@ -150,6 +150,7 @@ internal sealed record VersionGroup(
 [JsonSourceGenerationOptions(
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UseStringEnumConverter = true,
     WriteIndented = true)]
 [JsonSerializable(typeof(MeasureReport))]
 internal sealed partial class MeasureReportContext : JsonSerializerContext;

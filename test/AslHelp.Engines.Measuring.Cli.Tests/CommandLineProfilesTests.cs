@@ -134,6 +134,7 @@ public sealed class CommandLineProfilesTests
             Assert.That(profile, Does.Contain("\"offset\": 5"));
             Assert.That(profile, Does.Contain("\"read\": \"global\""));
             Assert.That(profile, Does.Not.Contain("reached"));
+            Assert.That(profile, Does.Not.Contain("tier"));
             Assert.That(profile, Does.Not.Contain("file.bin"));
         }
     }

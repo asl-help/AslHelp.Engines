@@ -25,7 +25,12 @@ internal static class TestGroups
 
     public static Route Route(params string[] versions)
     {
-        return new Route(Forward, 2, versions, versions.ToDictionary(static version => version, static _ => "0x2000", StringComparer.Ordinal));
+        return new Route(
+            Forward,
+            2,
+            MaskTier.Strict,
+            versions,
+            versions.ToDictionary(static version => version, static _ => "0x2000", StringComparer.Ordinal));
     }
 
     public static GlobalRoutes RoutesOf(params IReadOnlyList<Route> routes)

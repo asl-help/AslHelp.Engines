@@ -31,18 +31,6 @@ internal abstract record TargetError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a passed UDK release whose engine build isn't known, because no player of it is measured.
-    /// </summary>
-    /// <param name="release">The text of the release.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static TargetError ReleaseUnmeasured(string release)
-    {
-        return new ReleaseUnmeasuredError(release);
-    }
-
-    /// <summary>
     ///     Creates the error for a module file without an engine version in its version resource, like a game that stamps its own version.
     /// </summary>
     /// <param name="module">The name of the module.</param>
@@ -78,12 +66,6 @@ file sealed record ModulePathUnknownError(
     string Module) : TargetError
 {
     public override string Message => SR.FormatTargetModulePathUnknown(Module);
-}
-
-file sealed record ReleaseUnmeasuredError(
-    string Release) : TargetError
-{
-    public override string Message => SR.FormatTargetReleaseUnmeasured(Release);
 }
 
 file sealed record StampMissingError(

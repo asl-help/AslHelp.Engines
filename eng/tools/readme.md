@@ -142,6 +142,7 @@ The report lists 1 row per player under `players`:
 ```json
 {
   "version": "2015-02",
+  "engineVersion": "3.12791",
   "globals": {
     "GWorld": [
       "0x29D6984",
@@ -159,6 +160,7 @@ The report lists 1 row per player under `players`:
 }
 ```
 
+- `engineVersion` is the version that the profile documents list for the player when it isn't `version`. A UDK player gets 3 and the engine build that its `UDK.exe` stamps, like `3.12791` for 2015-02, because the library reads that version from a game.
 - `globals` lists RVAs in the executable for each global. It's a list because several statics can point at the same object.
 - `offsets` lists the offset of each member under its type, using the engine's real names.
 - `unmeasured` lists why each global or member wasn't found.
@@ -211,7 +213,7 @@ Each group lists `routes` for the globals of its versions. A route finds a globa
 
 ### Profiles
 
-The run also writes 1 JSON file per group when you pass `--profiles`. Each file has what an engine library needs to attach to a game of that group. The file name is `<engine>-<1st version>-<key>.json`, like `unreal4-4.18.3-win-x64-shipping.json`. A group without a key gets `<engine>-<1st version>.json`, like `unreal3-2010-09.json`. Use an empty folder because the run doesn't delete the files of an older run. `globals` has a locator per global in the JSON form that `MemoryLocator` in AslHelp.Memory reads. Each route of the report becomes 1 locator route, listed under the 1st version it covers. The library ships the documents of the measured players from `src/AslHelp.Engines.Unreal/Profiles`, copied there as the run wrote them.
+The run also writes 1 JSON file per group when you pass `--profiles`. Each file has what an engine library needs to attach to a game of that group. The file name is `<engine>-<1st version>-<key>.json`, like `unreal4-4.18.3-win-x64-shipping.json`. A group without a key gets `<engine>-<1st version>.json`, like `unreal3-2010-09.json`. Use an empty folder because the run doesn't delete the files of an older run. `globals` has a locator per global in the JSON form that `MemoryLocator` in AslHelp.Memory reads. Each route of the report becomes 1 locator route, listed under the 1st version it covers. When the players of a group have an `engineVersion`, the document lists those under `versions`, each once, and the versions of the report under `releases`, like `3.7977` for both `2011-03-BETA` and `2011-03-BETA2`. The file name and the routes keep the versions of the report. The run fails when 2 documents of 1 key would list 1 version, because the library would pick 1 of them for the games of both. The library ships the documents of the measured players from `src/AslHelp.Engines.Unreal/Profiles`, copied there as the run wrote them.
 
 ```json
 {

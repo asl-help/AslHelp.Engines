@@ -1,4 +1,5 @@
 using AslHelp.Engines.Fixtures.Unreal3;
+using AslHelp.Engines.Unreal;
 using AslHelp.Memory;
 using AslHelp.Memory.Remote;
 using Microsoft.Extensions.Logging;
@@ -116,6 +117,13 @@ internal sealed class UdkMeasurer : IEngineMeasurer
             return new MeasureError(UdkSR.FormatModuleNotLoaded(UdkInstall.ExecutableName, moduleError.Message));
         }
 
+        // Read the engine version from the stamp of the server through the library, so the documents list the version that the library
+        // detects for a game of the same build.
+        if (!UnrealTarget.Detect(memory, module).TryUnwrap(out var target, out var targetError))
+        {
+            return new MeasureError(UdkSR.FormatEngineBuildUnreadable(UdkInstall.ExecutableName, targetError.Message));
+        }
+
         var moduleBase = module.Range.Start;
         string executablePath = Path.Combine(playerDirectory, UdkInstall.ServerPath);
 
@@ -127,6 +135,7 @@ internal sealed class UdkMeasurer : IEngineMeasurer
         int sectionBytes = sections.Sum(static section => section.Bytes.Length);
         logger.SectionsRead(sections.Count, sectionBytes);
 
-        return UdkMeasurement.Measure(memory, moduleBase, sections, Targets, executablePath, logger, cancellationToken);
+        return UdkMeasurement.Measure(memory, moduleBase, sections, Targets, executablePath, logger, cancellationToken)
+            .Map(measurement => measurement with { EngineVersion = target.Version.Text });
     }
 }

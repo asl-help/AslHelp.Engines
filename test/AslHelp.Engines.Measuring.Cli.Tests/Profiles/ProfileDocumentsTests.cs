@@ -73,6 +73,25 @@ public sealed class ProfileDocumentsTests
         }
     }
 
+    // 2 groups whose releases stamp 1 build would list that version in 2 documents, so the write fails with the releases of both groups.
+    [Test]
+    public async Task WriteAsync_TwoGroupsWithTheSameEngineVersion_FailsWithTheReleasesOfBoth()
+    {
+        MeasureReport report = new(
+            "engine",
+            [Row("2011-03-BETA", "3.7977"), Row("2011-03-BETA2", "3.7977"), Row("2011-05-BETA", "3.8364")],
+            [Group(null, ["2011-03-BETA"]), Group(null, ["2011-03-BETA2", "2011-05-BETA"])]);
+
+        var written = await ProfileDocuments.WriteAsync(report, _folder.Root, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(written.TryUnwrapErr(out var error), Is.True);
+            Assert.That(error!.Message, Is.EqualTo("Groups [2011-03-BETA] and [2011-03-BETA2, 2011-05-BETA] both list the version 3.7977."));
+            Assert.That(Directory.GetFiles(_folder.Root), Is.Empty);
+        }
+    }
+
     // A canceled token stops the write before the 1st document.
     [Test]
     public void WriteAsync_CanceledToken_ThrowsAndWritesNothing()
@@ -100,6 +119,11 @@ public sealed class ProfileDocumentsTests
         using var json = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(_folder.Root, "engine-1.0.json")));
 
         Assert.That(json.RootElement.GetProperty("globals").EnumerateObject().Select(static global => global.Name), Is.EqualTo(_globalsInOrder));
+    }
+
+    private static PlayerRow Row(string version, string engineVersion)
+    {
+        return new PlayerRow(version, engineVersion, null, null, null, null, null);
     }
 
     private static MeasureReport Report(params VersionGroup[] groups)

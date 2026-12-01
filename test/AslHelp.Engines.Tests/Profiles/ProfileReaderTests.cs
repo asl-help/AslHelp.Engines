@@ -84,4 +84,23 @@ public sealed class ProfileReaderTests
 
         Assert.That(SingleDocument.Read(json, Map).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys kee."));
     }
+
+    // The release names of the versions are a part of every document that only people read, so a mapper doesn't read them either.
+    [Test]
+    public void Read_ReleasesNextToTheVersions_MapsTheDocument()
+    {
+        string json = DocumentWith("\"releases\": [\"First\"],");
+
+        Assert.That(SingleDocument.Read(json, Map).Unwrap().SpeedOffset, Is.EqualTo(0x10));
+    }
+
+    // Releases that aren't a list of strings count as missing, like any other part with the wrong JSON type.
+    [TestCase("7")]
+    [TestCase("""["First", 2]""")]
+    public void Read_ReleasesThatAreNotAListOfStrings_FailsAsMissing(string releases)
+    {
+        string json = DocumentWith($"\"releases\": {releases},");
+
+        Assert.That(SingleDocument.Read(json, Map).UnwrapErr().Message, Is.EqualTo("The profile doesn't have releases."));
+    }
 }

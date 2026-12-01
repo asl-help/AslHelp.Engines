@@ -32,6 +32,12 @@ internal sealed record PlayerMeasurement(
     string ExecutablePath)
 {
     /// <summary>
+    ///     Gets the engine version that the profile documents list for the player, like <c>3.7258</c> for the UDK release <c>2010-09</c>,
+    ///     or <see langword="null"/> when they list the version of the player folder.
+    /// </summary>
+    public string? EngineVersion { get; init; }
+
+    /// <summary>
     ///     Gets the 1st key of <see cref="Offsets"/> without a type before its 1st dot or a member after it, because the report
     ///     splits each key at its 1st dot. <see langword="null"/> when every key has the form <c>Type.Member</c>.
     /// </summary>
@@ -63,6 +69,10 @@ internal sealed record PlayerMeasurement(
 ///     Describes the result of 1 player.
 /// </summary>
 /// <param name="Version">The version of the engine.</param>
+/// <param name="EngineVersion">
+///     The engine version that the profile documents list for the player or <see langword="null"/> when they list <paramref name="Version"/>
+///     or the player failed.
+/// </param>
 /// <param name="Error">The failure or <see langword="null"/> if the player was measured.</param>
 /// <param name="Globals">The RVAs of each global in hex or <see langword="null"/> if the player failed.</param>
 /// <param name="Offsets">The offset of each member in hex, by type and member, or <see langword="null"/> if the player failed.</param>
@@ -72,6 +82,7 @@ internal sealed record PlayerMeasurement(
 /// <param name="Unmeasured">The reason for each value that was not found or <see langword="null"/> if the player failed.</param>
 internal sealed record PlayerRow(
     string Version,
+    string? EngineVersion,
     string? Error,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? Globals,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Offsets,
@@ -88,7 +99,7 @@ internal sealed record PlayerRow(
     /// </returns>
     public static PlayerRow Failed(string version, string error)
     {
-        return new PlayerRow(version, error, null, null, null, null);
+        return new PlayerRow(version, null, error, null, null, null, null);
     }
 
     /// <summary>
@@ -120,7 +131,7 @@ internal sealed record PlayerRow(
 
         var shapes = measurement.Shapes.Count > 0 ? measurement.Shapes : null;
 
-        return new PlayerRow(version, null, globals, offsets, shapes, measurement.Unmeasured);
+        return new PlayerRow(version, measurement.EngineVersion, null, globals, offsets, shapes, measurement.Unmeasured);
     }
 
     private static string ToHex(long value)

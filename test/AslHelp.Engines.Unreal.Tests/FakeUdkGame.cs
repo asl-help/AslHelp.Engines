@@ -30,7 +30,8 @@ internal sealed class FakeUdkGame
     public const string Document = $$"""
         {
           "engine": "unreal3",
-          "versions": ["2010-09"],
+          "versions": ["3.7258"],
+          "releases": ["2010-09"],
           "offsets": {
             "FName": { "Index": "0x0", "Number": "0x4" },
             "FNameEntry": { "Index": "0x8", "Name": "0x10" },

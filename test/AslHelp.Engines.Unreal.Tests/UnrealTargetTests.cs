@@ -2,8 +2,6 @@ using AslHelp.Engines.Profiles;
 using AslHelp.Memory;
 using NUnit.Framework;
 using System;
-using System.Linq;
-using System.Text.Json;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
@@ -45,37 +43,20 @@ public sealed class UnrealTargetTests
         }
     }
 
-    // UDK stamps 1.0, the engine build and 0, so each measured build reads as its release. Releases that share a build read as the first of them.
-    [TestCase(6829, "2010-06-BETA")]
-    [TestCase(7258, "2010-09")]
-    [TestCase(7977, "2011-03-BETA")]
-    [TestCase(8710, "2011-07-BETA")]
-    [TestCase(9375, "2012-01-BETA")]
-    [TestCase(9953, "2012-05-BETA")]
-    [TestCase(12791, "2015-02")]
-    public void FromFileVersion_Unreal3Numbers_ReadsTheRelease(int build, string release)
+    // UDK and the games on a licensed Unreal Engine 3 stamp 1.0, the engine build and 0, which reads as 3 and the build.
+    [TestCase(7258, "UDK.exe")]
+    [TestCase(12791, "UDK.exe")]
+    [TestCase(8225, "Game.exe")]
+    public void FromFileVersion_Unreal3Numbers_ReadsAs3AndTheBuild(int build, string moduleName)
     {
-        var target = FromFileVersion($"1, 0, {build}, 0", new Version(1, 0, build, 0), "UDK.exe", 4);
+        var target = FromFileVersion($"1, 0, {build}, 0", new Version(1, 0, build, 0), moduleName, 4);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(target.Engine, Is.EqualTo(UnrealTarget.Unreal3));
-            Assert.That(target.Version.Text, Is.EqualTo(release));
+            Assert.That(target.Version.Text, Is.EqualTo($"3.{build}"));
+            Assert.That(target.Version.Parts, Is.EqualTo([3, build]));
             Assert.That(target.Key, Is.EqualTo("win-x86-shipping"));
-        }
-    }
-
-    // A build without a measured release, like a game on a licensed Unreal Engine 3, reads as 3 and the build.
-    [Test]
-    public void FromFileVersion_UnmeasuredUnreal3Build_ReadsAs3AndTheBuild()
-    {
-        var target = FromFileVersion("1, 0, 8225, 0", new Version(1, 0, 8225, 0), "Game.exe", 4);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(target.Engine, Is.EqualTo(UnrealTarget.Unreal3));
-            Assert.That(target.Version.Text, Is.EqualTo("3.8225"));
-            Assert.That(target.Version.Parts, Is.EqualTo([3, 8225]));
         }
     }
 
@@ -90,7 +71,6 @@ public sealed class UnrealTargetTests
 
     // A passed version wins over the stamp and picks the engine by its form, also for a file without a stamp.
     [TestCase("4.27.2", UnrealTarget.Unreal4)]
-    [TestCase("2010-09", UnrealTarget.Unreal3)]
     [TestCase("3.8225", UnrealTarget.Unreal3)]
     public void FromFileVersion_VersionOverride_WinsOverTheStamp(string version, string engine)
     {
@@ -105,39 +85,19 @@ public sealed class UnrealTargetTests
     }
 
     // A passed version that isn't an Unreal Engine version fails with the text. A version needs a minor, because the pick compares minors.
+    // A UDK release isn't a version, because Unreal Engine 3 versions are 3 and the engine build.
     [TestCase("beta")]
     [TestCase("3")]
     [TestCase("4")]
     [TestCase("2010")]
     [TestCase("2.5")]
+    [TestCase("2010-09")]
+    [TestCase("2013-02-BETA2")]
     public void FromFileVersion_VersionOverrideThatIsNotAnEngineVersion_FailsWithTheText(string version)
     {
         Assert.That(
             UnrealTarget.FromFileVersion(null, ShippingName, 8, version, null).UnwrapErr().Message,
-            Is.EqualTo($"'{version}' isn't an Unreal Engine version, like 4.27.2, 2010-09 or 3.8225."));
-    }
-
-    // A passed UDK release without a measured player fails with the form to pass instead, because its build isn't known.
-    [Test]
-    public void FromFileVersion_UnmeasuredUdkRelease_FailsWithTheBuildForm()
-    {
-        Assert.That(
-            UnrealTarget.FromFileVersion(null, ShippingName, 4, "2009-11-BETA", null).UnwrapErr().Message,
-            Is.EqualTo("The build of UDK 2009-11-BETA isn't known. Pass 3 and the engine build, like 3.8225."));
-    }
-
-    // Every pinned UDK release with a player is measured, so its documents parse. The build refuses 2009-11-BETA, which needs PhysX.
-    [Test]
-    public void ParseVersion_PinnedUdkReleasesWithAPlayer_Read()
-    {
-        using var stream = typeof(UnrealTargetTests).Assembly.GetManifestResourceStream("unreal3-releases.json")!;
-        using var document = JsonDocument.Parse(stream);
-
-        var releases = document.RootElement.EnumerateArray()
-            .Select(static row => row.GetProperty("version").GetString()!)
-            .Where(static release => release != "2009-11-BETA");
-
-        Assert.That(releases.Where(static release => UnrealTarget.ParseVersion(release) is not { Parts: [3, ..] }), Is.Empty);
+            Is.EqualTo($"'{version}' isn't an Unreal Engine version, like 4.27.2 or 3.8225."));
     }
 
     // A name that ends with -Debug or -DebugGame is development and any other name is shipping unless the caller passes a configuration.

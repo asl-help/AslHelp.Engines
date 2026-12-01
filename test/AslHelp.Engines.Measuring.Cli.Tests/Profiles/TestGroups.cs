@@ -10,6 +10,8 @@ internal static class TestGroups
 {
     public const string Forward = "8B 0D ????????";
 
+    public static IReadOnlyDictionary<string, string> NoEngineVersions { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
     public static VersionGroup Group(string? key, List<string> versions, params (string Global, GlobalRoutes Routes)[] globals)
     {
         return new VersionGroup(

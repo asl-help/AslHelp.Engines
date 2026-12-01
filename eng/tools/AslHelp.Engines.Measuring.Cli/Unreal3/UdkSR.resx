@@ -18,6 +18,9 @@
   <data name="ClassOffsetNotFound" xml:space="preserve">
     <value>No object called Class points at itself.</value>
   </data>
+  <data name="EngineBuildUnreadable" xml:space="preserve">
+    <value>The engine build of {0} does not read: {1}</value>
+  </data>
   <data name="FixtureCheckNeeds" xml:space="preserve">
     <value>The fixture check needs {0}.</value>
   </data>

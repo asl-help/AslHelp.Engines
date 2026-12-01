@@ -257,26 +257,24 @@ public sealed class UnrealGameUdkLiveTests
         });
     }
 
-    // UDK.exe stamps its engine build, so detection reads a release that the document of the player's release lists too. Releases that
-    // share a build read as the first of them, which the same document lists.
+    // UDK.exe stamps its engine build, so detection reads 3 and the build, which the document that lists the release of the player lists too.
     [Test]
     public void Attach_RealPlayerWithTheDetectedTarget_PicksTheDocumentOfItsRelease()
     {
         WithPlayer((memory, module) =>
         {
             var target = UnrealTarget.Detect(memory, module).Unwrap();
-            var catalog = UnrealProfile.CreateCatalog();
-            var selection = catalog.Select(target).Unwrap();
-            var release = catalog.Select(target with { Version = UnrealTarget.ParseVersion(PlayerVersion())! }).Unwrap();
+            var selection = UnrealProfile.CreateCatalog().Select(target).Unwrap();
             var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single();
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(target.Engine, Is.EqualTo(UnrealTarget.Unreal3));
+                Assert.That(target.Version.Parts[0], Is.EqualTo(3));
                 Assert.That(selection.Version, Is.EqualTo(target.Version));
-                Assert.That((release.Source, release.Version.Text), Is.EqualTo((selection.Source, PlayerVersion())));
                 Assert.That(selection.IsExact, Is.True);
+                Assert.That(ReleasesOf(selection.Source), Does.Contain(PlayerVersion()));
                 Assert.That(data.Path.Member("IntValue").Read<int>().Unwrap(), Is.EqualTo(1337));
             }
         });
@@ -288,6 +286,14 @@ public sealed class UnrealGameUdkLiveTests
         string manifest = File.ReadAllText(Path.Combine(Environment.GetEnvironmentVariable(PlayerVariable)!, "manifest.json"));
 
         return JsonNode.Parse(manifest)!["version"]!.GetValue<string>();
+    }
+
+    // Read the releases of a shipped document by its resource name, because a profile doesn't keep them.
+    private static string[] ReleasesOf(string source)
+    {
+        using var stream = typeof(UnrealProfile).Assembly.GetManifestResourceStream(source)!;
+
+        return [.. JsonNode.Parse(stream)!["releases"]!.AsArray().Select(static release => release!.GetValue<string>())];
     }
 
     // Parse the profile of FIXTURES_UNREAL3_PROFILE and attach with it to the started server.

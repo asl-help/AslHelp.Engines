@@ -3,6 +3,7 @@ using AslHelp.Memory.Locating;
 using AslHelp.Options;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 
 namespace AslHelp.Engines.Profiles;
@@ -14,6 +15,7 @@ namespace AslHelp.Engines.Profiles;
 ///     <para>
 ///         A document is a JSON object with <c>engine</c>, an optional <c>key</c>, a list of <c>versions</c>,
 ///         <c>offsets</c> as an object of types with an offset per member and <c>globals</c> with a <see cref="MemoryLocator"/> per global.
+///         An optional list of <c>releases</c> has the release names of the versions as strings, which only people read.
 ///         The mapper reads anything else of its engine through <see cref="ReadObject"/>.
 ///         Any other key at the root fails the document. A type under <c>offsets</c> with a missing optional offset fails the document
 ///         when it has a member that nobody read, so a typo doesn't pass as a missing optional offset.
@@ -29,7 +31,7 @@ namespace AslHelp.Engines.Profiles;
 /// </remarks>
 public sealed class ProfileReader
 {
-    private static readonly string[] _sharedKeys = ["engine", "globals", "key", "offsets", "versions"];
+    private static readonly string[] _sharedKeys = ["engine", "globals", "key", "offsets", "releases", "versions"];
 
     private readonly List<string> _missing = [];
     private readonly List<string> _objectNames = [];
@@ -293,6 +295,7 @@ public sealed class ProfileReader
         Engine = engine ?? "";
         Key = ReadString("key");
         ReadVersions();
+        CheckReleases();
 
         return engine is null ? ProfileDocumentError.Missing(_missing) : _invalid;
     }
@@ -326,6 +329,17 @@ public sealed class ProfileReader
             // Catch here, because the locator converter only throws.
             _invalid ??= ProfileDocumentError.GlobalUnreadable(name, ex.Message);
             return null;
+        }
+    }
+
+    // Count releases that aren't a list of strings as missing, like any other part with the wrong JSON type.
+    private void CheckReleases()
+    {
+        if (_root.ValueKind == JsonValueKind.Object
+            && _root.TryGetProperty("releases", out var value)
+            && (value.ValueKind != JsonValueKind.Array || value.EnumerateArray().Any(static release => release.ValueKind != JsonValueKind.String)))
+        {
+            _missing.Add("releases");
         }
     }
 

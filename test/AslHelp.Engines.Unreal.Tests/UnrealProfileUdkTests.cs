@@ -12,6 +12,15 @@ namespace AslHelp.Engines.Unreal.Tests;
 
 public sealed class UnrealProfileUdkTests
 {
+    // A document of an older measure run lists the declared class of an object property, which no kind reads, so it still parses.
+    [Test]
+    public void Parse_OlderDocumentWithPropertyClass_Parses()
+    {
+        string json = Set(Document, """{ "PropertyClass": "0x80" }""", "offsets", "UObjectProperty");
+
+        Assert.That(SingleDocument.Read(json).IsOk, Is.True);
+    }
+
     // The 2010-09 document reads its layouts, its name table from GNames and its objects at offset 0 of GObjObjects.
     [Test]
     public void Parse_RealDocument_ReadsLayoutsAndReaders()
@@ -58,7 +67,7 @@ public sealed class UnrealProfileUdkTests
     [Test]
     public void Parse_WithoutUnusedOffsets_Parses()
     {
-        string json = Remove(Remove(Document, "offsets", "UEnum"), "offsets", "UObjectProperty");
+        string json = Remove(Document, "offsets", "UEnum");
         json = Remove(Remove(json, "offsets", "UObject", "ObjectInternalInteger"), "offsets", "UProperty", "PropertyLinkNext");
         json = Remove(json, "offsets", "UStruct", "PropertySize");
 

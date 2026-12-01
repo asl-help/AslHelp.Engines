@@ -8,46 +8,16 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// <summary>
 ///     Represents the kind whose value is a pointer to an object, which a path goes on through.
 /// </summary>
-internal sealed class ObjectKind : LayoutKind<ObjectPropertyLayout>
+internal sealed class ObjectKind : PropertyKind
 {
-    private const string ClassName = "ObjectProperty";
-
     // Read ClassProperty as a pointer to the class object, the Ptr classes because 5.0 to 5.3 print TObjectPtr properties with them
     // and ComponentProperty because Unreal Engine 3 prints component pointers with it.
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } =
         ["ClassProperty", "ClassPtrProperty", "ComponentProperty", "ObjectProperty", "ObjectPtrProperty"];
 
-    /// <summary>
-    ///     Reads the offset of the declared class in an object property, which only some profiles have.
-    /// </summary>
-    /// <param name="profile">The offsets of the document.</param>
-    /// <returns>
-    ///     The layout, also when the document doesn't have the offset.
-    /// </returns>
-    public override Result<ObjectPropertyLayout> Read(KindProfile profile)
-    {
-        return new ObjectPropertyLayout(ReadPropertyClassOffset(profile));
-    }
-
-    /// <summary>
-    ///     Reads the offset of the pointer to the declared class in an object property, which weak pointers share.
-    /// </summary>
-    /// <remarks>
-    ///     No read uses the offset. A document without it still gets the other members of the type checked as unknown keys,
-    ///     like any type with a missing optional offset.
-    /// </remarks>
-    /// <param name="profile">The offsets of the document.</param>
-    /// <returns>
-    ///     The offset or <see langword="null"/> when the document doesn't have it.
-    /// </returns>
-    public static int? ReadPropertyClassOffset(KindProfile profile)
-    {
-        return profile.Read(profile.PropertyPrefix + ClassName, "PropertyClass");
-    }
-
     /// <inheritdoc/>
-    protected override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader, ObjectPropertyLayout layout)
+    public override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader)
     {
         return new ObjectAccess(property, classReader);
     }

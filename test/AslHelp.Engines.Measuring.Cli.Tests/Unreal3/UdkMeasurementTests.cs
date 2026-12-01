@@ -279,7 +279,6 @@ public sealed class UdkMeasurementTests(
             UdkMembers.ElementSize,
             UdkMembers.Next,
             UdkMembers.Offset,
-            UdkMembers.PropertyClass,
             UdkMembers.PropertyLinkNext,
         ];
 
@@ -472,21 +471,6 @@ public sealed class UdkMeasurementTests(
         Assert.That(Measure().Globals[Engine], Is.EqualTo(Rvas(_image.EngineSlotRva, second)));
     }
 
-    // PropertyClass gets checked through the property Outer, so a build with the pointer elsewhere reports it unmeasured and keeps UEnum.Names.
-    [Test]
-    public void Measure_PropertyClassNotAtPropertySize_ReportsItUnmeasured()
-    {
-        _image.ClearPropertyClass();
-
-        var measurement = Measure();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(measurement.Unmeasured[UdkMembers.PropertyClass], Is.EqualTo(UdkSR.UnmeasuredPropertyClass));
-            Assert.That(measurement.Offsets[UdkMembers.EnumNames], Is.EqualTo(layout.FieldSize));
-        }
-    }
-
     // A first name written as UTF-16 with the wide bit set reads back through the name table.
     [Test]
     public void Measure_WideFirstName_StillReads()
@@ -556,7 +540,6 @@ public sealed class UdkMeasurementTests(
         {
             Assert.That(measurement.Offsets.ContainsKey(UdkMembers.PropertySize), Is.EqualTo(found));
             Assert.That(measurement.Unmeasured.ContainsKey(UdkMembers.EnumNames), Is.Not.EqualTo(found));
-            Assert.That(measurement.Unmeasured.ContainsKey(UdkMembers.PropertyClass), Is.Not.EqualTo(found));
         }
     }
 
@@ -579,7 +562,6 @@ public sealed class UdkMeasurementTests(
         {
             Assert.That(measurement.Unmeasured[UdkMembers.PropertySize], Is.EqualTo(UdkSR.UnmeasuredPropertySize));
             Assert.That(measurement.Unmeasured[UdkMembers.EnumNames], Is.EqualTo(UdkSR.FormatUnmeasuredNeeds(UdkMembers.PropertySize)));
-            Assert.That(measurement.Unmeasured[UdkMembers.PropertyClass], Is.EqualTo(UdkSR.FormatUnmeasuredNeeds(UdkMembers.PropertySize)));
         }
     }
 
@@ -888,21 +870,6 @@ public sealed class UdkMeasurementTests(
         _image.Memory.WritePointer(_image.PropertyCalled("IsA") + layout.Class, _image.ClassCalled("ObjectProperty"));
 
         Assert.That(Measure().Offsets[UdkMembers.PropertyLinkNext], Is.EqualTo(layout.LinkNext));
-    }
-
-    // Without the class Property its size cannot be read, so only PropertyClass goes to unmeasured.
-    [Test]
-    public void Measure_PropertyClassMissing_ReportsPropertyClassUnmeasured()
-    {
-        _image.Memory.WritePointer(_image.ClassCalled("Property") + layout.Class, Address.Zero);
-
-        var measurement = Measure();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(measurement.Unmeasured.Keys, Is.EquivalentTo((string[])[UdkMembers.PropertyClass]));
-            Assert.That(measurement.Offsets[UdkMembers.EnumNames], Is.EqualTo(layout.FieldSize));
-        }
     }
 
     // A copy of an object outside the object array is no known object, even when it reads as the right class.

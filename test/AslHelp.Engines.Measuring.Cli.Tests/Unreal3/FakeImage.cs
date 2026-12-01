@@ -444,14 +444,6 @@ internal sealed class FakeImage
     }
 
     /// <summary>
-    ///     Removes the class pointer of the property <c>Outer</c>.
-    /// </summary>
-    public void ClearPropertyClass()
-    {
-        Memory.WritePointer(_properties["Outer"] + _layout.PropertySize, Address.Zero);
-    }
-
-    /// <summary>
     ///     Zeroes every static that points at an object.
     /// </summary>
     public void ClearSlots()

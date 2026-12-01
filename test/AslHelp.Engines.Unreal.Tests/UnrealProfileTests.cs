@@ -437,6 +437,16 @@ public sealed class UnrealProfileTests
         Assert.That(SingleDocument.Read(json).Unwrap().SubsystemMapOffset, Is.EqualTo(offset));
     }
 
+    // A document of an older measure run lists the declared class of an object property, which no kind reads, so it still parses.
+    [TestCase("uproperty", "UObjectProperty")]
+    [TestCase("ffield", "FObjectProperty")]
+    public void Parse_OlderDocumentWithPropertyClass_Parses(string field, string type)
+    {
+        string json = Set(FakeGame.Document(field, "indirect", "flat"), """{ "PropertyClass": "0x70" }""", "offsets", type);
+
+        Assert.That(SingleDocument.Read(json).IsOk, Is.True);
+    }
+
     // Gets a kind of the library as the kind of its layout type.
     private static LayoutKind<TLayout> Kind<TLayout>(string className)
         where TLayout : notnull

@@ -114,9 +114,6 @@
   <data name="UnmeasuredOffset" xml:space="preserve">
     <value>No int of the properties Outer, Name and Class reads as their offsets.</value>
   </data>
-  <data name="UnmeasuredPropertyClass" xml:space="preserve">
-    <value>The property Outer does not point at the class Object at the size of Property.</value>
-  </data>
   <data name="UnmeasuredPropertyLinkNext" xml:space="preserve">
     <value>No pointer connects the properties of the class Object.</value>
   </data>

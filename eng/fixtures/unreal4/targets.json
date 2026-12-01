@@ -61,13 +61,6 @@
       "FieldMask": {}
     }
   },
-  "UObjectProperty": {
-    "$type": "layout",
-    "until": "4.24",
-    "members": {
-      "PropertyClass": {}
-    }
-  },
   "UStructProperty": {
     "$type": "layout",
     "until": "4.24",
@@ -151,13 +144,6 @@
     "members": {
       "ByteOffset": {},
       "FieldMask": {}
-    }
-  },
-  "FObjectProperty": {
-    "$type": "layout",
-    "from": "4.25",
-    "members": {
-      "PropertyClass": {}
     }
   },
   "FStructProperty": {

@@ -8,7 +8,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Objects;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class ChunkedObjectArrayTests(
+internal sealed class ChunkedObjectArrayTests(
     MemoryLayout memoryLayout,
     Address start,
     ChunkedObjectArrayLayout layout,
@@ -50,7 +50,7 @@ public sealed class ChunkedObjectArrayTests(
             Is.EqualTo($"Can't read the count of the object array at {_array}: reading {address} failed. No block contains {address}."));
     }
 
-    // The last position of chunk 0 and the 1st of chunk 1 depend on the items per chunk. The chunk pointers sit behind the pointer at Objects.
+    // The last position of chunk 0 and the first of chunk 1 depend on the items per chunk. The chunk pointers sit behind the pointer at Objects.
     [Test]
     public void Read_TwoChunks_ReadsEveryPointerInOrder()
     {
@@ -69,7 +69,7 @@ public sealed class ChunkedObjectArrayTests(
         }
     }
 
-    // The 1st position of chunk 1 reads from the 2nd chunk pointer and a position past the count is an empty item.
+    // The first position of chunk 1 reads from the second chunk pointer and a position past the count is an empty item.
     [Test]
     public void ReadItem_IndexInSecondChunk_ReadsFromTheSecondChunk()
     {
@@ -255,7 +255,7 @@ public sealed class ChunkedObjectArrayTests(
         }
     }
 
-    // A chunk ending after 1500 items reads its 2nd block 1 item at a time, so the items up to 1500 still read and each item after it fails.
+    // A chunk ending after 1500 items reads its second block 1 item at a time, so the items up to 1500 still read and each item after it fails.
     [Test]
     public void Read_BlockPastReadableMemory_ReadsItsItemsOneByOne()
     {
@@ -318,7 +318,8 @@ public sealed class ChunkedObjectArrayTests(
         }
     }
 
-    // Only the 1st block where no item reads gets read 1 item at a time, so a wrong profile with many dead chunks costs at most 1 block of item reads.
+    // Only the first block where no item reads gets read 1 item at a time,
+    // so a wrong profile with many dead chunks costs at most 1 block of item reads.
     [Test]
     public void Read_TwoChunksUnreadable_ReadsItemsOneByOneOnlyInTheFirst()
     {
@@ -337,11 +338,11 @@ public sealed class ChunkedObjectArrayTests(
         }
     }
 
-    // A count of 0 or below from the caller or an array count of 0 gives nothing.
+    // A count of 0 or below from the caller or an array count of 0 returns nothing.
     [TestCase(0, 3)]
     [TestCase(-1, 3)]
     [TestCase(3, 0)]
-    public void Read_CountZeroOrBelow_GivesNothing(int count, int arrayCount)
+    public void Read_CountZeroOrBelow_ReturnsNothing(int count, int arrayCount)
     {
         var memory = MemoryWithObjects(3);
         memory.WriteInt32(_array + layout.NumElements, arrayCount);

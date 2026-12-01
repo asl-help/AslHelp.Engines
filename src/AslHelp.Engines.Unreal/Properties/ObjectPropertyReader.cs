@@ -18,9 +18,10 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// <param name="structReader">The reader of the fields and the super chains of their classes.</param>
 /// <param name="propertyLayout">The offsets inside a property.</param>
 /// <exception cref="ArgumentNullException">
-///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structReader"/> or <paramref name="propertyLayout"/> is <see langword="null"/>.
+///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structReader"/> or <paramref name="propertyLayout"/>
+///     is <see langword="null"/>.
 /// </exception>
-public sealed class ObjectPropertyReader(
+internal sealed class ObjectPropertyReader(
     IMemoryReader memory,
     ObjectReader objectReader,
     StructReader structReader,
@@ -52,7 +53,7 @@ public sealed class ObjectPropertyReader(
         int position = 0;
 
         // Keep the checks for this enumeration only, because the game can free a class and reuse its address between calls.
-        // Create the map at the 1st class, because a failed probe would pay for it on every call.
+        // Create the map at the first class, because a failed probe would pay for it on every call.
         Dictionary<Address, bool>? propertyClasses = null;
 
         foreach (var child in _structReader.ChildrenOf(type))

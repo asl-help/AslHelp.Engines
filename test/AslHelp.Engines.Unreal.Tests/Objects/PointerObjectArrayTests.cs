@@ -65,7 +65,8 @@ public sealed class PointerObjectArrayTests(
         Assert.That(ReadAll(new PointerObjectArray(memory, _array), 3), Is.EqualTo(expected));
     }
 
-    // 2000 pointers with memory ending after 1500 read the 2nd block 1 pointer at a time, so the pointers up to 1500 still read and each one after it fails.
+    // 2000 pointers with memory ending after 1500 read the second block 1 pointer at a time,
+    // so the pointers up to 1500 still read and each one after it fails.
     [Test]
     public void Read_BlockPastReadableMemory_ReadsItsItemsOneByOne()
     {
@@ -91,20 +92,8 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // A big-endian target has its pointers in that byte order, so the bytes of a block read back as the same address.
-    [Test]
-    public void Read_BigEndianMemory_ReadsPointersInItsByteOrder()
-    {
-        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
-        memory.Add(new Address(0x1000), [0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x02]);
-        memory.Add(new Address(0x2000), [0x80, 0x00, 0x00, 0x10, 0x80, 0x00, 0x00, 0x20]);
-
-        Address[] expected = [new(0x8000_0010), new(0x8000_0020)];
-
-        Assert.That(ReadAll(new PointerObjectArray(memory, new Address(0x1000)), 2), Is.EqualTo(expected));
-    }
-
     // A sample of 512 takes 1 read of the block and not 1 read per pointer, because a real read is a system call.
+    // The header reads once more after the block, to see whether the engine moved the data.
     [Test]
     public void Read_SampleOf512_ReadsOneBlock()
     {
@@ -117,11 +106,71 @@ public sealed class PointerObjectArrayTests(
             Assert.That(pointers, Has.Count.EqualTo(512));
             Assert.That(memory.ReadsAt(_data), Is.EqualTo(1));
             Assert.That(memory.ReadsAt(_data + memoryLayout.PointerSize), Is.Zero);
-            Assert.That(memory.Reads, Is.EqualTo(3));
+            Assert.That(memory.Reads, Is.EqualTo(4));
         }
     }
 
-    // 2000 pointers take 2 blocks, the 2nd starting right after the 1024th pointer.
+    // The engine moves the array after the first block and frees the old data, so the enumeration reads that block again
+    // from the new data and the second block there too.
+    [Test]
+    public void Read_DataMovesAndOldDataIsFreedBetweenTwoBlocks_ReadsEveryPointerFromTheNewData()
+    {
+        var memory = MemoryWithObjects(2000);
+        var moved = AddMovedData(memory, 2000);
+        memory.AfterRead(_data, () =>
+        {
+            memory.WritePointer(_array, moved);
+            memory.Fail(_data);
+            memory.Fail(_data + (1024 * memoryLayout.PointerSize));
+        });
+
+        Assert.That(ReadAll(new PointerObjectArray(memory, _array), 2000), Is.EqualTo(MovedObjects(2000)));
+    }
+
+    // The engine moves the array after the first block and the old data still reads with stale pointers,
+    // so the enumeration reads that block again from the new data and doesn't keep the stale pointers.
+    [Test]
+    public void Read_DataMovesAndOldDataStaysStaleBetweenTwoBlocks_ReadsEveryPointerFromTheNewData()
+    {
+        var memory = MemoryWithObjects(2000);
+        var moved = AddMovedData(memory, 2000);
+        memory.AfterRead(_data, () => memory.WritePointer(_array, moved));
+
+        Assert.That(ReadAll(new PointerObjectArray(memory, _array), 2000), Is.EqualTo(MovedObjects(2000)));
+    }
+
+    // The engine moves the array between the reads of the data pointer and the slot and frees the old data,
+    // so a read of 1 slot reads it again from the new data.
+    [Test]
+    public void ReadItem_DataMovesBeforeTheSlotRead_ReadsTheSlotFromTheNewData()
+    {
+        var memory = MemoryWithObjects(3);
+        var moved = AddMovedData(memory, 3);
+        memory.AfterRead(_array, () =>
+        {
+            memory.WritePointer(_array, moved);
+            memory.Fail(_data + (2 * memoryLayout.PointerSize));
+        });
+
+        Assert.That(((IObjectItemArray)new PointerObjectArray(memory, _array)).ReadItem(2).Unwrap().Address, Is.EqualTo(MovedObjects(3)[2]));
+    }
+
+    // A move to a shorter array stops at its count, because the new data ends there.
+    [Test]
+    public void Read_DataMovesToAShorterArray_StopsAtTheNewCount()
+    {
+        var memory = MemoryWithObjects(2000);
+        var moved = AddMovedData(memory, 1500);
+        memory.AfterRead(_data, () =>
+        {
+            memory.WritePointer(_array, moved);
+            memory.WriteInt32(_array + memoryLayout.PointerSize, 1500);
+        });
+
+        Assert.That(ReadAll(new PointerObjectArray(memory, _array), 2000), Is.EqualTo(MovedObjects(1500)));
+    }
+
+    // 2000 pointers take 2 blocks, the second starting right after the 1024th pointer.
     [Test]
     public void Read_MoreThanOneBlock_ReadsEveryPointerInOrder()
     {
@@ -148,7 +197,7 @@ public sealed class PointerObjectArrayTests(
         Assert.That(memory.Reads, Is.Zero);
     }
 
-    // Exactly 1 block takes 1 read and does not try a 2nd block behind it.
+    // Exactly 1 block takes 1 read and does not try a second block behind it.
     [Test]
     public void Read_ExactlyOneBlock_ReadsOnce()
     {
@@ -165,7 +214,7 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // 1 pointer past a block takes a 2nd read of only that pointer.
+    // 1 pointer past a block takes a second read of only that pointer.
     [Test]
     public void Read_OnePastABlock_ReadsTheRest()
     {
@@ -180,12 +229,12 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // A count of 0 or below from the caller or an array count of 0 gives nothing.
+    // A count of 0 or below from the caller or an array count of 0 returns nothing.
     [TestCase(0, 3)]
     [TestCase(-1, 3)]
     [TestCase(int.MinValue, 3)]
     [TestCase(3, 0)]
-    public void Read_CountZeroOrBelow_GivesNothing(int count, int arrayCount)
+    public void Read_CountZeroOrBelow_ReturnsNothing(int count, int arrayCount)
     {
         var memory = MemoryWithObjects(3);
         memory.WriteInt32(_array + memoryLayout.PointerSize, arrayCount);
@@ -206,7 +255,7 @@ public sealed class PointerObjectArrayTests(
         }
     }
 
-    // A data pointer that does not read yields 1 failure with the array, because a count alone gives no pointers.
+    // A data pointer that does not read yields 1 failure with the array, because a count alone has no pointers to read.
     [Test]
     public void Read_UnreadableDataPointer_YieldsOneFailure()
     {
@@ -274,6 +323,20 @@ public sealed class PointerObjectArrayTests(
     private Address ObjectAt(int position)
     {
         return _object + (position * 0x100L);
+    }
+
+    // Add the data that the engine moves the array to, with other object pointers than the old data, so a test sees which data a read took.
+    private Address AddMovedData(FakeMemory memory, int count)
+    {
+        var moved = _array + 0x8000;
+        memory.AddPointers(moved, MovedObjects(count));
+
+        return moved;
+    }
+
+    private Address[] MovedObjects(int count)
+    {
+        return [.. Enumerable.Range(0, count).Select(position => ObjectAt(position) + 0x80)];
     }
 
     private FakeMemory MemoryWithObjects(int count)

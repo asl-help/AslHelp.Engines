@@ -11,7 +11,7 @@ namespace AslHelp.Engines.Unreal.Names;
 /// <remarks>
 ///     Caches each name by id, because a name never changes once the engine has made it.
 ///     A failed read stays out of the cache, because the engine can add the entry later.
-///     Isn't thread-safe, because the cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
+///     The table isn't thread-safe, because its cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
 /// </remarks>
 /// <param name="memory">The memory to read from.</param>
 /// <param name="table">The address of the static that points at the table of chunk pointers.</param>
@@ -19,7 +19,7 @@ namespace AslHelp.Engines.Unreal.Names;
 /// <exception cref="ArgumentNullException">
 ///     <paramref name="memory"/> or <paramref name="layout"/> is <see langword="null"/>.
 /// </exception>
-public sealed class IndirectNameTable(
+internal sealed class IndirectNameTable(
     IMemoryReader memory,
     Address table,
     NameEntryLayout layout) : INameTable
@@ -91,7 +91,7 @@ public sealed class IndirectNameTable(
 
         if (!_memory.ReadPointer(chunkSlot).TryUnwrap(out var entries, out error))
         {
-            return NameTableError.ChunkPointerUnreadable(id, chunk, chunkSlot, error);
+            return NameTableError.Unreadable(NameTableError.Member.ChunkPointer, id, chunk, chunkSlot, error);
         }
 
         if (entries == Address.Zero)
@@ -103,6 +103,6 @@ public sealed class IndirectNameTable(
 
         return _memory.ReadPointer(entrySlot).TryUnwrap(out var entry, out error)
             ? NameEntry.Read(_memory, id, entry, _layout, MaxNameLength)
-            : NameTableError.EntryPointerUnreadable(id, entrySlot, error);
+            : NameTableError.Unreadable(NameTableError.Member.EntryPointer, id, entrySlot, error);
     }
 }

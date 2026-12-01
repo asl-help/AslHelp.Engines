@@ -18,10 +18,10 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// <exception cref="ArgumentNullException">
 ///     <paramref name="memory"/> or <paramref name="layout"/> is <see langword="null"/>.
 /// </exception>
-public sealed class IndirectObjectArray(
+internal sealed class IndirectObjectArray(
     IMemoryReader memory,
     Address array,
-    IndirectObjectArrayLayout layout) : IObjectArray
+    IndirectObjectArrayLayout layout) : IObjectItemArray
 {
     // Use the 512 chunk pointers of the table, because every 4.8 to 4.10 profile has its count that far behind the table on x86 and x64.
     private const int MaxChunks = 512;
@@ -105,6 +105,12 @@ public sealed class IndirectObjectArray(
             : ObjectSlots.ReadItem(_memory, _array, index, start + ((long)(index % PointersPerChunk) * _memory.Layout.PointerSize), _pointerItem);
     }
 
+    /// <inheritdoc/>
+    public Result<Address> ReadObject(int index)
+    {
+        return ReadItem(index).TryUnwrap(out var item, out var error) ? item.Address : error;
+    }
+
     // Read the number of chunks and fail it when it's outside the table or its chunks have less room than the count of the array,
     // so a sample fails on a wrong offset the same way a full read does.
     private Result CheckChunks(int arrayCount)
@@ -113,7 +119,7 @@ public sealed class IndirectObjectArray(
 
         if (!_memory.Read<int>(chunkCountAddress).TryUnwrap(out int chunks, out var error))
         {
-            return ObjectArrayError.ChunkCountUnreadable(_array, chunkCountAddress, error);
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.ChunkCount, _array, chunkCountAddress, error);
         }
 
         if (chunks is < 0 or > MaxChunks)

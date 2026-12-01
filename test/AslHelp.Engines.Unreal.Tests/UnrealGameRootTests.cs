@@ -34,34 +34,34 @@ public sealed class UnrealGameRootTests(
     [Test]
     public void Path_GWorldAndGEngine_StartsAtTheGlobal()
     {
-        var world = _game.GWorld.Path.Read<Address>();
-        var engine = _game.GEngine.Path.CreateWatcher(new ManualTicks()).Current;
+        var world = _game.GWorld.Read<Address>();
+        var engine = _game.GEngine.CreateWatcher(new ManualTicks()).Current;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(_game.GWorld.Path.ToString(), Is.EqualTo("GWorld"));
+            Assert.That(_game.GWorld.ToString(), Is.EqualTo("GWorld"));
             Assert.That(_game.GEngine.ToString(), Is.EqualTo("GEngine"));
             Assert.That(world.Unwrap(), Is.EqualTo(_fakeGame.World));
             Assert.That(engine, Is.EqualTo(_fakeGame.Engine));
         }
     }
 
-    // A root reads as the address of its object, so a typed int read fails on the step.
+    // A root reads as the address of its object, so a typed int read fails.
     [Test]
-    public void Value_PathOfARootAsInt_FailsOnTheStep()
+    public void Read_PathOfARootAsInt_Fails()
     {
-        Assert.That(_game.GEngine.Path.Value<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
+        Assert.That(_game.GEngine.Read<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
     }
     // GEngine points at an object of GameEngine and its base Engine declares Data.
     [Test]
     public void GEngine_Path_ReadsAMemberThroughTheEngineObject()
     {
-        var hp = _game.GEngine.Path.Member("Data").Member("Hp");
+        var hp = _game.GEngine.Member("Data").Member("Hp");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
-            Assert.That(hp.Unwrap().ToString(), Is.EqualTo("GEngine.Data.Hp"));
+            Assert.That(hp.ToString(), Is.EqualTo("GEngine.Data.Hp"));
         }
     }
 
@@ -69,7 +69,7 @@ public sealed class UnrealGameRootTests(
     [Test]
     public void CreateWatcher_GEngineMember_WatchesTheValue()
     {
-        var watcher = _game.GEngine.Path.Member("Data").Member("Hp").Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = _game.GEngine.Member("Data").Member("Hp").CreateWatcher(new ManualTicks());
 
         Assert.That(watcher.Current, Is.EqualTo(FakeGame.Hp));
     }
@@ -78,7 +78,7 @@ public sealed class UnrealGameRootTests(
     [Test]
     public void GEngine_NullSlot_FailsThenReadsOnceTheSlotIsSet()
     {
-        var hp = _game.GEngine.Path.Member("Data").Member("Hp");
+        var hp = _game.GEngine.Member("Data").Member("Hp");
         _fakeGame.Memory.WritePointer(_fakeGame.GEngineSlot, Address.Zero);
 
         var failure = hp.Read<int>();
@@ -114,12 +114,12 @@ public sealed class UnrealGameRootTests(
     {
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
 
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(FakeGame.SubsystemValue));
-            Assert.That(value.Unwrap().ToString(), Is.EqualTo("FixtureSubsystem.SubsystemValue"));
+            Assert.That(value.ToString(), Is.EqualTo("FixtureSubsystem.SubsystemValue"));
         }
     }
 
@@ -127,7 +127,7 @@ public sealed class UnrealGameRootTests(
     [Test]
     public void FindSubsystem_SubsystemThatAppearsLater_FailsThenReads()
     {
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
 
         var failure = value.Read<int>();
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
@@ -150,12 +150,12 @@ public sealed class UnrealGameRootTests(
         _fakeGame.AddObject(_fakeGame.Subsystem);
         _fakeGame.WriteSubsystemMap((_fakeGame.FixtureGameModeClass, _fakeGame.GameMode));
 
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
 
         Assert.That(value.Read<int>().UnwrapErr().Message, Does.EndWith("The game instance doesn't have a subsystem of the class FixtureSubsystem."));
     }
 
-    // An engine without a game instance gives the game instance of the world, so the subsystem still reads.
+    // Without a game instance on the engine, the root takes the game instance of the world, so the subsystem still reads.
     [Test]
     public void FindSubsystem_EngineWithoutGameInstance_ReadsThroughTheWorld()
     {
@@ -163,12 +163,12 @@ public sealed class UnrealGameRootTests(
         _fakeGame.Memory.WritePointer(_fakeGame.Engine + FakeGame.GameInstanceOffset, Address.Zero);
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.OwningGameInstanceOffset, _fakeGame.GameInstance);
 
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
 
         Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(FakeGame.SubsystemValue));
     }
 
-    // A null GEngine still passes the step check, because GameEngine declares GameInstance. The subsystem then reads through the world.
+    // A null GEngine fails the read of GameInstance, so the subsystem reads through the world.
     [Test]
     public void FindSubsystem_GEngineNull_ReadsThroughTheWorld()
     {
@@ -176,7 +176,7 @@ public sealed class UnrealGameRootTests(
         _fakeGame.Memory.WritePointer(_fakeGame.GEngineSlot, Address.Zero);
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.OwningGameInstanceOffset, _fakeGame.GameInstance);
 
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
 
         Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(FakeGame.SubsystemValue));
     }
@@ -187,7 +187,7 @@ public sealed class UnrealGameRootTests(
     {
         _fakeGame.Memory.WritePointer(_fakeGame.Engine + FakeGame.GameInstanceOffset, Address.Zero);
 
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
 
         Assert.That(value.Read<int>().UnwrapErr().Message, Does.EndWith("The game instance doesn't have a subsystem of the class FixtureSubsystem."));
     }
@@ -197,7 +197,7 @@ public sealed class UnrealGameRootTests(
     public void FindSubsystem_SubsystemReplaced_FollowsTheNewObject()
     {
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
         _ = value.Read<int>().Unwrap();
 
         _fakeGame.WriteClass(_fakeGame.Subsystem, _fakeGame.FixtureGameModeClass);
@@ -213,7 +213,7 @@ public sealed class UnrealGameRootTests(
     public void FindSubsystem_SteadyRead_ReadsOnlyTheClassPointerAndTheValue()
     {
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
-        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue");
+        var value = SubsystemGame().FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue");
         _ = value.Read<int>().Unwrap();
         int reads = _fakeGame.Memory.Reads;
 
@@ -222,15 +222,15 @@ public sealed class UnrealGameRootTests(
         Assert.That(_fakeGame.Memory.Reads - reads, Is.EqualTo(4));
     }
 
-    // 2 lookups of 1 class give 1 root, so watchers of both read the root and the class of the subsystem once per tick.
+    // 2 lookups of 1 class return 1 root, so watchers of both read the root and the class of the subsystem once per tick.
     [Test]
     public void FindSubsystem_SameClassTwice_SharesTheSteps()
     {
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
         var game = SubsystemGame();
         ManualTicks ticks = new();
-        var first = game.FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue").Unwrap().CreateWatcher(ticks);
-        var second = game.FindSubsystem("FixtureSubsystem").Unwrap().Path.Member("SubsystemValue").Unwrap().CreateWatcher(ticks);
+        var first = game.FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue").CreateWatcher(ticks);
+        var second = game.FindSubsystem("FixtureSubsystem").Unwrap().Member("SubsystemValue").CreateWatcher(ticks);
         (_, _) = (first.Current, second.Current);
         ticks.Value++;
 

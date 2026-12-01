@@ -4,18 +4,14 @@ using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
-using AslHelp.Memory;
 using AslHelp.Memory.Locating;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
 
 namespace AslHelp.Engines.Unreal;
 
 /// <summary>
 ///     Represents 1 profile document of the measure tool,
-///     which lists what <see cref="UnrealGame.Attach(IMemoryReader, MemoryModule, UnrealProfile, ValueBounds)"/> needs for the versions of 1 group.
+///     which lists what <see cref="UnrealGame.Attach"/> needs for the versions of 1 group.
 /// </summary>
 public sealed class UnrealProfile
 {
@@ -32,9 +28,6 @@ public sealed class UnrealProfile
     /// <summary>
     ///     Initializes a new instance of the <see cref="UnrealProfile"/> class.
     /// </summary>
-    /// <param name="engine">The engine of the document, <see cref="UnrealTarget.Unreal3"/> or <see cref="UnrealTarget.Unreal4"/>.</param>
-    /// <param name="key">The key of the group, like <c>win-x64-shipping</c>.</param>
-    /// <param name="versions">The versions of the group.</param>
     /// <param name="nameTableShape">The shape of the name table.</param>
     /// <param name="nameTableLocator">The routes to the global of the name table.</param>
     /// <param name="objectArrayShape">The shape of the object array.</param>
@@ -51,9 +44,6 @@ public sealed class UnrealProfile
     /// <param name="subsystemMapOffset">The offset of the subsystem map in the game instance from 4.22 on, otherwise <see langword="null"/>.</param>
     /// <param name="serialNumberBlocksLocator">The routes to the serial number blocks of 4.0 to 4.10 when the document has them.</param>
     internal UnrealProfile(
-        string engine,
-        string? key,
-        IReadOnlyList<string> versions,
         NameTableShape nameTableShape,
         MemoryLocator nameTableLocator,
         ObjectArrayShape objectArrayShape,
@@ -70,9 +60,6 @@ public sealed class UnrealProfile
         int? subsystemMapOffset,
         MemoryLocator? serialNumberBlocksLocator = null)
     {
-        Engine = engine;
-        Key = key;
-        Versions = versions;
         NameTableShape = nameTableShape;
         NameTableLocator = nameTableLocator;
         ObjectArrayShape = objectArrayShape;
@@ -89,21 +76,6 @@ public sealed class UnrealProfile
         SubsystemMapOffset = subsystemMapOffset;
         SerialNumberBlocksLocator = serialNumberBlocksLocator;
     }
-
-    /// <summary>
-    ///     Gets the engine of the document, <see cref="UnrealTarget.Unreal3"/> or <see cref="UnrealTarget.Unreal4"/>.
-    /// </summary>
-    public string Engine { get; }
-
-    /// <summary>
-    ///     Gets the key of the group like <c>win-x64-shipping</c> or <see langword="null"/> for a document without a key.
-    /// </summary>
-    public string? Key { get; }
-
-    /// <summary>
-    ///     Gets the versions of the group in the order of the document.
-    /// </summary>
-    public IReadOnlyList<string> Versions { get; }
 
     /// <summary>
     ///     Gets the offsets inside a field on the children chain of a struct.
@@ -184,7 +156,8 @@ public sealed class UnrealProfile
     ///     Creates a catalog with the documents that ship with the library, 1 per group of the measured players.
     /// </summary>
     /// <remarks>
-    ///     Maps all of them on each call. Add your own documents after, so they win over the shipped documents for the versions they list.
+    ///     Maps all of them on each call. Add your own documents after, so they win over the shipped documents for the minors they list,
+    ///     unless a shipped document lists the exact version of the game and the added document lists another patch.
     /// </remarks>
     /// <returns>
     ///     The catalog.
@@ -198,115 +171,35 @@ public sealed class UnrealProfile
     }
 
     /// <summary>
-    ///     Reads a profile document.
+    ///     Maps a document with the mapper of its <c>engine</c>.
     /// </summary>
     /// <remarks>
-    ///     Reads <c>unreal3</c> and <c>unreal4</c> documents and maps each by its <c>engine</c>.
+    ///     Maps <c>unreal3</c> and <c>unreal4</c> documents, because the measure tool writes a different kind of document for each engine.
     ///     Reads only the shapes, offsets and globals that attach and the value kinds need, so a document can have more of them.
     ///     Any other key at the root fails, like <c>shapes</c> in an <c>unreal3</c> document.
     ///     A part with the wrong JSON type counts as missing, except an offset, which fails with its value.
-    ///     A document without the offsets of a value kind, like the mask of a bool, still parses and only reads of that kind fail.
+    ///     A document without the offsets of a value kind, like the mask of a bool, still maps and only reads of that kind fail.
     /// </remarks>
-    /// <param name="json">The text of the document.</param>
-    /// <returns>
-    ///     The profile or a failure when the text isn't valid JSON, the engine, a shape or a key is unknown,
-    ///     a value doesn't read or parts are missing.
-    ///     A failure for missing offsets and globals lists all of them.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     <paramref name="json"/> is <see langword="null"/>.
-    /// </exception>
-    public static Result<UnrealProfile> Parse(string json)
-    {
-        return ProfileReader.Read(json, Map, UnrealTarget.ParseVersion);
-    }
-
-    /// <summary>
-    ///     Maps a document with the mapper of its <c>engine</c>.
-    /// </summary>
     /// <param name="reader">The reader of the document.</param>
     /// <returns>
     ///     The profile or a failure for an unknown engine, an unknown shape, a bad value or missing parts.
     /// </returns>
     internal static Result<UnrealProfile> Map(ProfileReader reader)
     {
-        return ProfileMappers.Find(reader.Engine) is { } mapper
-            ? mapper.Map(reader)
-            : ProfileMapError.UnknownEngine(reader.Engine, ProfileMappers.Known);
+        return reader.Engine switch
+        {
+            UnrealTarget.Unreal3 => Unreal3Mapper.Map(reader),
+            UnrealTarget.Unreal4 => Unreal4Mapper.Map(reader),
+            _ => ProfileMapError.UnknownEngine(reader.Engine, $"{UnrealTarget.Unreal3}, {UnrealTarget.Unreal4}"),
+        };
     }
 }
 
-/// <summary>
-///     Provides the mapper of each engine.
-/// </summary>
-file static class ProfileMappers
-{
-    // List 1 mapper per engine, because the measure tool writes a different kind of document for each engine.
-    private static readonly ProfileMapper[] _mappers = [new Unreal3ProfileMapper(), new Unreal4ProfileMapper()];
-
-    /// <summary>
-    ///     Gets the engine of every mapper, joined for a message.
-    /// </summary>
-    public static string Known => string.Join(", ", _mappers.Select(static mapper => mapper.Engine));
-
-    /// <summary>
-    ///     Finds the mapper of <paramref name="engine"/>.
-    /// </summary>
-    /// <param name="engine">The value of <c>engine</c>.</param>
-    /// <returns>
-    ///     The mapper or <see langword="null"/> for an engine without a mapper.
-    /// </returns>
-    public static ProfileMapper? Find(string engine)
-    {
-        return Array.Find(_mappers, mapper => string.Equals(mapper.Engine, engine, StringComparison.Ordinal));
-    }
-}
-
-/// <summary>
-///     Represents the mapping of the documents of 1 engine to the shapes and layouts of an <see cref="UnrealProfile"/>.
-/// </summary>
-file abstract class ProfileMapper
-{
-    /// <summary>
-    ///     Gets the value of <c>engine</c> in the documents that the mapper reads.
-    /// </summary>
-    public abstract string Engine { get; }
-
-    /// <summary>
-    ///     Maps the document of <paramref name="reader"/> after the reader read its engine and versions.
-    /// </summary>
-    /// <param name="reader">The reader of the document.</param>
-    /// <returns>
-    ///     The profile or a failure for an unknown shape, a bad value or missing parts.
-    /// </returns>
-    public abstract Result<UnrealProfile> Map(ProfileReader reader);
-
-    /// <summary>
-    ///     Reads the offsets of every value kind. A document can be without them.
-    /// </summary>
-    /// <remarks>
-    ///     Doesn't add a missing offset to the parts that <see cref="ProfileReader.Failure"/> lists, so the document still parses.
-    /// </remarks>
-    /// <param name="reader">The reader of the document.</param>
-    /// <param name="propertyPrefix">The prefix of the property classes, <c>U</c> or <c>F</c>.</param>
-    /// <param name="nameIndexMember">The member of the name id in <c>FName</c>, <c>Index</c> or <c>ComparisonIndex</c>.</param>
-    /// <param name="bitMaskBools"><see langword="true"/> when a bool reads with 1 4-byte mask.</param>
-    /// <returns>
-    ///     The layout of each kind or a failure with the class and every missing offset.
-    /// </returns>
-    protected static KindLayouts ReadKindLayouts(ProfileReader reader, string propertyPrefix, string nameIndexMember, bool bitMaskBools)
-    {
-        return KindLayouts.Read(new KindProfile(propertyPrefix, nameIndexMember, bitMaskBools, reader.ReadOffsetOrNull));
-    }
-}
-
-file sealed class Unreal3ProfileMapper : ProfileMapper
+file static class Unreal3Mapper
 {
     private const string ObjectArrayGlobal = "GObjObjects";
 
-    public override string Engine => UnrealTarget.Unreal3;
-
-    public override Result<UnrealProfile> Map(ProfileReader reader)
+    public static Result<UnrealProfile> Map(ProfileReader reader)
     {
         ObjectLayout objectLayout = new(
             reader.ReadOffset("UObject", "Outer"),
@@ -322,7 +215,7 @@ file sealed class Unreal3ProfileMapper : ProfileMapper
                 reader.ReadOffset("UProperty", "ElementSize"),
                 reader.ReadOffset("UProperty", "Offset")));
 
-        var kindLayouts = ReadKindLayouts(reader, "U", "Index", bitMaskBools: true);
+        var kindLayouts = KindLayouts.Read(new KindProfile("U", "Index", bitMaskBools: true, reader.ReadOffsetOrNull));
         var nameTableLocator = reader.ReadGlobal(nameTableShape.Global);
         var objectArrayLocator = reader.ReadGlobal(ObjectArrayGlobal);
         var worldLocator = reader.ReadGlobal(UnrealProfile.WorldGlobal);
@@ -335,9 +228,6 @@ file sealed class Unreal3ProfileMapper : ProfileMapper
 
         // Read the objects at offset 0, because GObjObjects is the array of object pointers itself.
         return new UnrealProfile(
-            reader.Engine,
-            reader.Key,
-            [.. reader.Versions.Select(static version => version.Text)],
             nameTableShape,
             nameTableLocator!,
             ObjectArrayShape.Pointer(),
@@ -355,14 +245,12 @@ file sealed class Unreal3ProfileMapper : ProfileMapper
     }
 }
 
-file sealed class Unreal4ProfileMapper : ProfileMapper
+file static class Unreal4Mapper
 {
     private const string IndirectArrayType = "TStaticIndirectArrayThreadSafeRead<UObjectBase,8388608,16384>";
     private const string ObjectArrayGlobal = "GUObjectArray";
 
-    public override string Engine => UnrealTarget.Unreal4;
-
-    public override Result<UnrealProfile> Map(ProfileReader reader)
+    public static Result<UnrealProfile> Map(ProfileReader reader)
     {
         var shapes = reader.ReadObject("shapes");
 
@@ -393,7 +281,8 @@ file sealed class Unreal4ProfileMapper : ProfileMapper
 
         // Read the property members with the prefix of the property shape, because the kinds are UBoolProperty and the like through 4.24
         // and FBoolProperty and the like from 4.25.
-        var kindLayouts = ReadKindLayouts(reader, property == "ffield" ? "F" : "U", "ComparisonIndex", bitMaskBools: false);
+        string propertyPrefix = property == "ffield" ? "F" : "U";
+        var kindLayouts = KindLayouts.Read(new KindProfile(propertyPrefix, "ComparisonIndex", bitMaskBools: false, reader.ReadOffsetOrNull));
         var nameTableLocator = reader.ReadGlobal(nameTableShape.Global);
         var objectArrayLocator = reader.ReadGlobal(ObjectArrayGlobal);
         var worldLocator = reader.ReadGlobal(UnrealProfile.WorldGlobal);
@@ -413,9 +302,6 @@ file sealed class Unreal4ProfileMapper : ProfileMapper
         }
 
         return new UnrealProfile(
-            reader.Engine,
-            reader.Key,
-            [.. reader.Versions.Select(static version => version.Text)],
             nameTableShape,
             nameTableLocator!,
             objectArrayShape,

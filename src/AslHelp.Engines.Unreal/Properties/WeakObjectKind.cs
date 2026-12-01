@@ -19,12 +19,6 @@ internal sealed class WeakObjectKind : LayoutKind<WeakObjectLayout>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<Address>(property);
-    }
-
     /// <summary>
     ///     Reads the offsets of the index and the serial number inside an <c>FWeakObjectPtr</c> and the declared class, which is optional.
     /// </summary>
@@ -51,7 +45,7 @@ internal sealed class WeakObjectKind : LayoutKind<WeakObjectLayout>
 file sealed class WeakObjectAccess(
     UnrealProperty property,
     WeakObjectLayout layout,
-    ClassReader classReader) : PointerAccess(property, classReader, layout.PropertyClass)
+    ClassReader classReader) : PointerAccess(property, classReader)
 {
     private readonly WeakObjectLayout _layout = layout;
 
@@ -90,22 +84,11 @@ file sealed class WeakObjectAccess(
             return Address.Zero;
         }
 
-        if (item.SerialNumber is { } itemSerial)
-        {
-            return itemSerial == serial ? item.Address : Address.Zero;
-        }
-
-        // Read the serial number from the blocks apart from the object array, because 4.0 to 4.10 keep it there.
-        if (ClassReader.SerialNumberBlocks is not { } blocks)
+        if (item.SerialNumber is not { } itemSerial)
         {
             return _serialNumbersError ??= ValueError.WeakSerialNumbersMissing(Property.Name);
         }
 
-        if (!blocks.Read(index).TryUnwrap(out int blockSerial, out error))
-        {
-            return error;
-        }
-
-        return blockSerial == serial ? item.Address : Address.Zero;
+        return itemSerial == serial ? item.Address : Address.Zero;
     }
 }

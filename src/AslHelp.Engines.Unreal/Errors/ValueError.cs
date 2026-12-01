@@ -1,4 +1,5 @@
 using AslHelp.Memory;
+using System;
 using System.Globalization;
 
 namespace AslHelp.Engines.Unreal.Errors;
@@ -9,17 +10,32 @@ namespace AslHelp.Engines.Unreal.Errors;
 internal abstract record ValueError : ResultError
 {
     /// <summary>
-    ///     Creates the error for a mask of a bool property that didn't read.
+    ///     Creates the error for a 1-byte field mask of a bool property that is 0, which means a wrong offset.
     /// </summary>
     /// <param name="property">The name of the property.</param>
-    /// <param name="address">The address of the failed read.</param>
-    /// <param name="cause">The error of the read.</param>
+    /// <param name="address">The address of the field mask.</param>
+    /// <param name="offset">The offset of the field mask in the property in the profile.</param>
     /// <returns>
     ///     The error.
     /// </returns>
-    public static ValueError BoolMaskUnreadable(string property, Address address, ResultError cause)
+    public static ValueError BoolFieldMaskZero(string property, Address address, int offset)
     {
-        return new BoolMaskUnreadableError(property, address, cause);
+        return new BoolFieldMaskZeroError(property, address, offset);
+    }
+
+    /// <summary>
+    ///     Creates the error for a 4-byte mask of a bool property without a bit or with bits in more than 1 byte, which means a wrong offset.
+    /// </summary>
+    /// <param name="property">The name of the property.</param>
+    /// <param name="address">The address of the mask.</param>
+    /// <param name="mask">The mask as the game reads it.</param>
+    /// <param name="offset">The offset of the mask in the property in the profile.</param>
+    /// <returns>
+    ///     The error.
+    /// </returns>
+    public static ValueError BoolMaskInvalid(string property, Address address, uint mask, int offset)
+    {
+        return new BoolMaskInvalidError(property, address, mask, offset);
     }
 
     /// <summary>
@@ -51,17 +67,19 @@ internal abstract record ValueError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a pointer to the underlying property of an enum property that didn't read.
+    ///     Creates the error for a member of a property that didn't read, which the kind of the property needs to read the values.
+    ///     <see cref="Unreadable"/> is the error of a value read instead.
     /// </summary>
+    /// <param name="member">The member that didn't read.</param>
     /// <param name="property">The name of the property.</param>
     /// <param name="address">The address of the failed read.</param>
     /// <param name="cause">The error of the read.</param>
     /// <returns>
     ///     The error.
     /// </returns>
-    public static ValueError EnumUnderlyingUnreadable(string property, Address address, ResultError cause)
+    public static ValueError MemberUnreadable(Member member, string property, Address address, ResultError cause)
     {
-        return new EnumUnderlyingUnreadableError(property, address, cause);
+        return new MemberUnreadableError(member, property, address, cause);
     }
 
     /// <summary>
@@ -75,6 +93,19 @@ internal abstract record ValueError : ResultError
     public static ValueError NotContainer(string property, string className)
     {
         return new NotContainerError(property, className);
+    }
+
+    /// <summary>
+    ///     Creates the error for a property whose offset reads below 0, which a read of a slot or an element can't use.
+    /// </summary>
+    /// <param name="property">The name of the property.</param>
+    /// <param name="offset">The offset.</param>
+    /// <returns>
+    ///     The error.
+    /// </returns>
+    public static ValueError OffsetNegative(string property, int offset)
+    {
+        return new OffsetNegativeError(property, offset);
     }
 
     /// <summary>
@@ -129,20 +160,6 @@ internal abstract record ValueError : ResultError
     public static ValueError StructTypeNull(string property, Address address, int offset)
     {
         return new StructTypeNullError(property, address, offset);
-    }
-
-    /// <summary>
-    ///     Creates the error for a pointer to the struct type of a struct property that didn't read.
-    /// </summary>
-    /// <param name="property">The name of the property.</param>
-    /// <param name="address">The address of the failed read.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static ValueError StructTypeUnreadable(string property, Address address, ResultError cause)
-    {
-        return new StructTypeUnreadableError(property, address, cause);
     }
 
     /// <summary>
@@ -207,14 +224,48 @@ internal abstract record ValueError : ResultError
     {
         return new WrongTypeError(property, className, readType, requestedType);
     }
+
+    /// <summary>
+    ///     Specifies the member of a property that didn't read.
+    /// </summary>
+    public enum Member
+    {
+        /// <summary>
+        ///     The mask of a bool property.
+        /// </summary>
+        BoolMask,
+
+        /// <summary>
+        ///     The pointer to the underlying property of an enum property.
+        /// </summary>
+        EnumUnderlying,
+
+        /// <summary>
+        ///     The pointer to the struct type of a struct property.
+        /// </summary>
+        StructType,
+    }
 }
 
-file sealed record BoolMaskUnreadableError(
+file sealed record BoolFieldMaskZeroError(
     string Property,
     Address Address,
-    ResultError Cause) : ValueError
+    int Offset) : ValueError
 {
-    public override string Message => SR.FormatValueBoolMaskUnreadable(Property, Address, Cause.Message);
+    public override string Message => SR.FormatValueBoolFieldMaskZero(Property, Address, Offset.ToString("X", CultureInfo.InvariantCulture));
+}
+
+file sealed record BoolMaskInvalidError(
+    string Property,
+    Address Address,
+    uint Mask,
+    int Offset) : ValueError
+{
+    public override string Message => SR.FormatValueBoolMaskInvalid(
+        Property,
+        Address,
+        Mask.ToString("X", CultureInfo.InvariantCulture),
+        Offset.ToString("X", CultureInfo.InvariantCulture));
 }
 
 file sealed record EnumUnderlyingNotNumberError(
@@ -234,12 +285,19 @@ file sealed record EnumUnderlyingNullError(
     public override string Message => SR.FormatValueEnumUnderlyingNull(Property, Address, Offset.ToString("X", CultureInfo.InvariantCulture));
 }
 
-file sealed record EnumUnderlyingUnreadableError(
+file sealed record MemberUnreadableError(
+    ValueError.Member Part,
     string Property,
     Address Address,
     ResultError Cause) : ValueError
 {
-    public override string Message => SR.FormatValueEnumUnderlyingUnreadable(Property, Address, Cause.Message);
+    public override string Message => Part switch
+    {
+        Member.BoolMask => SR.FormatValueBoolMaskUnreadable(Property, Address, Cause.Message),
+        Member.EnumUnderlying => SR.FormatValueEnumUnderlyingUnreadable(Property, Address, Cause.Message),
+        Member.StructType => SR.FormatValueStructTypeUnreadable(Property, Address, Cause.Message),
+        _ => throw new InvalidOperationException(),
+    };
 }
 
 file sealed record NotContainerError(
@@ -247,6 +305,13 @@ file sealed record NotContainerError(
     string ClassName) : ValueError
 {
     public override string Message => SR.FormatValueNotContainer(Property, ClassName);
+}
+
+file sealed record OffsetNegativeError(
+    string Property,
+    int Offset) : ValueError
+{
+    public override string Message => SR.FormatValueOffsetNegative(Property, Offset);
 }
 
 file sealed record StringCountNegativeError(
@@ -277,14 +342,6 @@ file sealed record StructTypeNullError(
     int Offset) : ValueError
 {
     public override string Message => SR.FormatValueStructTypeNull(Property, Address, Offset.ToString("X", CultureInfo.InvariantCulture));
-}
-
-file sealed record StructTypeUnreadableError(
-    string Property,
-    Address Address,
-    ResultError Cause) : ValueError
-{
-    public override string Message => SR.FormatValueStructTypeUnreadable(Property, Address, Cause.Message);
 }
 
 file sealed record UnreadableError(

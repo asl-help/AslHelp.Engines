@@ -300,7 +300,7 @@ public sealed class StructReaderTests(
         }
     }
 
-    // The children pointer and then the next pointers of the fields give the fields in chain order.
+    // The children pointer and then the next pointers of the fields lead to the fields in chain order.
     [Test]
     public void ChildrenOf_ChainOfThree_ReturnsAllInOrder()
     {
@@ -334,7 +334,8 @@ public sealed class StructReaderTests(
         }
     }
 
-    // A 1st field with another outer fails with the field and its outer, because the struct points at its own 1st field and an empty success would hide a wrong offset.
+    // A first field with another outer fails with the field and its outer,
+    // because the struct points at its own first field and an empty success would hide a wrong offset.
     [Test]
     public void ChildrenOf_FirstFieldWithAnotherOuter_YieldsOneFailure()
     {
@@ -349,12 +350,12 @@ public sealed class StructReaderTests(
             Assert.That(
                 items[0].UnwrapErr().Message,
                 Is.EqualTo(
-                    $"The 1st field at {_field1} of the struct at {_pawn} has the outer object {_actor}. "
+                    $"The first field at {_field1} of the struct at {_pawn} has the outer object {_actor}. "
                     + $"Check ObjectLayout.Outer (0x{objectLayout.Outer:X}) and StructLayout.Children."));
         }
     }
 
-    // A 1st field read through a wrong outer offset fails instead of returning no fields.
+    // A first field read through a wrong outer offset fails instead of returning no fields.
     [Test]
     public void ChildrenOf_WrongOuterOffset_YieldsOneFailure()
     {
@@ -497,7 +498,7 @@ public sealed class StructReaderTests(
         Assert.That(memory.Reads, Is.Zero);
     }
 
-    // Taking only the 1st field reads neither its next pointer nor the 2nd field, because the enumeration is lazy.
+    // Taking only the first field reads neither its next pointer nor the second field, because the enumeration is lazy.
     [Test]
     public void ChildrenOf_FirstOnly_ReadsNoFurtherField()
     {
@@ -513,7 +514,7 @@ public sealed class StructReaderTests(
         }
     }
 
-    // A 2nd enumeration of the same result reads the memory again, because the game can free a field and reuse its address.
+    // A second enumeration of the same result reads the memory again, because the game can free a field and reuse its address.
     [Test]
     public void ChildrenOf_EnumeratedTwice_ReadsAgain()
     {
@@ -612,7 +613,7 @@ public sealed class StructReaderTests(
         return memory;
     }
 
-    // Gives Pawn a chain of 3 fields that ends in a null pointer.
+    // Adds a chain of 3 fields to Pawn that ends in a null pointer.
     private FakeMemory MemoryWithChain()
     {
         var memory = MemoryWithTypes();

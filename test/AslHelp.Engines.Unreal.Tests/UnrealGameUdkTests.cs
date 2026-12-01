@@ -25,7 +25,7 @@ public sealed class UnrealGameUdkTests
     {
         var game = _fakeGame.Attach();
 
-        var world = game.GWorld.Path.Read<Address>().Unwrap();
+        var world = game.GWorld.Read<Address>().Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
@@ -42,7 +42,7 @@ public sealed class UnrealGameUdkTests
     {
         var game = _fakeGame.Attach();
 
-        var intValue = game.GWorld.Path.Member("Game").Member("FixtureData").Member("IntValue");
+        var intValue = game.GWorld.Member("Game").Member("FixtureData").Member("IntValue");
 
         Assert.That(intValue.Read<int>().Unwrap(), Is.EqualTo(IntValue));
     }
@@ -68,7 +68,7 @@ public sealed class UnrealGameUdkTests
         {
             Assert.That(goalScore.Offset, Is.EqualTo(GoalScoreOffset));
             Assert.That(goalScore.ElementSize, Is.EqualTo(sizeof(int)));
-            Assert.That(game.Read<int>(_fakeGame.Game, goalScore).Unwrap(), Is.EqualTo(GoalScore));
+            Assert.That(goalScore.Bind().Unwrap().ReadBoxed(game.Memory, _fakeGame.Game, null).Unwrap(), Is.EqualTo(GoalScore));
         }
     }
 
@@ -90,13 +90,13 @@ public sealed class UnrealGameUdkTests
         Assert.That(game.FindClass(WideClassName).Unwrap().Name, Is.EqualTo(WideClassName));
     }
 
-    // A boxed watcher of IntValue still reads it on the 2nd tick.
+    // A boxed watcher of IntValue still reads it on the second tick.
     [Test]
     public void CreateWatcher_UdkGame_WatchesTheIntBoxed()
     {
         var game = _fakeGame.Attach();
         ManualTicks ticks = new();
-        var watcher = game.GWorld.Path.Member("Game").Member("FixtureData").Member("IntValue").Unwrap().CreateWatcher(ticks);
+        var watcher = game.GWorld.Member("Game").Member("FixtureData").Member("IntValue").CreateWatcher(ticks);
 
         object? first = watcher.Current;
         ticks.Value++;
@@ -112,7 +112,7 @@ public sealed class UnrealGameUdkTests
     [Test]
     public void Read_Unreal3Bool_UsesFourByteBitMask()
     {
-        var data = _fakeGame.Attach().GWorld.Path.Member("Game").Member("FixtureData");
+        var data = _fakeGame.Attach().GWorld.Member("Game").Member("FixtureData");
 
         Assert.That(
             (
@@ -122,11 +122,40 @@ public sealed class UnrealGameUdkTests
             Is.EqualTo((true, false, true)));
     }
 
+    // A mask in the third byte of the word tests that byte, because the game stores the word little-endian.
+    [TestCase(0x0004_0000, true)]
+    [TestCase(0x0000_0004, false)]
+    public void Read_Unreal3BoolWithMaskInThirdByte_TestsThatByte(int bits, bool expected)
+    {
+        var game = _fakeGame.Attach();
+        var bThird = game.ClassOf(_fakeGame.Data).Unwrap().FindProperty("bThird").Unwrap();
+        _fakeGame.Memory.WriteInt32(bThird.Address + BitMaskOffset, 0x0004_0000);
+        _fakeGame.Memory.WriteInt32(_fakeGame.Data + BitsOffset, bits);
+
+        Assert.That(game.GWorld.Member("Game").Member("FixtureData").Member("bThird").Read<bool>().Unwrap(), Is.EqualTo(expected));
+    }
+
+    // A real bool has its bit in 1 byte of the mask, so a mask with bits in 2 bytes or without a bit fails the read with the mask.
+    [TestCase(0x0001_0100)]
+    [TestCase(0)]
+    public void Read_Unreal3BoolMaskWithBitsInTwoBytesOrNone_FailsWithTheMask(int mask)
+    {
+        var game = _fakeGame.Attach();
+        var bThird = game.ClassOf(_fakeGame.Data).Unwrap().FindProperty("bThird").Unwrap();
+        _fakeGame.Memory.WriteInt32(bThird.Address + BitMaskOffset, mask);
+
+        Assert.That(
+            game.GWorld.Member("Game").Member("FixtureData").Member("bThird").Read<bool>().UnwrapErr().Message,
+            Is.EqualTo(
+                $"Can't read GWorld.Game.FixtureData.bThird. The bool mask of bThird at {bThird.Address + BitMaskOffset} is 0x{mask:X}, "
+                + $"which has no bit or bits in more than 1 byte. Check BitMask of BoolProperty in the profile (0x{BitMaskOffset:X})."));
+    }
+
     // StringValue is a pointer and a count like an FString, the count with the terminator.
     [Test]
     public void Read_Unreal3String_ReadsTheText()
     {
-        var data = _fakeGame.Attach().GWorld.Path.Member("Game").Member("FixtureData");
+        var data = _fakeGame.Attach().GWorld.Member("Game").Member("FixtureData");
 
         Assert.That(data.Member("StringValue").Read<string>().Unwrap(), Is.EqualTo(StringText));
     }
@@ -135,7 +164,7 @@ public sealed class UnrealGameUdkTests
     [Test]
     public void Read_Unreal3Name_ReadsTheText()
     {
-        var data = _fakeGame.Attach().GWorld.Path.Member("Game").Member("FixtureData");
+        var data = _fakeGame.Attach().GWorld.Member("Game").Member("FixtureData");
 
         Assert.That(data.Member("NameValue").Read<string>().Unwrap(), Is.EqualTo(NameText));
     }
@@ -145,8 +174,8 @@ public sealed class UnrealGameUdkTests
     public void Read_Unreal3WithoutBoolAndNameOffsets_FailsWithUnreal3Paths()
     {
         string json = Remove(Remove(Document, "offsets", "UBoolProperty"), "offsets", "FName", "Index");
-        var data = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).Unwrap()
-            .GWorld.Path.Member("Game").Member("FixtureData");
+        var data = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap()
+            .GWorld.Member("Game").Member("FixtureData");
 
         using (Assert.EnterMultipleScope())
         {
@@ -164,12 +193,12 @@ public sealed class UnrealGameUdkTests
     public void Read_Unreal3StructMember_StepsByOffset()
     {
         var game = _fakeGame.Attach();
-        var watcher = game.GWorld.Path.Member("Game").Member("FixtureData").Member("Coord").Member("Y").Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = game.GWorld.Member("Game").Member("FixtureData").Member("Coord").Member("Y").CreateWatcher(new ManualTicks());
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                game.GWorld.Path.Member("Game").Member("FixtureData").Member("Coord").Member("X").Read<int>().Unwrap(),
+                game.GWorld.Member("Game").Member("FixtureData").Member("Coord").Member("X").Read<int>().Unwrap(),
                 Is.EqualTo(CoordX));
             Assert.That(watcher.Current, Is.EqualTo(CoordY));
         }
@@ -182,18 +211,18 @@ public sealed class UnrealGameUdkTests
         string json = Set(Document, $$"""{ "2010-09": {{MissingRoute}} }""", "globals", "GObjObjects");
 
         Assert.That(
-            UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).UnwrapErr().Message,
+            UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).UnwrapErr().Message,
             Does.StartWith($"Can't find GObjObjects in {ModuleName}. No route located the address. '2010-09': "));
     }
 
-    // A global keyed by 2 versions attaches when only the route of the 2nd version matches.
+    // A global keyed by 2 versions attaches when only the route of the second version matches.
     [Test]
     public void Attach_OnlySecondVersionMatches_Attaches()
     {
         string routes = $$"""{ "2010-08": {{MissingRoute}}, "2010-09": {{GObjObjectsRoute}} }""";
         string json = Set(Document, routes, "globals", "GObjObjects");
 
-        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap();
 
         Assert.That(game.ObjectArray.ReadCount().Unwrap(), Is.EqualTo(ObjectCount));
     }

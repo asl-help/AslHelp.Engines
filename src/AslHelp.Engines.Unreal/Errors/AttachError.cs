@@ -1,12 +1,21 @@
-using AslHelp.Engines.Profiles;
-
 namespace AslHelp.Engines.Unreal.Errors;
 
 /// <summary>
-///     Represents a step of an <see cref="UnrealGame"/> attach that failed.
+///     Represents a step of an <see cref="UnrealGame"/> attach that failed, or a global that a path didn't find.
 /// </summary>
-internal abstract record AttachError : ResultError
+/// <remarks>
+///     <see cref="IsNotReady"/> tells a host whether to attach again later, without the text of the message.
+/// </remarks>
+public abstract record AttachError : ResultError
 {
+    /// <summary>
+    ///     Gets a value indicating whether the game hasn't set up what attach reads yet, like a name table that's still a null pointer.
+    /// </summary>
+    /// <remarks>
+    ///     Attach again a little later then. It's false for a global that isn't found and for a profile that doesn't fit the game.
+    /// </remarks>
+    public abstract bool IsNotReady { get; }
+
     /// <summary>
     ///     Creates the error for a global that no route of its locator finds in the module.
     /// </summary>
@@ -16,7 +25,7 @@ internal abstract record AttachError : ResultError
     /// <returns>
     ///     The error.
     /// </returns>
-    public static AttachError GlobalNotLocated(string global, string module, ResultError cause)
+    internal static AttachError GlobalNotLocated(string global, string module, ResultError cause)
     {
         return new GlobalNotLocatedError(global, module, cause);
     }
@@ -24,40 +33,25 @@ internal abstract record AttachError : ResultError
     /// <summary>
     ///     Creates the error for a name table whose name 0 doesn't read, like the null pointer of a game that's still starting.
     /// </summary>
-    /// <param name="target">The detected or passed target.</param>
     /// <param name="cause">The error of the read.</param>
     /// <returns>
     ///     The error.
     /// </returns>
-    public static AttachError NameTableNotReady(ProfileTarget target, ResultError cause)
+    internal static AttachError NameTableNotReady(ResultError cause)
     {
-        return new NameTableNotReadyError(target, cause);
+        return new NameTableNotReadyError(cause);
     }
 
     /// <summary>
-    ///     Creates the error for a name table whose name 0 isn't <c>None</c>. Every build has <c>None</c> at index 0.
+    ///     Creates the error for a name table whose name 0 isn't <c>None</c>, which means that the profile belongs to another build.
     /// </summary>
     /// <param name="name">The text read for name 0.</param>
     /// <returns>
     ///     The error.
     /// </returns>
-    public static AttachError NameZeroMismatch(string name)
+    internal static AttachError ProfileMisfit(string name)
     {
-        return new NameZeroMismatchError(name);
-    }
-
-    /// <summary>
-    ///     Creates the error for a picked document that doesn't fit the game.
-    /// </summary>
-    /// <param name="target">The detected or passed target.</param>
-    /// <param name="version">The listed version of the document that the pick went by.</param>
-    /// <param name="cause">The error of the attach or of the name check.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static AttachError ProfileMisfit(ProfileTarget target, ProfileVersion version, ResultError cause)
-    {
-        return new ProfileMisfitError(target, version, cause);
+        return new ProfileMisfitError(name);
     }
 }
 
@@ -66,26 +60,23 @@ file sealed record GlobalNotLocatedError(
     string Module,
     ResultError Cause) : AttachError
 {
+    public override bool IsNotReady => false;
+
     public override string Message => SR.FormatAttachGlobalNotLocated(Global, Module, Cause.Message);
 }
 
 file sealed record NameTableNotReadyError(
-    ProfileTarget Target,
     ResultError Cause) : AttachError
 {
-    public override string Message => SR.FormatAttachNameTableNotReady(Target, Cause.Message);
-}
+    public override bool IsNotReady => true;
 
-file sealed record NameZeroMismatchError(
-    string Name) : AttachError
-{
-    public override string Message => SR.FormatAttachNameZeroMismatch(Name);
+    public override string Message => SR.FormatAttachNameTableNotReady(Cause.Message);
 }
 
 file sealed record ProfileMisfitError(
-    ProfileTarget Target,
-    ProfileVersion Version,
-    ResultError Cause) : AttachError
+    string Name) : AttachError
 {
-    public override string Message => SR.FormatAttachProfileMisfit(Version, Target, Cause.Message);
+    public override bool IsNotReady => false;
+
+    public override string Message => SR.FormatAttachProfileMisfit(Name);
 }

@@ -7,7 +7,7 @@ using System;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealValuePathTests(
+public sealed class TypedWatcherTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -26,7 +26,7 @@ public sealed class UnrealValuePathTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Hp => _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
+    private IMemberPath Hp => _game.GWorld.Member("GameMode").Member("Data").Member("Hp");
 
     [SetUp]
     public void SetUp()
@@ -42,7 +42,7 @@ public sealed class UnrealValuePathTests(
         Assert.That(Hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
     }
 
-    // A read after the 1st costs 1 read of the slot, then the class pointer, the class name and the value per hop.
+    // A read after the first costs 1 read of the slot, then the class pointer, the class name and the value per hop.
     [Test]
     public void Read_SteadyState_ReadsTheSlotAndThreeReadsPerHop()
     {
@@ -59,7 +59,7 @@ public sealed class UnrealValuePathTests(
         }
     }
 
-    // A read after the 1st doesn't allocate, because a watcher reads the path on each tick.
+    // A read after the first doesn't allocate, because a watcher reads the path on each tick.
     [Test]
     public void Read_SteadyState_DoesNotAllocate()
     {
@@ -81,7 +81,7 @@ public sealed class UnrealValuePathTests(
     public void Read_ObjectMemberAsInt_FailsWithWrongKind()
     {
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Read<int>().UnwrapErr().Message,
+            _game.GWorld.Member("GameMode").Read<int>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode. GameMode is ObjectProperty, which reads as Address, not Int32."));
     }
 
@@ -90,7 +90,7 @@ public sealed class UnrealValuePathTests(
     public void Read_FloatMemberAsInt_FailsWithWrongKind()
     {
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Member("Data").Member("Speed").Read<int>().UnwrapErr().Message,
+            _game.GWorld.Member("GameMode").Member("Data").Member("Speed").Read<int>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.GameMode.Data.Speed. Speed is FloatProperty, which reads as Single, not Int32."));
     }
 
@@ -115,11 +115,11 @@ public sealed class UnrealValuePathTests(
             Does.StartWith($"Can't read GWorld.GameMode.Data.Hp. Can't read Hp of the object at {_fakeGame.Data}: reading {value} failed. "));
     }
 
-    // The 1st read only fills the values.
+    // The first read only fills the values.
     [Test]
     public void CreateWatcher_ReadableValue_CurrentIsTheValue()
     {
-        var watcher = Hp.Value<int>().Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = Hp.CreateWatcher<int>(new ManualTicks());
 
         using (Assert.EnterMultipleScope())
         {
@@ -128,12 +128,12 @@ public sealed class UnrealValuePathTests(
         }
     }
 
-    // A value written between 2 ticks shows up as a change on the 2nd tick.
+    // A value written between 2 ticks shows up as a change on the second tick.
     [Test]
     public void CreateWatcher_ValueChangesBetweenTicks_ReportsOldAndCurrent()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.Value<int>().Unwrap().CreateWatcher(ticks);
+        var watcher = Hp.CreateWatcher<int>(ticks);
 
         _ = watcher.Current;
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.HpOffset, 990);
@@ -154,7 +154,7 @@ public sealed class UnrealValuePathTests(
         ManualTicks ticks = new();
         var hp = Hp;
         _ = hp.Read<int>().Unwrap();
-        var watcher = hp.Value<int>().Unwrap().CreateWatcher(ticks);
+        var watcher = hp.CreateWatcher<int>(ticks);
 
         int reads = _fakeGame.Memory.Reads;
         _ = watcher.Current;
@@ -179,7 +179,7 @@ public sealed class UnrealValuePathTests(
     public void CreateWatcher_FailedRead_ClearsTheValuesAndFillsAgain()
     {
         ManualTicks ticks = new();
-        var watcher = Hp.Value<int>().Unwrap().CreateWatcher(ticks);
+        var watcher = Hp.CreateWatcher<int>(ticks);
 
         _ = watcher.Current;
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
@@ -196,11 +196,11 @@ public sealed class UnrealValuePathTests(
         }
     }
 
-    // The text of the watcher and the error of a failed read both give the path.
+    // The text of the watcher and the error of a failed read both name the path.
     [Test]
-    public void CreateWatcher_FailedRead_GivesThePathInTheTextAndTheError()
+    public void CreateWatcher_FailedRead_NamesThePathInTheTextAndTheError()
     {
-        var watcher = Hp.Value<int>().Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = Hp.CreateWatcher<int>(new ManualTicks());
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, Address.Zero);
 
         _ = watcher.Current;
@@ -212,11 +212,11 @@ public sealed class UnrealValuePathTests(
         }
     }
 
-    // Each call through IWatcherSource creates a new watcher.
+    // Each call through IWatcherSource creates a new boxed watcher.
     [Test]
     public void CreateWatcher_ThroughIWatcherSource_ReturnsANewWatcherPerCall()
     {
-        IWatcherSource source = Hp.Value<int>().Unwrap();
+        IWatcherSource source = Hp;
         ManualTicks ticks = new();
 
         var first = source.CreateWatcher(ticks);
@@ -224,7 +224,7 @@ public sealed class UnrealValuePathTests(
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(first, Is.InstanceOf<Watcher<int>>());
+            Assert.That(first, Is.InstanceOf<Watcher<object?>>());
             Assert.That(second, Is.Not.SameAs(first));
         }
     }
@@ -233,6 +233,6 @@ public sealed class UnrealValuePathTests(
     [Test]
     public void CreateWatcher_NullTicks_Throws()
     {
-        Assert.That(() => Hp.Value<int>().Unwrap().CreateWatcher(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("ticks"));
+        Assert.That(() => Hp.CreateWatcher<int>(null!), Throws.ArgumentNullException.With.Property("ParamName").EqualTo("ticks"));
     }
 }

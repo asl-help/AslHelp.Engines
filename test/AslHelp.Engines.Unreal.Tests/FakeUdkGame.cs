@@ -20,7 +20,7 @@ namespace AslHelp.Engines.Unreal.Tests;
 ///     The outer object of every class is 1 of the packages <c>Core</c>, <c>Engine</c> or <c>Fixture</c>.
 ///     <c>Core</c> is in front of the class <c>Package</c> in the array and the group <c>Effects</c> inside <c>Engine</c> is a package object
 ///     with an outer object. <c>GEngine</c> points at the engine, an object of <c>GameEngine</c>, whose base <c>Engine</c> has <c>Game</c>.
-///     A 2nd data object called <c>FixtureData_1</c> and <c>Default__FixtureData</c> are objects of <c>FixtureData</c> too.
+///     A second data object called <c>FixtureData_1</c> and <c>Default__FixtureData</c> are objects of <c>FixtureData</c> too.
 /// </remarks>
 internal sealed class FakeUdkGame
 {
@@ -52,6 +52,16 @@ internal sealed class FakeUdkGame
           }
         }
         """;
+
+    /// <summary>
+    ///     The offset of the 4-byte mask in a bool property.
+    /// </summary>
+    public const int BitMaskOffset = 0x80;
+
+    /// <summary>
+    ///     The offset of the 4-byte word in the data object that has the bits of <c>bFirst</c>, <c>bSecond</c> and <c>bThird</c>.
+    /// </summary>
+    public const int BitsOffset = 0x8C;
 
     /// <summary>
     ///     The value of <c>Coord.X</c> in the data object.
@@ -114,8 +124,6 @@ internal sealed class FakeUdkGame
     public const string WideClassName = "フィクスチャ";
 
     private const int ArrayDimOffset = 0x40;
-    private const int BitMaskOffset = 0x80;
-    private const int BitsOffset = 0x8C;
     private const int ChildrenOffset = 0x4C;
     private const int ClassId = 1;
     private const int CoordOffset = 0xA4;
@@ -285,7 +293,7 @@ internal sealed class FakeUdkGame
     public Address NameTableGlobal { get; }
 
     /// <summary>
-    ///     Gets the address of the 2nd data object, called <c>FixtureData_1</c>, whose <c>IntValue</c> is 7.
+    ///     Gets the address of the second data object, called <c>FixtureData_1</c>, whose <c>IntValue</c> is 7.
     /// </summary>
     public Address SecondData { get; }
 
@@ -302,7 +310,7 @@ internal sealed class FakeUdkGame
     /// </returns>
     public UnrealGame Attach()
     {
-        return UnrealGame.Attach(Memory, Module, UnrealProfile.Parse(Document).Unwrap()).Unwrap();
+        return UnrealGame.Attach(Memory, Module, SingleDocument.Read(Document).Unwrap()).Unwrap();
     }
 
     // Adds the module with the instruction of each global that attach locates and the slots of GWorld and GEngine.
@@ -411,7 +419,7 @@ internal sealed class FakeUdkGame
         AddClass(_wideClass, WideClassId, _objectClass, _fixturePackage);
     }
 
-    // Adds 1 property per class that declares one, each the 1st field of its class.
+    // Adds 1 property per class that declares one, each the first field of its class.
     private void AddProperties(Address properties)
     {
         int pointerSize = Memory.Layout.PointerSize;
@@ -498,7 +506,7 @@ internal sealed class FakeUdkGame
         Memory.WritePointer(type + SuperFieldOffset, super);
     }
 
-    // Adds a property as an object of its kind with 1 element and makes it the 1st field of its owner.
+    // Adds a property as an object of its kind with 1 element and makes it the first field of its owner.
     private void AddProperty(Address owner, Address property, int nameId, Address kind, int offset, int elementSize)
     {
         Memory.WritePointer(owner + ChildrenOffset, AddField(owner, property, nameId, kind, offset, elementSize, Address.Zero));

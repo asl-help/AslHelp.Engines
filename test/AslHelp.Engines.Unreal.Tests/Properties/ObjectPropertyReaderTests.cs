@@ -10,7 +10,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Properties;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class ObjectPropertyReaderTests(
+internal sealed class ObjectPropertyReaderTests(
     MemoryLayout memoryLayout,
     Address start,
     ObjectLayout objectLayout,
@@ -79,7 +79,7 @@ public sealed class ObjectPropertyReaderTests(
     private readonly Address _structClass = start + 0x6600;
     private readonly Address _unreadable = start + 0xF000;
 
-    // The children pointer and then the next pointers give the properties in chain order.
+    // The children pointer and then the next pointers lead to the properties in chain order.
     [Test]
     public void PropertiesOf_ChainOfThree_ReturnsAllInOrder()
     {
@@ -148,7 +148,7 @@ public sealed class ObjectPropertyReaderTests(
         Assert.That(CreateReader(memory).PropertiesOf(_pawn), Is.Empty);
     }
 
-    // A chain that goes on into the properties of the super struct ends at the 1st field with another outer.
+    // A chain that goes on into the properties of the super struct ends at the first field with another outer.
     [Test]
     public void PropertiesOf_SuperProperties_NotIncluded()
     {
@@ -195,7 +195,7 @@ public sealed class ObjectPropertyReaderTests(
         }
     }
 
-    // A wrong class offset fails at the 1st field whose class doesn't read, with the position, the field and the offset.
+    // A wrong class offset fails at the first field whose class doesn't read, with the position, the field and the offset.
     [Test]
     public void PropertiesOf_UnreadableFieldClass_YieldsPropertyThenFailure()
     {
@@ -352,7 +352,7 @@ public sealed class ObjectPropertyReaderTests(
         Assert.That(memory.Reads, Is.Zero);
     }
 
-    // A 2nd enumeration of the same result reads the memory again, because the game can free a property and reuse its address.
+    // A second enumeration of the same result reads the memory again, because the game can free a property and reuse its address.
     [Test]
     public void PropertiesOf_EnumeratedTwice_ReadsAgain()
     {
@@ -562,7 +562,7 @@ public sealed class ObjectPropertyReaderTests(
         return memory;
     }
 
-    // Gives Pawn a chain of 3 properties that ends in a null pointer.
+    // Adds a chain of 3 properties to Pawn that ends in a null pointer.
     private FakeMemory MemoryWithChain()
     {
         var memory = MemoryWithClasses();

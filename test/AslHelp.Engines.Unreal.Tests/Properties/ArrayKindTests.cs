@@ -23,9 +23,9 @@ public sealed class ArrayKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
-    private Result<IMemberPath> IntArray => Data.Member("IntArray");
+    private IMemberPath IntArray => Data.Member("IntArray");
 
     [SetUp]
     public void SetUp()
@@ -55,7 +55,7 @@ public sealed class ArrayKindTests(
     public void CreateWatcher_SameElementsTwice_KeepsTheArray()
     {
         ManualTicks ticks = new();
-        var watcher = IntArray.Value<int[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = IntArray.CreateWatcher<int[]>(ticks);
         int[]? first = watcher.Current;
         ticks.Value++;
 
@@ -66,14 +66,14 @@ public sealed class ArrayKindTests(
         }
     }
 
-    // A changed element gives a new array and leaves the old one as it was, so Old and Current differ.
+    // A changed element creates a new array and leaves the old one as it was, so Old and Current differ.
     [Test]
     public void CreateWatcher_OneElementChanged_KeepsTheOldArray()
     {
         int[] old = [100, 200, 300];
         int[] current = [100, 250, 300];
         ManualTicks ticks = new();
-        var watcher = IntArray.Value<int[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = IntArray.CreateWatcher<int[]>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.CollectionData + 4, 250);
@@ -85,18 +85,6 @@ public sealed class ArrayKindTests(
             Assert.That(watcher.Old, Is.EqualTo(old));
             Assert.That(watcher.Changed, Is.True);
         }
-    }
-
-    // A bound passed at attach replaces the 1024, so a count past it fails with that bound.
-    [Test]
-    public void Read_CountAbovePassedBound_FailsWithThatBound()
-    {
-        var game = _fakeGame.Attach(new ValueBounds { MaxElements = 2 });
-        _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntArrayOffset + 0x8, 3);
-
-        Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("IntArray").Read<int[]>().UnwrapErr().Message,
-            Does.EndWith("IntArray has 3 elements, past the limit of 2."));
     }
 
     // 1025 elements is past the bound of 1024, so the read fails with both numbers before it reads the elements.
@@ -181,13 +169,13 @@ public sealed class ArrayKindTests(
         Assert.That(Data.Member("CoordArray").Item(1).Member("X").Read<int>().Unwrap(), Is.EqualTo(3));
     }
 
-    // FixtureCoord has 2 int members, so an array of it reads as an array of int arrays.
+    // A struct reads as a StructValue, so an array of FixtureCoord reads as an array of struct values.
     [Test]
-    public void Read_ArrayOfNumberStructs_ReadsAnArrayPerElement()
+    public void Read_ArrayOfStructs_ReadsAStructValuePerElement()
     {
-        int[][] expected = [[1, 2], [3, 4]];
+        StructValue[] expected = [new("FixtureCoord", ["X", "Y"], [1, 2]), new("FixtureCoord", ["X", "Y"], [3, 4])];
 
-        Assert.That(Data.Member("CoordArray").Read<int[][]>().Unwrap(), Is.EqualTo(expected));
+        Assert.That(Data.Member("CoordArray").Read<StructValue[]>().Unwrap(), Is.EqualTo(expected));
     }
 
     // Items has object elements, so an index reads the pointer and Items[1].Hp reads the Hp of the other data object.
@@ -221,7 +209,7 @@ public sealed class ArrayKindTests(
     {
         string[] expected = ["a", "b", "c"];
         ManualTicks ticks = new();
-        var watcher = Data.Member("StringArray").Value<string[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("StringArray").CreateWatcher<string[]>(ticks);
         string[]? first = watcher.Current;
         ticks.Value++;
 
@@ -277,9 +265,20 @@ public sealed class ArrayKindTests(
                 Data.Member("Items").Item(1).Item(0).Read<int>().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data.Items[1][0]. Items[1] isn't a collection, so it can't take the index 0."));
             Assert.That(
-                Data.Member("Items").Item(1).Unwrap().Count.UnwrapErr().Message,
+                Data.Member("Items").Item(1).Count.Read().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data.Items[1].Count. Items[1] isn't a collection, so it doesn't have a Count."));
         }
+    }
+
+    // An inner property whose offset reads below 0 fails the read with the offset and doesn't throw.
+    [Test]
+    public void Read_InnerOffsetBelowZero_FailsWithTheOffset()
+    {
+        _fakeGame.Memory.WriteInt32(_fakeGame.PropertyAddress("IntArrayInner") + FakeGame.PropertyOffsetOffset, -8);
+
+        Assert.That(
+            Data.Member("IntArray").Read<int[]>().UnwrapErr().Message,
+            Does.EndWith("IntArray has the offset -8, which is below 0. Check PropertyLayout.Offset."));
     }
 
     // A document without the array offsets still attaches and only the array read fails with the missing paths.
@@ -290,7 +289,7 @@ public sealed class ArrayKindTests(
         var game = _fakeGame.Attach(Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", arrayType));
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("IntArray").Read<int[]>().UnwrapErr().Message,
+            game.GWorld.Member("GameMode").Member("Data").Member("IntArray").Read<int[]>().UnwrapErr().Message,
             Is.EqualTo($"Can't read GWorld.GameMode.Data.IntArray. Can't read ArrayProperty: the profile doesn't have offsets.{arrayType}.Inner."));
     }
 }

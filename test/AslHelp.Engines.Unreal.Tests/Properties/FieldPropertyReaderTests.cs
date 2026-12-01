@@ -9,7 +9,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Properties;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class FieldPropertyReaderTests(
+internal sealed class FieldPropertyReaderTests(
     MemoryLayout memoryLayout,
     Address start,
     FieldStructLayout structLayout,
@@ -240,7 +240,7 @@ public sealed class FieldPropertyReaderTests(
         Assert.That(memory.Reads, Is.Zero);
     }
 
-    // A 2nd enumeration of the same result reads the memory again, because the game can free a property and reuse its address.
+    // A second enumeration of the same result reads the memory again, because the game can free a property and reuse its address.
     [Test]
     public void PropertiesOf_EnumeratedTwice_ReadsAgain()
     {
@@ -517,7 +517,7 @@ public sealed class FieldPropertyReaderTests(
         return memory;
     }
 
-    // Gives Pawn a chain of 3 properties that ends in a null pointer.
+    // Adds a chain of 3 properties to Pawn that ends in a null pointer.
     private FakeMemory MemoryWithChain()
     {
         var memory = MemoryWithStructs();

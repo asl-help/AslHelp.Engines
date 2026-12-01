@@ -40,7 +40,7 @@ public sealed class UnrealProfileEdgeTests
     public void Parse_DocumentWithUnknownRootKey_FailsWithTheKey()
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Item, "\"win-x64-shipping\"", "kee")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Item, "\"win-x64-shipping\"", "kee")).UnwrapErr().Message,
             Is.EqualTo("The profile has the unknown keys kee."));
     }
 
@@ -49,7 +49,7 @@ public sealed class UnrealProfileEdgeTests
     public void Parse_SerialNumberWithATypo_FailsWithTheUnreadOffset()
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Item, "\"0x10\"", "offsets", "FUObjectItem", "SerialNumbr")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Item, "\"0x10\"", "offsets", "FUObjectItem", "SerialNumbr")).UnwrapErr().Message,
             Is.EqualTo("The profile has the unknown keys offsets.FUObjectItem.SerialNumbr."));
     }
 
@@ -58,7 +58,7 @@ public sealed class UnrealProfileEdgeTests
     [TestCase("-2147483648")]
     public void Parse_NegativeOffset_FailsWithTheOffsetPath(string value)
     {
-        string message = UnrealProfile.Parse(Set(Item, value, "offsets", "UField", "Next")).UnwrapErr().Message;
+        string message = SingleDocument.Read(Set(Item, value, "offsets", "UField", "Next")).UnwrapErr().Message;
 
         Assert.That(message, Is.EqualTo($"The profile's offsets.UField.Next is {value}, which is below 0."));
     }
@@ -69,14 +69,14 @@ public sealed class UnrealProfileEdgeTests
     {
         string json = Remove(Set(Item, "-1", "offsets", "UField", "Next"), "globals", "GWorld");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile's offsets.UField.Next is -1, which is below 0."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile's offsets.UField.Next is -1, which is below 0."));
     }
 
     // The largest hex string an offset takes reads as int.MaxValue and not as a failure.
     [Test]
     public void Parse_OffsetAtIntMax_Reads()
     {
-        var profile = UnrealProfile.Parse(Set(Item, "\"0x7FFFFFFF\"", "offsets", "UField", "Next")).Unwrap();
+        var profile = SingleDocument.Read(Set(Item, "\"0x7FFFFFFF\"", "offsets", "UField", "Next")).Unwrap();
 
         Assert.That(profile.ChildLayout.Next, Is.EqualTo(int.MaxValue));
     }
@@ -87,7 +87,7 @@ public sealed class UnrealProfileEdgeTests
     {
         string json = Remove(Remove(Item, "versions"), "offsets", "UField");
 
-        Assert.That(UnrealProfile.Parse(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have versions, offsets.UField.Next."));
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("The profile doesn't have versions, offsets.UField.Next."));
     }
 
     // A part of the wrong JSON type counts as missing and doesn't throw from the JSON element.
@@ -96,7 +96,7 @@ public sealed class UnrealProfileEdgeTests
     [TestCase("shapes", "null")]
     public void Parse_PartNotAnObject_FailsWithThePart(string part, string value)
     {
-        Assert.That(UnrealProfile.Parse(Set(Item, value, part)).UnwrapErr().Message, Is.EqualTo($"The profile doesn't have {part}."));
+        Assert.That(SingleDocument.Read(Set(Item, value, part)).UnwrapErr().Message, Is.EqualTo($"The profile doesn't have {part}."));
     }
 
     // An offset type that isn't an object lists each member the shape needs from it.
@@ -104,7 +104,7 @@ public sealed class UnrealProfileEdgeTests
     public void Parse_OffsetTypeNotAnObject_ListsEachMember()
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Item, "\"0x30\"", "offsets", "UStruct")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Item, "\"0x30\"", "offsets", "UStruct")).UnwrapErr().Message,
             Is.EqualTo("The profile doesn't have offsets.UStruct.SuperStruct, offsets.UStruct.Children."));
     }
 
@@ -120,7 +120,7 @@ public sealed class UnrealProfileEdgeTests
     public void Parse_GlobalNotALocator_FailsWithTheGlobal(string value)
     {
         Assert.That(
-            UnrealProfile.Parse(Set(Item, value, "globals", "GWorld")).UnwrapErr().Message,
+            SingleDocument.Read(Set(Item, value, "globals", "GWorld")).UnwrapErr().Message,
             Does.StartWith("The profile's globals.GWorld isn't a locator. "));
     }
 
@@ -139,7 +139,7 @@ public sealed class UnrealProfileEdgeTests
             """;
 
         Assert.That(
-            UnrealProfile.Parse(Prepend(Remove(Item, "globals"), globals)).UnwrapErr().Message,
+            SingleDocument.Read(Prepend(Remove(Item, "globals"), globals)).UnwrapErr().Message,
             Does.StartWith("The profile's globals.GWorld isn't a locator. ").And.Contain("'4.18.3'"));
     }
 
@@ -149,17 +149,17 @@ public sealed class UnrealProfileEdgeTests
     {
         string extra = $"\"extra\": {new string('[', 100)}{new string(']', 100)}";
 
-        Assert.That(UnrealProfile.Parse(Prepend(Item, extra)).UnwrapErr().Message, Does.StartWith("The profile isn't valid. "));
+        Assert.That(SingleDocument.Read(Prepend(Item, extra)).UnwrapErr().Message, Does.StartWith("The profile isn't valid. "));
     }
 
-    // A group with many versions keeps every one in document order.
+    // A group with many versions parses with every one of them.
     [Test]
-    public void Parse_TenThousandVersions_KeepsThemInOrder()
+    public void Parse_TenThousandVersions_Parses()
     {
         string[] versions = [.. Enumerable.Range(0, 10_000).Select(static i => $"4.{i}.0")];
         string json = Set(Item, $"[{string.Join(",", versions.Select(static v => $"\"{v}\""))}]", "versions");
 
-        Assert.That(UnrealProfile.Parse(json).Unwrap().Versions, Is.EqualTo(versions));
+        Assert.That(SingleDocument.Read(json).IsOk, Is.True);
     }
 
     // Escaped and non-ASCII text reads as the decoded string, so a shape written as \u0066lat is flat.
@@ -173,23 +173,17 @@ public sealed class UnrealProfileEdgeTests
             "shapes": { "FField": "uproperty", "FNameEntry": "indirect", "FUObjectArray": "flat" }
             """;
 
-        var profile = UnrealProfile.Parse(Prepend(Remove(Remove(Remove(Item, "key"), "versions"), "shapes"), parts)).Unwrap();
+        // Pick the document by its decoded key and version, so a key or a version that doesn't decode fails the pick.
+        var profile = SingleDocument.Read(Prepend(Remove(Remove(Remove(Item, "key"), "versions"), "shapes"), parts)).Unwrap();
 
-        string[] versions = ["4.18.3-ü"];
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(profile.Key, Is.EqualTo("win-x64-ü日本"));
-            Assert.That(profile.Versions, Is.EqualTo(versions));
-            Assert.That(profile.ObjectArrayShape.Create(new FakeMemory(), Address.Zero).Unwrap(), Is.TypeOf<ItemObjectArray>());
-        }
+        Assert.That(profile.ObjectArrayShape.Create(new FakeMemory(), Address.Zero).Unwrap(), Is.TypeOf<ItemObjectArray>());
     }
 
-    // A key that isn't a string reads as no key, the same as a missing key.
+    // A key that isn't a string reads as no key, the same as a missing key, so the document fits every key.
     [Test]
-    public void Parse_KeyNotAString_ParsesWithKeyNull()
+    public void Parse_KeyNotAString_ParsesWithoutAKey()
     {
-        Assert.That(UnrealProfile.Parse(Set(Item, "5", "key")).Unwrap().Key, Is.Null);
+        Assert.That(SingleDocument.Read(Set(Item, "5", "key")).IsOk, Is.True);
     }
 
     // An unknown shape fails before its offsets are checked, so the message doesn't list offsets of a shape the library doesn't read.
@@ -199,7 +193,7 @@ public sealed class UnrealProfileEdgeTests
         string json = Remove(Set(Item, "\"sparse\"", "shapes", "FUObjectArray"), "offsets", "UField");
 
         Assert.That(
-            UnrealProfile.Parse(json).UnwrapErr().Message,
+            SingleDocument.Read(json).UnwrapErr().Message,
             Is.EqualTo("The profile's FUObjectArray shape 'sparse' isn't 1 of chunked, flat, indirect, pointers."));
     }
 

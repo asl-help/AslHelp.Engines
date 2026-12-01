@@ -24,6 +24,7 @@ internal sealed class FakeMemory : IMemoryReader
     private const int ObjectSize = 0x100;
     private const int PoolBlockSize = 0x2_0000;
 
+    private readonly Dictionary<Address, Action> _afterRead = [];
     private readonly List<(Address Start, byte[] Bytes)> _blocks = [];
     private readonly HashSet<Address> _failing = [];
     private readonly Dictionary<Address, int> _readsAt = [];
@@ -39,7 +40,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Adds a block of readable bytes.
     /// </summary>
-    /// <param name="start">The address of the 1st byte.</param>
+    /// <param name="start">The address of the first byte.</param>
     /// <param name="bytes">The bytes, which later writes change.</param>
     public void Add(Address start, byte[] bytes)
     {
@@ -155,7 +156,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Adds a block of pointers, such as a chunk table or a chunk of entry pointers.
     /// </summary>
-    /// <param name="start">The address of the 1st pointer.</param>
+    /// <param name="start">The address of the first pointer.</param>
     /// <param name="pointers">The pointers.</param>
     public void AddPointers(Address start, params Address[] pointers)
     {
@@ -260,7 +261,7 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Adds a block of items, with every byte beside the object pointers set, so a read at the wrong offset returns another address.
     /// </summary>
-    /// <param name="start">The address of the 1st item.</param>
+    /// <param name="start">The address of the first item.</param>
     /// <param name="item">The offsets inside an item.</param>
     /// <param name="objects">The object pointer of each item.</param>
     public void AddObjectItems(Address start, ObjectItemLayout item, params Address[] objects)
@@ -282,10 +283,12 @@ internal sealed class FakeMemory : IMemoryReader
     /// <remarks>
     ///     Writes the operand relative to the end of the instruction for 8-byte pointers and as the absolute address for 4-byte pointers.
     /// </remarks>
-    /// <param name="instruction">The address of the 1st byte of the instruction.</param>
+    /// <param name="instruction">The address of the first byte of the instruction.</param>
     /// <param name="opcode">The bytes in front of the 4-byte operand.</param>
     /// <param name="global">The address of the global.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains the instruction.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains the instruction.
+    /// </exception>
     public void WriteGlobalReference(Address instruction, byte[] opcode, Address global)
     {
         opcode.CopyTo(BytesAt(instruction, opcode.Length));
@@ -303,7 +306,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// <typeparam name="T">The type of the value.</typeparam>
     /// <param name="address">The address of the value.</param>
     /// <param name="value">The value.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void Write<T>(Address address, T value)
         where T : unmanaged
     {
@@ -316,9 +321,11 @@ internal sealed class FakeMemory : IMemoryReader
     /// <summary>
     ///     Writes UTF-16 text without a terminator into the block that contains <paramref name="address"/>.
     /// </summary>
-    /// <param name="address">The address of the 1st character.</param>
+    /// <param name="address">The address of the first character.</param>
     /// <param name="text">The text.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void WriteUtf16(Address address, string text)
     {
         byte[] bytes = Encoding.Unicode.GetBytes(text);
@@ -330,7 +337,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// </summary>
     /// <param name="address">The address of the value.</param>
     /// <param name="value">The value.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void WriteInt32(Address address, int value)
     {
         BinaryPrimitives.WriteInt32LittleEndian(BytesAt(address, sizeof(int)), value);
@@ -341,7 +350,9 @@ internal sealed class FakeMemory : IMemoryReader
     /// </summary>
     /// <param name="address">The address of the pointer.</param>
     /// <param name="value">The pointer.</param>
-    /// <exception cref="ArgumentOutOfRangeException">No block contains <paramref name="address"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     No block contains <paramref name="address"/>.
+    /// </exception>
     public void WritePointer(Address address, Address value)
     {
         // Write the low bytes of 8, so a 4-byte pointer gets the low half of the value.
@@ -359,12 +370,48 @@ internal sealed class FakeMemory : IMemoryReader
         _failing.Add(address);
     }
 
+    /// <summary>
+    ///     Runs <paramref name="action"/> once, right after the first read that starts at <paramref name="address"/>,
+    ///     like a game that changes its memory between 2 reads of a reader.
+    /// </summary>
+    /// <param name="address">The address of the first byte of the read.</param>
+    /// <param name="action">The change, like a write of a new data pointer.</param>
+    public void AfterRead(Address address, Action action)
+    {
+        _afterRead.Add(address, action);
+    }
+
     /// <inheritdoc/>
     public Result Read(Address address, Span<byte> buffer)
     {
         Reads++;
         _readsAt[address] = ReadsAt(address) + 1;
 
+        var read = ReadBlocks(address, buffer);
+
+        if (_afterRead.TryGetValue(address, out var action))
+        {
+            _afterRead.Remove(address);
+            action();
+        }
+
+        return read;
+    }
+
+    /// <summary>
+    ///     Gets the number of reads that started at <paramref name="address"/>.
+    /// </summary>
+    /// <param name="address">The address of the first byte of a read.</param>
+    /// <returns>
+    ///     The number of reads.
+    /// </returns>
+    public int ReadsAt(Address address)
+    {
+        return _readsAt.TryGetValue(address, out int reads) ? reads : 0;
+    }
+
+    private Result ReadBlocks(Address address, Span<byte> buffer)
+    {
         foreach (var failing in _failing)
         {
             long at = failing - address;
@@ -388,18 +435,6 @@ internal sealed class FakeMemory : IMemoryReader
         }
 
         return new UnreadableError(address);
-    }
-
-    /// <summary>
-    ///     Gets the number of reads that started at <paramref name="address"/>.
-    /// </summary>
-    /// <param name="address">The address of the 1st byte of a read.</param>
-    /// <returns>
-    ///     The number of reads.
-    /// </returns>
-    public int ReadsAt(Address address)
-    {
-        return _readsAt.TryGetValue(address, out int reads) ? reads : 0;
     }
 
     private Span<byte> BytesAt(Address address, int length)

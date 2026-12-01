@@ -24,7 +24,7 @@ public sealed class SetKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> IntSet => _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet");
+    private IMemberPath IntSet => _game.GWorld.Member("GameMode").Member("Data").Member("IntSet");
 
     [SetUp]
     public void SetUp()
@@ -33,7 +33,7 @@ public sealed class SetKindTests(
         _game = _fakeGame.Attach();
     }
 
-    // The 4th slot is free, so the set has 11, 22 and 33 and its count is the 4 slots minus the free slot.
+    // The fourth slot is free, so the set has 11, 22 and 33 and its count is the 4 slots minus the free slot.
     [Test]
     public void Read_SetWithFreeSlot_SkipsTheFreeSlot()
     {
@@ -42,7 +42,7 @@ public sealed class SetKindTests(
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").Read<HashSet<int>>().Unwrap(),
+                _game.GWorld.Member("GameMode").Member("Data").Member("IntSet").Read<HashSet<int>>().Unwrap(),
                 Is.EquivalentTo(expected));
             Assert.That(IntSet.Count.Read<int>().Unwrap(), Is.EqualTo(3));
         }
@@ -83,20 +83,8 @@ public sealed class SetKindTests(
         HashSet<int> expected = [11, 44];
 
         Assert.That(
-            _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").Read<HashSet<int>>().Unwrap(),
+            _game.GWorld.Member("GameMode").Member("Data").Member("IntSet").Read<HashSet<int>>().Unwrap(),
             Is.EquivalentTo(expected));
-    }
-
-    // A bound passed at attach replaces the 1024 for the slots too.
-    [Test]
-    public void Element_MoreSlotsThanPassedBound_FailsWithThatBound()
-    {
-        var game = _fakeGame.Attach(new ValueBounds { MaxElements = 2 });
-        _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntSetOffset + 0x8, 3);
-
-        Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").Item(11).Read<bool>().UnwrapErr().Message,
-            Does.EndWith("IntSet has 3 slots, past the limit of 2."));
     }
 
     // 1025 slots is past the bound, so a lookup fails before it reads any slot.
@@ -113,7 +101,7 @@ public sealed class SetKindTests(
     public void CreateWatcher_SameSetTwice_KeepsTheSet()
     {
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").Value<HashSet<int>>().Unwrap().CreateWatcher(ticks);
+        var watcher = _game.GWorld.Member("GameMode").Member("Data").Member("IntSet").CreateWatcher<HashSet<int>>(ticks);
         var first = watcher.Current;
         ticks.Value++;
 
@@ -124,19 +112,20 @@ public sealed class SetKindTests(
         }
     }
 
-    // A path key can't be an address, so an index on a set of objects is the position among the used slots and skips the free slot.
+    // A path key can't be an address, so a set of objects reads whole and a step through a key on it fails with the key type.
     [Test]
-    public void Item_SetOfObjects_StepsIntoTheObjectAtThePosition()
+    public void Item_SetOfObjects_FailsWithTheKeyType()
     {
-        var objectSet = _game.GWorld.Path.Member("GameMode").Member("Data").Member("ObjectSet");
+        var objectSet = _game.GWorld.Member("GameMode").Member("Data").Member("ObjectSet");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(objectSet.Item(1).Member("Hp").Read<int>().Unwrap(), Is.EqualTo(500));
-            Assert.That(objectSet.Item(1).Read().Unwrap(), Is.EqualTo(_fakeGame.OtherData));
             Assert.That(
                 objectSet.Read().Unwrap(),
                 Is.EquivalentTo((Address[])[_fakeGame.Data, _fakeGame.OtherData]).And.InstanceOf<HashSet<Address>>());
+            Assert.That(
+                objectSet.Item(1).Member("Hp").Read<int>().UnwrapErr().Message,
+                Does.EndWith("The keys of ObjectSet are Address, which the key 1 can't match."));
         }
     }
 
@@ -147,7 +136,7 @@ public sealed class SetKindTests(
         var game = _fakeGame.Attach(Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", "FScriptBitArray"));
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("IntSet").Item(11).Read<bool>().UnwrapErr().Message,
+            game.GWorld.Member("GameMode").Member("Data").Member("IntSet").Item(11).Read<bool>().UnwrapErr().Message,
             Does.EndWith(
                 "Can't read SetProperty: the profile doesn't have offsets.FScriptBitArray.AllocatorInstance, offsets.FScriptBitArray.NumBits."));
     }

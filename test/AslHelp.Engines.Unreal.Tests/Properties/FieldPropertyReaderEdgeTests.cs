@@ -11,7 +11,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Properties;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class FieldPropertyReaderEdgeTests(
+internal sealed class FieldPropertyReaderEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     int superStruct,
@@ -80,7 +80,7 @@ public sealed class FieldPropertyReaderEdgeTests(
 
     private Address TopOfAddressRange => new(memoryLayout.PointerSize == sizeof(ulong) ? ulong.MaxValue : uint.MaxValue);
 
-    // Taking only the 1st property reads just the list pointer, because a caller can stop early.
+    // Taking only the first property reads just the list pointer, because a caller can stop early.
     [Test]
     public void PropertiesOf_FirstOnly_ReadsOnlyTheListPointer()
     {
@@ -502,7 +502,7 @@ public sealed class FieldPropertyReaderEdgeTests(
         return memory;
     }
 
-    // Gives Pawn a chain of 3 properties that ends in a null pointer.
+    // Adds a chain of 3 properties to Pawn that ends in a null pointer.
     private FakeMemory MemoryWithChain()
     {
         var memory = MemoryWithStructs();

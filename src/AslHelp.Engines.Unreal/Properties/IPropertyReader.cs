@@ -7,7 +7,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// <summary>
 ///     Provides reads of the properties of a struct from 1 storage shape.
 /// </summary>
-public interface IPropertyReader
+internal interface IPropertyReader
 {
     /// <summary>
     ///     Enumerates the properties that <paramref name="type"/> declares itself in chain order.
@@ -16,7 +16,7 @@ public interface IPropertyReader
     ///     Leaves out the properties of the super structs. <see cref="StructReader.SuperOf"/> reads the next struct to enumerate.
     ///     Reads each property when the enumeration moves to it, so a caller can stop early.
     ///     Stops at <see cref="Address.Zero"/> and fails after 4096 fields, because a damaged chain can loop.
-    ///     Ends at the 1st read that fails, with the failure as the last item.
+    ///     Ends at the first read that fails, with the failure as the last item.
     /// </remarks>
     /// <param name="type">The address of the struct.</param>
     /// <returns>

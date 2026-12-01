@@ -155,7 +155,7 @@ public sealed class UdkFixtureCheckTests(
         _image.Memory.WritePointer(Filler + layout.Next, FixtureField);
         _image.Memory.WritePointer(FixtureClass + layout.Children, Filler);
 
-        Assert.That(MeasureError(), Does.StartWith(UdkSR.FixtureChildrenUnreadable).And.Contain($"The 1st field at {Filler} of the struct at {FixtureClass}"));
+        Assert.That(MeasureError(), Does.StartWith(UdkSR.FixtureChildrenUnreadable).And.Contain($"The first field at {Filler} of the struct at {FixtureClass}"));
     }
 
     // A chain that loops fails at the limit of the reader, so a damaged class fails the row and does not hang it.

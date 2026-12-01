@@ -32,6 +32,17 @@ public sealed class BoolKindTests(
         _game = _fakeGame.Attach();
     }
 
+    // A field mask of 0 fails the bind with the mask, because a real one is 0xFF or the bit of a bitfield and every read would be false.
+    [Test]
+    public void Read_FieldMaskZero_FailsWithTheFieldMask()
+    {
+        var fieldMask = _fakeGame.PropertyAddress("bFirst") + FakeGame.BoolFieldMaskOffset;
+        _fakeGame.Memory.Write<byte>(fieldMask, 0);
+
+        Assert.That(
+            _game.GWorld.Member("GameMode").Member("Data").Member("bFirst").Read<bool>().UnwrapErr().Message,
+            Does.EndWith($"The field mask of bFirst at {fieldMask} is 0, which has no bit. Check FieldMask of BoolProperty in the profile (0x73)."));
+    }
     // A native bool has the field mask 0xFF, so any set bit of its byte reads true and 0 reads false.
     [Test]
     public void Read_NativeBool_ReadsTrueAndFalse()
@@ -58,7 +69,7 @@ public sealed class BoolKindTests(
             Is.EqualTo((true, false, true)));
     }
 
-    // bFourth has the byte offset 1 and its mask is clear in the 1st byte, so a read of the 1st byte would give false.
+    // bFourth has the byte offset 1 and its mask is clear in the first byte, so a read of the first byte would return false.
     [Test]
     public void Read_BitfieldInSecondByte_UsesByteOffset()
     {
@@ -102,8 +113,8 @@ public sealed class BoolKindTests(
         }
     }
 
-    private static Result<IMemberPath> Data(UnrealGame game)
+    private static IMemberPath Data(UnrealGame game)
     {
-        return game.GWorld.Path.Member("GameMode").Member("Data");
+        return game.GWorld.Member("GameMode").Member("Data");
     }
 }

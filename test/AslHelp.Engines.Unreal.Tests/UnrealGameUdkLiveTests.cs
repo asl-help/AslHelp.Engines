@@ -1,7 +1,6 @@
 using AslHelp.Engines.Errors;
 using AslHelp.Engines.Profiles;
 using AslHelp.Memory;
-using AslHelp.Memory.Remote;
 using NUnit.Framework;
 using System;
 using System.Diagnostics;
@@ -9,10 +8,10 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
-using System.Threading;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
+// Starts the server once for all the tests, because a start takes up to a minute and every test only reads.
 [Platform("Win")]
 [SupportedOSPlatform("windows")]
 public sealed class UnrealGameUdkLiveTests
@@ -21,7 +20,6 @@ public sealed class UnrealGameUdkLiveTests
     private const string ExecutableName = "UDK.exe";
     private const string LogPath = @"UDKGame\Logs\Launch.log";
     private const string MapsPath = @"UDKGame\Content\Maps";
-    private const int MaxStarts = 3;
 
     // Set FIXTURES_UNREAL3_PLAYER to the folder of a UDK player to attach to it.
     private const string PlayerVariable = "FIXTURES_UNREAL3_PLAYER";
@@ -31,8 +29,33 @@ public sealed class UnrealGameUdkLiveTests
 
     private const string ReadyLine = "ScriptLog: Fixture ready";
 
-    private static readonly TimeSpan _readyPollInterval = TimeSpan.FromMilliseconds(250);
-    private static readonly TimeSpan _readyTimeout = TimeSpan.FromMinutes(2);
+    private StartedPlayer? _started;
+
+    [OneTimeSetUp]
+    public void StartPlayer()
+    {
+        string? player = Environment.GetEnvironmentVariable(PlayerVariable);
+
+        Assume.That(player is not null && Directory.Exists(player), $"Set {PlayerVariable} to a UDK player folder to run this test.");
+
+        string directory = Path.Combine(player!, BinariesPath);
+        string logPath = Path.Combine(player!, LogPath);
+        string arguments = $"server {FirstMap(player!)}?game=Fixture.FixtureGame -unattended -nullrhi -FORCELOGFLUSH";
+        ProcessStartInfo startInfo = new(Path.Combine(directory, ExecutableName), arguments)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = directory,
+        };
+
+        // Delete the log of an earlier run before each start, because its ready line would count as this run's.
+        _started = new StartedPlayer(startInfo, () => File.Delete(logPath), _ => HasReadyLine(logPath), $"'{ReadyLine}'");
+    }
+
+    [OneTimeTearDown]
+    public void StopPlayer()
+    {
+        _started?.Dispose();
+    }
 
     // The real player's GWorld points at an object of the class World once the fixture logs its ready line.
     [Test]
@@ -40,7 +63,7 @@ public sealed class UnrealGameUdkLiveTests
     {
         WithAttachedPlayer(game =>
         {
-            var world = game.GWorld.Path.Read<Address>().Unwrap();
+            var world = game.GWorld.Read<Address>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
@@ -68,30 +91,29 @@ public sealed class UnrealGameUdkLiveTests
         });
     }
 
-    // A direct read gives the value of a watcher, boxed or typed and with the name in any case.
+    // A direct read returns the value of a watcher, boxed or typed and with the name in any case.
     [Test]
     public void Read_RealPlayerIntValueInAnyCase_EqualsTheWatcherValue()
     {
         WithAttachedPlayer(game =>
         {
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
-            var watcher = data.Member("IntValue").Value<int>().Unwrap().CreateWatcher(new ManualTicks());
+            var watcher = data.Member("IntValue").CreateWatcher<int>(new ManualTicks());
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(data.Member("IntValue").Read().Unwrap(), Is.EqualTo(watcher.Current));
                 Assert.That(data.Member("intvalue").Read<int>().Unwrap(), Is.EqualTo(1337));
-                Assert.That(data.Member("IntValue").Unwrap().IsChecked, Is.True);
             }
         });
     }
 
-    // Neither FixtureData nor a derived class has Hpp, so the typo fails on the step as a shape mismatch.
+    // FixtureData doesn't have Hpp, so a read of the typo fails as a shape mismatch.
     [Test]
-    public void Member_RealPlayerTypo_FailsWithAShapeMismatch()
+    public void Read_RealPlayerTypo_FailsWithAShapeMismatch()
     {
         WithAttachedPlayer(game => Assert.That(
-            game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path.Member("Hpp").UnwrapErr(),
+            game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path.Member("Hpp").Read().UnwrapErr(),
             Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True));
     }
 
@@ -101,12 +123,11 @@ public sealed class UnrealGameUdkLiveTests
     {
         WithAttachedPlayer(game =>
         {
-            var dataClass = game.FindClass("FixtureData").Unwrap();
-            var data = dataClass.GetInstances().Unwrap().Single().Address;
+            var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
 
             T read<T>(string name)
             {
-                return game.Read<T>(data, dataClass.FindProperty(name).Unwrap()).Unwrap();
+                return data.Member(name).Read<T>().Unwrap();
             }
 
             using (Assert.EnterMultipleScope())
@@ -122,21 +143,21 @@ public sealed class UnrealGameUdkLiveTests
         });
     }
 
-    // On 2 ticks, 30 watchers of 1 counter that share the root at FixtureData give what a watcher of its own counter reads.
+    // On 2 ticks, 30 watchers of 1 counter that share the root at FixtureData read the same values as a watcher of its own counter.
     [Test]
-    public void CreateWatcher_RealPlayer_WatchersWithSharedStepsGiveTheValuesOfSingleReads()
+    public void CreateWatcher_RealPlayer_WatchersWithSharedStepsReadTheValuesOfSingleReads()
     {
         WithAttachedPlayer(game =>
         {
             string[] names = ["IntValue", "FloatValue", "BoolValue", "bFirst", "bSecond", "Kind", "StringValue", "NameValue"];
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
             ManualTicks ticks = new();
-            var watchers = Enumerable.Range(0, 30).Select(index => data.Member(names[index % names.Length]).Unwrap().CreateWatcher(ticks)).ToArray();
+            var watchers = Enumerable.Range(0, 30).Select(index => data.Member(names[index % names.Length]).CreateWatcher(ticks)).ToArray();
 
             object?[] first = [.. watchers.Select(static watcher => watcher.Current)];
             ticks.Value++;
             object?[] single = [.. Enumerable.Range(0, 30).Select(index =>
-                data.Member(names[index % names.Length]).Unwrap().CreateWatcher(new ManualTicks()).Current)];
+                data.Member(names[index % names.Length]).CreateWatcher(new ManualTicks()).Current)];
 
             using (Assert.EnterMultipleScope())
             {
@@ -153,39 +174,35 @@ public sealed class UnrealGameUdkLiveTests
     {
         WithAttachedPlayer(game =>
         {
-            var dataClass = game.FindClass("FixtureData").Unwrap();
-            var data = dataClass.GetInstances().Unwrap().Single().Address;
-            var coord = dataClass.FindProperty("Coord").Unwrap().Bind().Unwrap().Step(game.Memory, data).Unwrap();
+            var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
 
-            Assert.That(game.Read<int>(coord.Address, coord.StructType!.FindProperty("X").Unwrap()).Unwrap(), Is.EqualTo(7));
+            Assert.That(data.Member("Coord").Member("X").Read<int>().Unwrap(), Is.EqualTo(7));
         });
     }
 
-    // The arrays read through FScriptArray with the measured UArrayProperty.Inner. Position reads as its 3 floats.
+    // The arrays read through FScriptArray with the measured UArrayProperty.Inner. Position reads as a struct value of 3 floats.
     [Test]
     public void Read_RealPlayer_ReadsArraysAndPositionOfFixtureData()
     {
         WithAttachedPlayer(game =>
         {
-            var dataClass = game.FindClass("FixtureData").Unwrap();
-            var data = dataClass.GetInstances().Unwrap().Single().Address;
+            var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
             int[] intArray = [100, 200, 300];
             string[] stringArray = ["a", "b", "c"];
-            int[][] coordArray = [[1, 2], [3, 4]];
-            float[] position = [1f, 2f, 3f];
+            object[][] coordArray = [[1, 2], [3, 4]];
 
             T read<T>(string name)
             {
-                return game.Read<T>(data, dataClass.FindProperty(name).Unwrap()).Unwrap();
+                return data.Member(name).Read<T>().Unwrap();
             }
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(read<int[]>("IntArray"), Is.EqualTo(intArray));
                 Assert.That(read<string[]>("StringArray"), Is.EqualTo(stringArray));
-                Assert.That(read<int[][]>("CoordArray"), Is.EqualTo(coordArray));
+                Assert.That(read<StructValue[]>("CoordArray").Select(static coord => coord.Values), Is.EqualTo(coordArray));
                 Assert.That(read<Address[]>("Items"), Has.Length.EqualTo(2).And.None.EqualTo(Address.Zero));
-                Assert.That(read<float[]>("Position"), Is.EqualTo(position));
+                Assert.That(read<StructValue>("Position").Values, Is.EqualTo([1f, 2f, 3f]));
             }
         });
     }
@@ -197,7 +214,7 @@ public sealed class UnrealGameUdkLiveTests
         WithAttachedPlayer(game =>
         {
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single().Path;
-            var position = data.Member("Position").Unwrap().CreateWatcher(new ManualTicks()).Current as StructValue;
+            var position = data.Member("Position").CreateWatcher(new ManualTicks()).Current as StructValue;
 
             using (Assert.EnterMultipleScope())
             {
@@ -234,27 +251,32 @@ public sealed class UnrealGameUdkLiveTests
         {
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(game.ClassOf(game.GEngine.Path.Read<Address>().Unwrap()).Unwrap().Name, Is.EqualTo("GameEngine"));
-                Assert.That(game.GEngine.Path.Member("TinyFontName").Read<string>().Unwrap(), Is.EqualTo("EngineFonts.TinyFont"));
+                Assert.That(game.ClassOf(game.GEngine.Read<Address>().Unwrap()).Unwrap().Name, Is.EqualTo("GameEngine"));
+                Assert.That(game.GEngine.Member("TinyFontName").Read<string>().Unwrap(), Is.EqualTo("EngineFonts.TinyFont"));
             }
         });
     }
 
     // UDK.exe stamps its engine build, so detection reads a release that the document of the player's release lists too. Releases that
-    // share a build read as the 1st of them, which the same document lists.
+    // share a build read as the first of them, which the same document lists.
     [Test]
-    public void Attach_RealPlayerWithoutAProfile_DetectsTheVersionAndPicksTheDocument()
+    public void Attach_RealPlayerWithTheDetectedTarget_PicksTheDocumentOfItsRelease()
     {
         WithPlayer((memory, module) =>
         {
-            var game = UnrealGame.Attach(memory, module, ProfileGuessHandling.Disallow).Unwrap();
+            var target = UnrealTarget.Detect(memory, module).Unwrap();
+            var catalog = UnrealProfile.CreateCatalog();
+            var selection = catalog.Select(target).Unwrap();
+            var release = catalog.Select(target with { Version = UnrealTarget.ParseVersion(PlayerVersion())! }).Unwrap();
+            var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
             var data = game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single();
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(game.Selection!.Target.Engine, Is.EqualTo(UnrealTarget.Unreal3));
-                Assert.That(game.Selection.Entry.Profile.Versions, Does.Contain(PlayerVersion()).And.Contain(game.Selection.Target.Version.Text));
-                Assert.That(game.Selection.Match, Is.EqualTo(ProfileMatch.Listed));
+                Assert.That(target.Engine, Is.EqualTo(UnrealTarget.Unreal3));
+                Assert.That(selection.Version, Is.EqualTo(target.Version));
+                Assert.That((release.Source, release.Version.Text), Is.EqualTo((selection.Source, PlayerVersion())));
+                Assert.That(selection.IsExact, Is.True);
                 Assert.That(data.Path.Member("IntValue").Read<int>().Unwrap(), Is.EqualTo(1337));
             }
         });
@@ -269,7 +291,7 @@ public sealed class UnrealGameUdkLiveTests
     }
 
     // Parse the profile of FIXTURES_UNREAL3_PROFILE and attach with it to the started server.
-    private static void WithAttachedPlayer(Action<UnrealGame> test)
+    private void WithAttachedPlayer(Action<UnrealGame> test)
     {
         string? profilePath = Environment.GetEnvironmentVariable(ProfileVariable);
 
@@ -277,68 +299,18 @@ public sealed class UnrealGameUdkLiveTests
             profilePath is not null && File.Exists(profilePath),
             $"Set {ProfileVariable} to the profile document of that player to run this test.");
 
-        var profile = UnrealProfile.Parse(File.ReadAllText(profilePath!)).Unwrap();
+        var profile = SingleDocument.Read(File.ReadAllText(profilePath!)).Unwrap();
 
         WithPlayer((memory, module) => test(UnrealGame.Attach(memory, module, profile).Unwrap()));
     }
 
-    // Start the server on the 1st map, wait for its ready line, run the test, then kill the server.
-    // Start again up to 3 times, because another test run can use the same player.
-    private static void WithPlayer(Action<IMemoryReader, MemoryModule> test)
+    private void WithPlayer(Action<IMemoryReader, MemoryModule> test)
     {
-        string? player = Environment.GetEnvironmentVariable(PlayerVariable);
-
-        Assume.That(player is not null && Directory.Exists(player), $"Set {PlayerVariable} to a UDK player folder to run this test.");
-
-        string directory = Path.Combine(player!, BinariesPath);
-        string logPath = Path.Combine(player!, LogPath);
-        string arguments = $"server {FirstMap(player!)}?game=Fixture.FixtureGame -unattended -nullrhi -FORCELOGFLUSH";
-        ProcessStartInfo startInfo = new(Path.Combine(directory, ExecutableName), arguments)
-        {
-            UseShellExecute = false,
-            WorkingDirectory = directory,
-        };
-
-        for (int attempt = 1; ; attempt++)
-        {
-            // Delete the log of an earlier run, because its ready line would count as this run's.
-            if (File.Exists(logPath))
-            {
-                File.Delete(logPath);
-            }
-
-            using var process = Process.Start(startInfo)!;
-
-            try
-            {
-                if (!WaitForReadyLine(process, logPath))
-                {
-                    string message = process.HasExited
-                        ? $"The player exited before it logged '{ReadyLine}', {MaxStarts} starts."
-                        : $"The player didn't log '{ReadyLine}' within {_readyTimeout}, {MaxStarts} starts.";
-
-                    Assert.That(attempt, Is.LessThan(MaxStarts), message);
-                    continue;
-                }
-
-                using var memory = RemoteProcessMemory.Open(process).Unwrap();
-                test(memory, memory.GetModule(ExecutableName).Unwrap());
-                return;
-            }
-            finally
-            {
-                // Skip the kill of a player that already exited, because Kill throws for it on .NET Framework.
-                if (!process.HasExited)
-                {
-                    process.Kill();
-                }
-
-                process.WaitForExit();
-            }
-        }
+        Assert.That(_started, Is.Not.Null, "The player didn't start.");
+        _started!.Run(test);
     }
 
-    // Take the 1st map in ordinal order of its path, like the fixtures tool does.
+    // Take the first map in ordinal order of its path, like the fixtures tool does.
     private static string FirstMap(string player)
     {
         string first = Directory.GetFiles(Path.Combine(player, MapsPath), "*.udk", SearchOption.AllDirectories)
@@ -368,23 +340,5 @@ public sealed class UnrealGameUdkLiveTests
         }
 
         return false;
-    }
-
-    // Wait for the ready line and return false when the player exits before it or doesn't log it in time.
-    private static bool WaitForReadyLine(Process process, string logPath)
-    {
-        var clock = Stopwatch.StartNew();
-
-        while (!HasReadyLine(logPath))
-        {
-            if (process.HasExited || clock.Elapsed > _readyTimeout)
-            {
-                return false;
-            }
-
-            Thread.Sleep(_readyPollInterval);
-        }
-
-        return true;
     }
 }

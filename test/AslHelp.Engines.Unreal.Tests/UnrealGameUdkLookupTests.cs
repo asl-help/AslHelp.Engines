@@ -29,7 +29,7 @@ public sealed class UnrealGameUdkLookupTests
         Assert.That(_game.FindPackage("engine").Unwrap().Name, Is.EqualTo("Engine"));
     }
 
-    // The class of a package is the class of the game, so both lookups give 1 instance.
+    // The class of a package is the class of the game, so both lookups return 1 instance.
     [Test]
     public void FindClass_ClassOfThePackage_ReturnsTheClassOfTheGame()
     {

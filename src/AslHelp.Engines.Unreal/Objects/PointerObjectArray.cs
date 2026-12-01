@@ -10,6 +10,8 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// </summary>
 /// <remarks>
 ///     Reads the memory on every call, because the engine moves the data when the array grows.
+///     An enumeration reads the data pointer again after each block of 1024 pointers and a read of 1 slot after the slot,
+///     and goes on in the new data when it moved, because the engine can grow the array while a search reads it.
 /// </remarks>
 /// <param name="memory">The memory to read from.</param>
 /// <param name="array">
@@ -21,7 +23,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// </exception>
 public sealed class PointerObjectArray(
     IMemoryReader memory,
-    Address array) : IObjectArray
+    Address array) : IObjectArray, IObjectItemArray
 {
     private readonly Address _array = array;
     private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
@@ -53,11 +55,11 @@ public sealed class PointerObjectArray(
 
         if (!_memory.ReadPointer(_array).TryUnwrap(out var data, out error))
         {
-            yield return ObjectArrayError.DataUnreadable(_array, _array, error);
+            yield return ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, _array, error);
             yield break;
         }
 
-        foreach (var slot in ObjectSlots.Read(_memory, _array, data, total, _pointerItem))
+        foreach (var slot in ObjectSlots.ReadGrowing(_memory, _array, data, total, _pointerItem))
         {
             yield return slot;
         }
@@ -67,7 +69,7 @@ public sealed class PointerObjectArray(
     /// <remarks>
     ///     Returns <see langword="null"/> as the serial number, because the array only keeps object pointers.
     /// </remarks>
-    public Result<ObjectItem> ReadItem(int index)
+    Result<ObjectItem> IObjectItemArray.ReadItem(int index)
     {
         if (!ReadCount().TryUnwrap(out int count, out var error))
         {
@@ -79,8 +81,19 @@ public sealed class PointerObjectArray(
             return default(ObjectItem);
         }
 
-        return _memory.ReadPointer(_array).TryUnwrap(out var data, out error)
-            ? ObjectSlots.ReadItem(_memory, _array, index, data + ((long)index * _memory.Layout.PointerSize), _pointerItem)
-            : ObjectArrayError.DataUnreadable(_array, _array, error);
+        if (!_memory.ReadPointer(_array).TryUnwrap(out var data, out error))
+        {
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, _array, error);
+        }
+
+        return FlatArrays.ReadPointer(_memory, _array, data, index, out var slot).TryUnwrap(out var obj, out error)
+            ? new ObjectItem(obj, null)
+            : ObjectArrayError.BlockUnreadable(_array, index, 1, slot, error);
+    }
+
+    /// <inheritdoc/>
+    Result<Address> IObjectItemArray.ReadObject(int index)
+    {
+        return ((IObjectItemArray)this).ReadItem(index).TryUnwrap(out var item, out var error) ? item.Address : error;
     }
 }

@@ -8,7 +8,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     Reads consecutive elements into a kept buffer and returns the last array when the elements didn't change.
 /// </summary>
 /// <remarks>
-///     Isn't thread-safe.
+///     The buffer isn't thread-safe.
 /// </remarks>
 /// <typeparam name="T">The type of an element.</typeparam>
 internal sealed class ElementBuffer<T>
@@ -20,7 +20,7 @@ internal sealed class ElementBuffer<T>
     /// </summary>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="element">The read of 1 element.</param>
-    /// <param name="data">The address of the 1st element.</param>
+    /// <param name="data">The address of the first element.</param>
     /// <param name="count">The number of elements.</param>
     /// <param name="stride">The size of 1 element in bytes.</param>
     /// <param name="last">The array of the last read or <see langword="null"/>.</param>

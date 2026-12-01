@@ -23,7 +23,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     <paramref name="memory"/>, <paramref name="nameTable"/>, <paramref name="structLayout"/>, <paramref name="fieldLayout"/>,
 ///     <paramref name="classLayout"/> or <paramref name="propertyLayout"/> is <see langword="null"/>.
 /// </exception>
-public sealed class FieldPropertyReader(
+internal sealed class FieldPropertyReader(
     IMemoryReader memory,
     INameTable nameTable,
     FieldStructLayout structLayout,
@@ -44,7 +44,7 @@ public sealed class FieldPropertyReader(
     ///     Enumerates the properties that <paramref name="type"/> declares itself in chain order.
     /// </summary>
     /// <remarks>
-    ///     Reads only the next pointers and skips the class check, because ChildProperties lists properties only.
+    ///     Reads only the next pointers and skips the class check, because ChildProperties only lists properties.
     ///     Fails after 4096 properties, because a damaged chain can loop.
     /// </remarks>
     /// <param name="type">The address of the struct.</param>
@@ -57,7 +57,7 @@ public sealed class FieldPropertyReader(
 
         if (!_memory.ReadPointer(listAddress).TryUnwrap(out var property, out var error))
         {
-            yield return PropertyError.ListUnreadable(type, listAddress, _structLayout.ChildProperties, error);
+            yield return PropertyError.Unreadable(PropertyError.Member.List, type, listAddress, _structLayout.ChildProperties, error);
             yield break;
         }
 
@@ -69,7 +69,7 @@ public sealed class FieldPropertyReader(
 
             if (!_memory.ReadPointer(nextAddress).TryUnwrap(out var next, out error))
             {
-                yield return PropertyError.NextUnreadable(property, nextAddress, _fieldLayout.Next, error);
+                yield return PropertyError.Unreadable(PropertyError.Member.Next, property, nextAddress, _fieldLayout.Next, error);
                 yield break;
             }
 
@@ -98,7 +98,7 @@ public sealed class FieldPropertyReader(
 
         return ReadName(address).TryUnwrap(out string? name, out var error)
             ? name
-            : PropertyError.NameUnreadable(prop, address, _fieldLayout.Name, error);
+            : PropertyError.Unreadable(PropertyError.Member.Name, prop, address, _fieldLayout.Name, error);
     }
 
     /// <summary>
@@ -106,7 +106,8 @@ public sealed class FieldPropertyReader(
     /// </summary>
     /// <param name="prop">The address of the property.</param>
     /// <returns>
-    ///     The class name or a failure with the property and the failed read when a read fails, the class pointer is 0 or the name number is negative.
+    ///     The class name or a failure with the property and the failed read when a read fails,
+    ///     the class pointer is 0 or the name number is negative.
     /// </returns>
     public Result<string> ClassNameOf(Address prop)
     {
@@ -114,7 +115,7 @@ public sealed class FieldPropertyReader(
 
         if (!_memory.ReadPointer(classAddress).TryUnwrap(out var klass, out var error))
         {
-            return PropertyError.ClassUnreadable(prop, classAddress, _fieldLayout.Class, error);
+            return PropertyError.Unreadable(PropertyError.Member.Class, prop, classAddress, _fieldLayout.Class, error);
         }
 
         if (klass == Address.Zero)

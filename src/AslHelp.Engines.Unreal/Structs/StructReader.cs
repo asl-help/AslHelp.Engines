@@ -17,7 +17,8 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <param name="structLayout">The offsets inside a struct.</param>
 /// <param name="childLayout">The offsets inside a field on the children chain.</param>
 /// <exception cref="ArgumentNullException">
-///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structLayout"/> or <paramref name="childLayout"/> is <see langword="null"/>.
+///     <paramref name="memory"/>, <paramref name="objectReader"/>, <paramref name="structLayout"/> or <paramref name="childLayout"/>
+///     is <see langword="null"/>.
 /// </exception>
 public sealed class StructReader(
     IMemoryReader memory,
@@ -51,7 +52,7 @@ public sealed class StructReader(
 
         return _memory.ReadPointer(address).TryUnwrap(out var super, out var error)
             ? super
-            : StructError.SuperUnreadable(type, address, _structLayout.SuperStruct, error);
+            : StructError.Unreadable(StructError.Member.Super, type, address, _structLayout.SuperStruct, error);
     }
 
     /// <summary>
@@ -80,7 +81,7 @@ public sealed class StructReader(
         {
             if (!_objectReader.NameOf(current).TryUnwrap(out string? currentName, out var error))
             {
-                return StructError.ChainUnreadable(type, depth + 1, error);
+                return StructError.Unreadable(StructError.Member.Chain, type, depth + 1, error);
             }
 
             if (string.Equals(currentName, name, StringComparison.Ordinal))
@@ -90,7 +91,7 @@ public sealed class StructReader(
 
             if (!SuperOf(current).TryUnwrap(out current, out error))
             {
-                return StructError.ChainUnreadable(type, depth + 1, error);
+                return StructError.Unreadable(StructError.Member.Chain, type, depth + 1, error);
             }
         }
 
@@ -109,13 +110,13 @@ public sealed class StructReader(
     ///     Applies to every field through Unreal Engine 4.24 and to the functions from 4.25, where a field is an object with an outer object.
     ///     Reads each field when the enumeration moves to it, so a caller can stop early.
     ///     Stops at <see cref="Address.Zero"/> and at a later field whose outer object is not <paramref name="type"/>.
-    ///     Fails at a 1st field whose outer object is not <paramref name="type"/>, because the struct points at its own 1st field.
+    ///     Fails at a first field whose outer object is not <paramref name="type"/>, because the struct points at its own first field.
     ///     Fails after 4096 fields, because a damaged chain can loop.
-    ///     Ends at the 1st read that fails, with the failure as the last item, so the failure comes where the fields stop.
+    ///     Ends at the first read that fails, with the failure as the last item, so the failure comes where the fields stop.
     /// </remarks>
     /// <param name="type">The address of the struct.</param>
     /// <returns>
-    ///     The addresses of the fields, then a failure if a read failed, the 1st field has another outer object
+    ///     The addresses of the fields, then a failure if a read failed, the first field has another outer object
     ///     or the chain goes on past 4096 fields.
     /// </returns>
     public IEnumerable<Result<Address>> ChildrenOf(Address type)
@@ -124,7 +125,7 @@ public sealed class StructReader(
 
         if (!_memory.ReadPointer(childrenAddress).TryUnwrap(out var field, out var error))
         {
-            yield return StructError.ChildrenUnreadable(type, childrenAddress, _structLayout.Children, error);
+            yield return StructError.Unreadable(StructError.Member.Children, type, childrenAddress, _structLayout.Children, error);
             yield break;
         }
 
@@ -132,13 +133,14 @@ public sealed class StructReader(
         {
             if (!_objectReader.OuterOf(field).TryUnwrap(out var outer, out error))
             {
-                yield return StructError.FieldUnreadable(type, count + 1, error);
+                yield return StructError.Unreadable(StructError.Member.Field, type, count + 1, error);
                 yield break;
             }
 
             if (outer != type)
             {
-                // Fail a 1st field with another outer object, because the struct points at its own 1st field and a wrong offset would end as an empty success.
+                // Fail a first field with another outer object,
+                // because the struct points at its own first field and a wrong offset would end as an empty success.
                 if (count == 0)
                 {
                     yield return StructError.FirstFieldOuterMismatch(type, field, outer, _objectReader.OuterOffset);
@@ -153,7 +155,7 @@ public sealed class StructReader(
 
             if (!_memory.ReadPointer(nextAddress).TryUnwrap(out var next, out error))
             {
-                yield return StructError.NextUnreadable(field, nextAddress, _childLayout.Next, error);
+                yield return StructError.Unreadable(StructError.Member.Next, field, nextAddress, _childLayout.Next, error);
                 yield break;
             }
 

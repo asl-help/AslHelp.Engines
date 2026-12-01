@@ -11,7 +11,7 @@ namespace AslHelp.Engines.Unreal;
 /// </summary>
 /// <remarks>
 ///     <see cref="UnrealGame"/> replaces the instance when the game frees the package and another package takes its address.
-///     Isn't thread-safe.
+///     The package isn't thread-safe.
 /// </remarks>
 public sealed class UnrealPackage
 {

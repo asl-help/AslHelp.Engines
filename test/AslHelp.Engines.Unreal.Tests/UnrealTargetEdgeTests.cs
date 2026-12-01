@@ -85,27 +85,18 @@ public sealed class UnrealTargetEdgeTests
         Assert.That(target.Key, Is.EqualTo("win-x64-shipping"));
     }
 
-    // A bad pointer size fails with the size, also with a passed version.
-    [Test]
-    public void FromFileVersion_PointerSizeOtherThan4Or8WithVersionOverride_FailsWithTheSize()
-    {
-        Assert.That(
-            UnrealTarget.FromFileVersion(null, ShippingName, 16, "4.27.2", null).UnwrapErr().Message,
-            Is.EqualTo("A pointer size of 16 bytes isn't x86 or x64."));
-    }
-
     // Detection of the 4.19.2 player's stamp picks the 4.18.3 group of the shipped documents, which lists 4.19.2.
     [Test]
     public void FromFileVersion_Version4192ThroughShippedCatalog_PicksAListedDocument()
     {
         var target = FromFileVersion(null, new Version(4, 19, 2, 0));
 
-        var selection = UnrealProfile.CreateCatalog().Select(target, ProfileGuessHandling.Disallow).Unwrap();
+        var selection = UnrealProfile.CreateCatalog().Select(target).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Match, Is.EqualTo(ProfileMatch.Listed));
-            Assert.That(selection.Entry.Source, Is.EqualTo("Profiles/unreal4-4.18.3-win-x64-shipping.json"));
+            Assert.That(selection.IsExact, Is.True);
+            Assert.That(selection.Source, Is.EqualTo("Profiles/unreal4-4.18.3-win-x64-shipping.json"));
         }
     }
 

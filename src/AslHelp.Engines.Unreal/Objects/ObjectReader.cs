@@ -60,7 +60,7 @@ public sealed class ObjectReader(
 
         if (!NameMembers.Read(_memory, idAddress).TryUnwrap(out var name, out var error))
         {
-            return ObjectError.NameUnreadable(obj, idAddress, _layout.Name, error);
+            return ObjectError.Unreadable(ObjectError.Member.Name, obj, idAddress, _layout.Name, error);
         }
 
         (int id, int number) = name;
@@ -94,7 +94,7 @@ public sealed class ObjectReader(
 
         return _memory.ReadPointer(address).TryUnwrap(out var klass, out var error)
             ? klass
-            : ObjectError.ClassUnreadable(obj, address, _layout.Class, error);
+            : ObjectError.Unreadable(ObjectError.Member.Class, obj, address, _layout.Class, error);
     }
 
     /// <summary>
@@ -116,6 +116,6 @@ public sealed class ObjectReader(
 
         return _memory.ReadPointer(address).TryUnwrap(out var outer, out var error)
             ? outer
-            : ObjectError.OuterUnreadable(obj, address, _layout.Outer, error);
+            : ObjectError.Unreadable(ObjectError.Member.Outer, obj, address, _layout.Outer, error);
     }
 }

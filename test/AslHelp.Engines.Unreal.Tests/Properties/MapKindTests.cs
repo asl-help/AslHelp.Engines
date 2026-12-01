@@ -23,7 +23,7 @@ public sealed class MapKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -32,7 +32,7 @@ public sealed class MapKindTests(
         _game = _fakeGame.Attach();
     }
 
-    // Dict has FString keys, so "two" finds the 2nd pair and reads its value at the offset of the value property.
+    // Dict has FString keys, so "two" finds the second pair and reads its value at the offset of the value property.
     [Test]
     public void Element_StringKey_ReadsTheValueAtTheValueOffset()
     {
@@ -70,20 +70,74 @@ public sealed class MapKindTests(
             Is.EqualTo($"Can't read GWorld.GameMode.Data.IntDict[{text}]. IntDict doesn't have the key {text}."));
     }
 
-    // A key that matched before gets checked 1st, so a steady lookup only reads the header, the bits and that key.
+    // An int key reads the keys of every slot in 1 read, so a lookup doesn't read the key of each slot apart.
     [Test]
-    public void Element_SteadyKey_ChecksTheLastSlotFirst()
+    public void Element_IntKey_ReadsTheKeysOfEverySlotInOneRead()
     {
+        var pairs = _fakeGame.CollectionData + 0x4700;
         var value = Data.Member("IntDict").Item(6);
         _ = value.Read<int>().Unwrap();
-
-        int reads = _fakeGame.Memory.ReadsAt(_fakeGame.CollectionData + 0x4700);
+        int reads = _fakeGame.Memory.ReadsAt(pairs);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(60));
-            Assert.That(_fakeGame.Memory.ReadsAt(_fakeGame.CollectionData + 0x4700) - reads, Is.Zero);
+            Assert.That(_fakeGame.Memory.ReadsAt(pairs) - reads, Is.EqualTo(1));
+            Assert.That(_fakeGame.Memory.ReadsAt(pairs + 0x10) + _fakeGame.Memory.ReadsAt(pairs + 0x20), Is.Zero);
         }
+    }
+
+    // A name key reads the ids and numbers of every slot in 1 read and compares the kept texts, so a lookup doesn't read each name apart.
+    [Test]
+    public void Element_NameKey_ReadsTheNamesOfEverySlotInOneRead()
+    {
+        var pairs = _fakeGame.CollectionData + 0x4800;
+        var value = Data.Member("NameDict").Item("Hp_4");
+        _ = value.Read<int>().Unwrap();
+        int reads = _fakeGame.Memory.ReadsAt(pairs);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(8));
+            Assert.That(_fakeGame.Memory.ReadsAt(pairs) - reads, Is.EqualTo(1));
+            Assert.That(_fakeGame.Memory.ReadsAt(pairs + 0x4) + _fakeGame.Memory.ReadsAt(pairs + 0x10), Is.Zero);
+        }
+    }
+
+    // A string key compares the length of each used slot first, so a key of another length reads no characters.
+    [Test]
+    public void Element_StringKeyOfAnotherLength_ReadsNoCharacters()
+    {
+        var chars = _fakeGame.CollectionData + 0x4600;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Data.Member("Dict").Item("three").Read<int>().IsErr, Is.True);
+            Assert.That(_fakeGame.Memory.ReadsAt(chars) + _fakeGame.Memory.ReadsAt(chars + 0x10), Is.Zero);
+        }
+    }
+
+    // A key property whose offset reads below 0 fails the lookup with the offset, because a slot can't hold its key in front of its start.
+    [Test]
+    public void Element_IntKeyOffsetBelowZero_FailsWithTheOffset()
+    {
+        _fakeGame.Memory.WriteInt32(_fakeGame.PropertyAddress("IntDictKey") + FakeGame.PropertyOffsetOffset, -8);
+
+        Assert.That(
+            Data.Member("IntDict").Item(6).Read<int>().UnwrapErr().Message,
+            Does.EndWith("IntDict has the offset -8, which is below 0. Check PropertyLayout.Offset."));
+    }
+
+    // Name and string keys check the offset before they read the slots, like number keys.
+    [TestCase("NameDict", "Hp_4")]
+    [TestCase("Dict", "two")]
+    public void Element_TextKeyOffsetBelowZero_FailsWithTheOffset(string map, string key)
+    {
+        _fakeGame.Memory.WriteInt32(_fakeGame.PropertyAddress(map + "Key") + FakeGame.PropertyOffsetOffset, -8);
+
+        Assert.That(
+            Data.Member(map).Item(key).Read<int>().UnwrapErr().Message,
+            Does.EndWith($"{map} has the offset -8, which is below 0. Check PropertyLayout.Offset."));
     }
 
     // MixedDict has struct values, so a key steps into the struct at the offset of the value property.
@@ -99,7 +153,7 @@ public sealed class MapKindTests(
     {
         Dictionary<int, int> expected = new() { [4] = 40, [5] = 50, [6] = 60 };
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Value<Dictionary<int, int>>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").CreateWatcher<Dictionary<int, int>>(ticks);
         var first = watcher.Current;
         ticks.Value++;
 
@@ -110,12 +164,12 @@ public sealed class MapKindTests(
         }
     }
 
-    // A changed value gives a new dictionary, so Old keeps the value before.
+    // A changed value creates a new dictionary, so Old keeps the value before.
     [Test]
-    public void CreateWatcher_ChangedValue_GivesANewDictionary()
+    public void CreateWatcher_ChangedValue_CreatesANewDictionary()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Value<Dictionary<int, int>>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").CreateWatcher<Dictionary<int, int>>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.CollectionData + 0x4700 + 0x14, 55);
@@ -128,15 +182,13 @@ public sealed class MapKindTests(
         }
     }
 
-    // A map of mixed struct values doesn't read as 1 value, so the read fails with a hint to index it.
+    // A struct reads as a StructValue, so a map of mixed struct values reads a struct value per key.
     [Test]
-    public void Read_StructValues_FailsWithElementsNotValue()
+    public void Read_StructValues_ReadsAStructValuePerKey()
     {
         Assert.That(
-            Data.Member("MixedDict").Read<Dictionary<int, int>>().UnwrapErr().Message,
-            Is.EqualTo(
-                "Can't read GWorld.GameMode.Data.MixedDict. MixedDict is MapProperty of StructProperty, which doesn't read as 1 value. "
-                + "Index it or read Count."));
+            Data.Member("MixedDict").Read<Dictionary<int, StructValue>>().Unwrap(),
+            Is.EqualTo(new Dictionary<int, StructValue> { [5] = new("FixtureMixed", ["A", "B"], [5, 6f]) }));
     }
 
     // ObjectDict has object values, so a key steps into the object and the whole map boxes its values as addresses.
@@ -154,17 +206,18 @@ public sealed class MapKindTests(
         }
     }
 
-    // A path key can't be an address, so an index on a map keyed by objects is the position among the used pairs and skips the free slot.
+    // A path key can't be an address, so a map keyed by objects reads whole and a key on it fails with the key type.
     [Test]
-    public void Item_MapKeyedByObjects_TakesAPosition()
+    public void Item_MapKeyedByObjects_FailsWithTheKeyType()
     {
         var objectKeyDict = Data.Member("ObjectKeyDict");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(objectKeyDict.Item(0).Read<int>().Unwrap(), Is.EqualTo(1));
-            Assert.That(objectKeyDict.Item(1).Read<int>().Unwrap(), Is.EqualTo(2));
             Assert.That(objectKeyDict.Read().Unwrap(), Is.EqualTo(new Dictionary<Address, int> { [_fakeGame.Data] = 1, [_fakeGame.OtherData] = 2 }));
+            Assert.That(
+                objectKeyDict.Item(0).Read<int>().UnwrapErr().Message,
+                Is.EqualTo("Can't read GWorld.GameMode.Data.ObjectKeyDict[0]. The keys of ObjectKeyDict are Address, which the key 0 can't match."));
         }
     }
 
@@ -175,20 +228,18 @@ public sealed class MapKindTests(
         Assert.That(Data.Member("IntDict").Count.Read<int>().Unwrap(), Is.EqualTo(3));
     }
 
-    // 2 paths to MixedDict with FixtureCoord values share 1 read, so another value read between 2 ticks still gives the watcher its dictionary.
+    // 2 paths to MixedDict share 1 read, so another value read between 2 ticks keeps the dictionary of the watcher.
     [Test]
     public void CreateWatcher_OtherReadBetweenTicks_KeepsTheDictionary()
     {
-        var coordType = _fakeGame.Memory.ReadPointer(_fakeGame.PropertyAddress("Coord") + FakeGame.StructTypeOffset).Unwrap();
-        _fakeGame.Memory.WritePointer(_fakeGame.PropertyAddress("MixedDictValue") + FakeGame.StructTypeOffset, coordType);
-        var y = _fakeGame.CollectionData + 0x4900 + 0x8;
+        var b = _fakeGame.CollectionData + 0x4900 + 0x8;
         ManualTicks ticks = new();
-        var watcher = Data.Member("MixedDict").Value<Dictionary<int, int[]>>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("MixedDict").CreateWatcher<Dictionary<int, StructValue>>(ticks);
         var first = watcher.Current;
 
-        _fakeGame.Memory.WriteInt32(y, 1);
-        _ = Data.Member("MixedDict").Read<Dictionary<int, int[]>>().Unwrap();
-        _fakeGame.Memory.Write(y, 6f);
+        _fakeGame.Memory.WriteInt32(b, 1);
+        _ = Data.Member("MixedDict").Read<Dictionary<int, StructValue>>().Unwrap();
+        _fakeGame.Memory.Write(b, 6f);
         ticks.Value++;
 
         using (Assert.EnterMultipleScope())

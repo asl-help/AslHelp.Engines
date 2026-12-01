@@ -90,8 +90,8 @@ public sealed class NameKindTests(
                 + "offsets.FName.ComparisonIndex, offsets.FName.Number."));
     }
 
-    private static Result<IMemberPath> NameValue(UnrealGame game)
+    private static IMemberPath NameValue(UnrealGame game)
     {
-        return game.GWorld.Path.Member("GameMode").Member("Data").Member("NameValue");
+        return game.GWorld.Member("GameMode").Member("Data").Member("NameValue");
     }
 }

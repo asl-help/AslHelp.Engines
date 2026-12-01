@@ -23,7 +23,7 @@ internal static class PropertyMembers
 
         return memory.Read<int>(address).TryUnwrap(out int arrayDim, out var error)
             ? arrayDim
-            : PropertyError.ArrayDimUnreadable(prop, address, layout.ArrayDim, error);
+            : PropertyError.Unreadable(PropertyError.Member.ArrayDim, prop, address, layout.ArrayDim, error);
     }
 
     /// <summary>
@@ -41,7 +41,7 @@ internal static class PropertyMembers
 
         return memory.Read<int>(address).TryUnwrap(out int elementSize, out var error)
             ? elementSize
-            : PropertyError.ElementSizeUnreadable(prop, address, layout.ElementSize, error);
+            : PropertyError.Unreadable(PropertyError.Member.ElementSize, prop, address, layout.ElementSize, error);
     }
 
     /// <summary>
@@ -59,6 +59,6 @@ internal static class PropertyMembers
 
         return memory.Read<int>(address).TryUnwrap(out int offset, out var error)
             ? offset
-            : PropertyError.OffsetUnreadable(prop, address, layout.Offset, error);
+            : PropertyError.Unreadable(PropertyError.Member.Offset, prop, address, layout.Offset, error);
     }
 }

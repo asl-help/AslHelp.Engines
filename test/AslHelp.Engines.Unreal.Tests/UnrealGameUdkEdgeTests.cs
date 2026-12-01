@@ -17,7 +17,7 @@ public sealed class UnrealGameUdkEdgeTests
         _fakeGame = new FakeUdkGame();
     }
 
-    // Attach locates the name table 1st, so it fails with GNames when no global matches.
+    // Attach locates the name table first, so it fails with GNames when no global matches.
     [Test]
     public void Attach_EveryGlobalWithoutMatch_FailsWithGNames()
     {
@@ -25,7 +25,7 @@ public sealed class UnrealGameUdkEdgeTests
         memory.Add(_fakeGame.Module.Range.Start, new byte[0x1000]);
 
         Assert.That(
-            UnrealGame.Attach(memory, _fakeGame.Module, UnrealProfile.Parse(Document).Unwrap()).UnwrapErr().Message,
+            UnrealGame.Attach(memory, _fakeGame.Module, SingleDocument.Read(Document).Unwrap()).UnwrapErr().Message,
             Does.StartWith($"Can't find GNames in {ModuleName}. "));
     }
 
@@ -35,12 +35,12 @@ public sealed class UnrealGameUdkEdgeTests
     {
         string json = Set(Document, $$"""{ "2010-09": {{MissingRoute}} }""", "globals", "GWorld");
 
-        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(game.GWorld.Path.Read<Address>().UnwrapErr().Message, Does.StartWith($"Can't read GWorld. Can't find GWorld in {ModuleName}. "));
-            Assert.That(game.GEngine.Path.Read<Address>().IsOk, Is.True);
+            Assert.That(game.GWorld.Read<Address>().UnwrapErr().Message, Does.StartWith($"Can't read GWorld. Can't find GWorld in {ModuleName}. "));
+            Assert.That(game.GEngine.Read<Address>().IsOk, Is.True);
         }
     }
 
@@ -50,9 +50,9 @@ public sealed class UnrealGameUdkEdgeTests
     {
         string json = Set(Document, """["2010-09", "2011-01"]""", "versions");
 
-        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, UnrealProfile.Parse(json).Unwrap()).Unwrap();
+        var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap();
 
-        var intValue = game.GWorld.Path.Member("Game").Member("FixtureData").Member("IntValue");
+        var intValue = game.GWorld.Member("Game").Member("FixtureData").Member("IntValue");
 
         Assert.That(intValue.Read<int>().Unwrap(), Is.EqualTo(IntValue));
     }

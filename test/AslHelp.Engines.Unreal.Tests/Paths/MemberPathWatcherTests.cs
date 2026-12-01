@@ -8,7 +8,7 @@ using System.Collections.Generic;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathWatcherTests(
+public sealed class MemberPathWatcherTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -27,7 +27,7 @@ public sealed class UnrealPathWatcherTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -43,9 +43,9 @@ public sealed class UnrealPathWatcherTests(
         Assert.That(Watch("Hp").ToString(), Is.EqualTo("GWorld.GameMode.Data.Hp"));
     }
 
-    // The 1st good read gives the value in the type of the kind, Old stays null and Changed stays false.
+    // The first good read returns the value in the type of the kind, Old stays null and Changed stays false.
     [TestCaseSource(nameof(KindValues))]
-    public void CreateWatcher_FirstGoodRead_GivesTheTypedValue(KindCase kindCase)
+    public void CreateWatcher_FirstGoodRead_ReadsTheTypedValue(KindCase kindCase)
     {
         var watcher = Watch(kindCase.Member);
 
@@ -57,7 +57,7 @@ public sealed class UnrealPathWatcherTests(
         }
     }
 
-    // A value written between 2 ticks shows up as a change on the 2nd tick.
+    // A value written between 2 ticks shows up as a change on the second tick.
     [Test]
     public void CreateWatcher_ValueChangesBetweenTicks_ReportsOldAndCurrent()
     {
@@ -76,7 +76,7 @@ public sealed class UnrealPathWatcherTests(
         }
     }
 
-    // A null game mode fails every read before the 1st good one, so both values stay null without a change for Clear and KeepOld.
+    // A null game mode fails every read before the first good one, so both values stay null without a change for Clear and KeepOld.
     [TestCase(FailAction.Clear)]
     [TestCase(FailAction.KeepOld)]
     public void CreateWatcher_BeforeFirstGoodRead_CurrentAndOldAreNullAndChangedIsFalse(FailAction failAction)
@@ -98,7 +98,7 @@ public sealed class UnrealPathWatcherTests(
         }
     }
 
-    // A failed read before the 1st good one keeps the error with the path and the null object.
+    // A failed read before the first good one keeps the error with the path and the null object.
     [Test]
     public void CreateWatcher_BeforeFirstGoodRead_KeepsTheErrorWithThePath()
     {
@@ -110,9 +110,9 @@ public sealed class UnrealPathWatcherTests(
         Assert.That(watcher.Error?.Message, Is.EqualTo("Can't read GWorld.GameMode.Data.Hp: GWorld.GameMode is null."));
     }
 
-    // FloatFixtureData has a Hp that is a float, so the watcher keeps the int as Old and gives the float with a change.
+    // FloatFixtureData has a Hp that is a float, so the watcher keeps the int as Old and reads the float with a change.
     [Test]
-    public void CreateWatcher_KindChangesBetweenReads_GivesTheNewTypeAndChanged()
+    public void CreateWatcher_KindChangesBetweenReads_ReadsTheNewTypeAndChanged()
     {
         ManualTicks ticks = new();
         var watcher = Watch("Hp", ticks);
@@ -161,9 +161,9 @@ public sealed class UnrealPathWatcherTests(
         Assert.That(watcher.Current, Is.EqualTo(FakeGame.CoordY));
     }
 
-    // Mixed has an int and a float, so its boxed value gives each member in its own type.
+    // Mixed has an int and a float, so its boxed value has each member in its own type.
     [Test]
-    public void CreateWatcher_PathEndsOnMixedStruct_GivesEachMemberInItsOwnType()
+    public void CreateWatcher_PathEndsOnMixedStruct_ReadsEachMemberInItsOwnType()
     {
         var watcher = Watch("Mixed");
 
@@ -196,7 +196,7 @@ public sealed class UnrealPathWatcherTests(
     public void CreateWatcher_PathOfTheRootAlone_ReadsTheAddressOfTheObject()
     {
         ManualTicks ticks = new();
-        var watcher = _game.GWorld.Path.CreateWatcher(ticks);
+        var watcher = _game.GWorld.CreateWatcher(ticks);
 
         object? world = watcher.Current;
         _fakeGame.Memory.WritePointer(_fakeGame.GWorldSlot, Address.Zero);
@@ -210,7 +210,7 @@ public sealed class UnrealPathWatcherTests(
         }
     }
 
-    // A tick of an unchanged value returns the box of the tick before, so a kind doesn't allocate after the 1st read.
+    // A tick of an unchanged value returns the box of the tick before, so a kind doesn't allocate after the first read.
     [TestCaseSource(nameof(KindValues))]
     public void CreateWatcher_SteadyStateEachKind_DoesNotAllocate(KindCase kindCase)
     {
@@ -241,15 +241,15 @@ public sealed class UnrealPathWatcherTests(
     [Test]
     public void Item_IndexAndKeySteps_WatchElements()
     {
-        var hp = Data.Member("Items").Item(1).Member("Hp").Unwrap();
-        var two = Data.Member("Dict").Item("two").Unwrap();
+        var hp = Data.Member("Items").Item(1).Member("Hp");
+        var two = Data.Member("Dict").Item("two");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(hp.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(500));
             Assert.That(two.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(2));
-            Assert.That(Data.Member("IntSet").Item(22).Unwrap().CreateWatcher(new ManualTicks()).Current, Is.True);
-            Assert.That(Data.Member("Items").Count.Unwrap().CreateWatcher(new ManualTicks()).Current, Is.EqualTo(2));
+            Assert.That(Data.Member("IntSet").Item(22).CreateWatcher(new ManualTicks()).Current, Is.True);
+            Assert.That(Data.Member("Items").Count.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(2));
             Assert.That(hp.ToString(), Is.EqualTo("GWorld.GameMode.Data.Items[1].Hp"));
             Assert.That(two.ToString(), Is.EqualTo("GWorld.GameMode.Data.Dict[\"two\"]"));
         }
@@ -259,13 +259,13 @@ public sealed class UnrealPathWatcherTests(
     [Test]
     public void Item_KeyKinds_FindArrayMapAndSetItems()
     {
-        var missingKey = Data.Member("Dict").Item("four").Unwrap().CreateWatcher(new ManualTicks());
-        var pastCount = Data.Member("IntArray").Item(3).Unwrap().CreateWatcher(new ManualTicks());
+        var missingKey = Data.Member("Dict").Item("four").CreateWatcher(new ManualTicks());
+        var pastCount = Data.Member("IntArray").Item(3).CreateWatcher(new ManualTicks());
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Data.Member("IntArray").Item(2L).Unwrap().CreateWatcher(new ManualTicks()).Current, Is.EqualTo(300));
-            Assert.That(Data.Member("IntDict").Item(5).Unwrap().CreateWatcher(new ManualTicks()).Current, Is.EqualTo(50));
+            Assert.That(Data.Member("IntArray").Item(2L).CreateWatcher(new ManualTicks()).Current, Is.EqualTo(300));
+            Assert.That(Data.Member("IntDict").Item(5).CreateWatcher(new ManualTicks()).Current, Is.EqualTo(50));
             Assert.That(missingKey.Current, Is.Null);
             Assert.That(missingKey.Error?.Message, Does.EndWith("Dict doesn't have the key \"four\"."));
             Assert.That(pastCount.Current, Is.Null);
@@ -312,6 +312,6 @@ public sealed class UnrealPathWatcherTests(
             path = path.Member(name);
         }
 
-        return path.Unwrap().CreateWatcher(ticks ?? new ManualTicks());
+        return path.CreateWatcher(ticks ?? new ManualTicks());
     }
 }

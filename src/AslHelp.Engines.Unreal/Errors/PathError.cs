@@ -8,7 +8,7 @@ namespace AslHelp.Engines.Unreal.Errors;
 ///     Represents a failed read of a member path.
 /// </summary>
 /// <remarks>
-///     A step fails at once when <see cref="MemberPathError.IsShapeMismatch"/> is <see langword="true"/>.
+///     A path that doesn't fit the classes of the game fails every read with <see cref="MemberPathError.IsShapeMismatch"/> <see langword="true"/>.
 ///     A failed memory read, like a null object, isn't a shape mismatch.
 /// </remarks>
 internal abstract record PathError : MemberPathError

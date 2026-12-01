@@ -8,9 +8,6 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// <summary>
 ///     Represents the kind whose value is a pointer to an object, which a path goes on through.
 /// </summary>
-/// <remarks>
-///     A profile without the offset of the declared class still reads every object property. Only a step after a null object stays unchecked.
-/// </remarks>
 internal sealed class ObjectKind : LayoutKind<ObjectPropertyLayout>
 {
     private const string ClassName = "ObjectProperty";
@@ -20,12 +17,6 @@ internal sealed class ObjectKind : LayoutKind<ObjectPropertyLayout>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } =
         ["ClassProperty", "ClassPtrProperty", "ComponentProperty", "ObjectProperty", "ObjectPtrProperty"];
-
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<Address>(property);
-    }
 
     /// <summary>
     ///     Reads the offset of the declared class in an object property, which only some profiles have.
@@ -42,6 +33,10 @@ internal sealed class ObjectKind : LayoutKind<ObjectPropertyLayout>
     /// <summary>
     ///     Reads the offset of the pointer to the declared class in an object property, which weak pointers share.
     /// </summary>
+    /// <remarks>
+    ///     No read uses the offset. A document without it still gets the other members of the type checked as unknown keys,
+    ///     like any type with a missing optional offset.
+    /// </remarks>
     /// <param name="profile">The offsets of the document.</param>
     /// <returns>
     ///     The offset or <see langword="null"/> when the document doesn't have it.
@@ -54,14 +49,13 @@ internal sealed class ObjectKind : LayoutKind<ObjectPropertyLayout>
     /// <inheritdoc/>
     protected override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader, ObjectPropertyLayout layout)
     {
-        return new ObjectAccess(property, classReader, layout.PropertyClass);
+        return new ObjectAccess(property, classReader);
     }
 }
 
 file sealed class ObjectAccess(
     UnrealProperty property,
-    ClassReader classReader,
-    int? propertyClass) : PointerAccess(property, classReader, propertyClass)
+    ClassReader classReader) : PointerAccess(property, classReader)
 {
     public override Result<Address> Read(IMemoryReader memory, Address container, Address last)
     {

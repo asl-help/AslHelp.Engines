@@ -10,29 +10,35 @@ using System.Text;
 namespace AslHelp.Engines.Unreal.Paths;
 
 /// <summary>
-///     Represents a path from a root object of a game, like a global, through members,
-///     read by the real class of each object on the way.
+///     Represents a path from a root object of a game, like a global, through members and items,
+///     read by the real class of each object on the way, like <c>GWorld.AuthorityGameMode.FixtureData.Items[1]</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         A path is immutable. Its segments are the root, then 1 per member, index or count hop.
-///         Each hop reads an object pointer or adds the offset of a struct, picked by the kind of its property.
-///         After an array, a set or a map, an index hop finds 1 element and a count hop reads the number of elements.
+///         Each hop reads an object pointer or adds the offset of a struct, picked by the kind of its property,
+///         so both are written the same way. Each read looks the member up on the real class of the object it's read from again,
+///         so a member of a derived class works after a member declared as its base class and a class that changes later still reads.
+///         Names of members ignore case like the engine, but the exact name wins.
+///         After an array, a set or a map, an index hop finds 1 element and a count hop or a member hop called <c>Count</c> in any case
+///         reads the number of elements.
 ///     </para>
 ///     <para>
-///         A path is 1 node of a tree. A step returns the child for its hop and keeps it once the check passed,
+///         A path is 1 node of a tree. A step returns the child for its hop and keeps it without reading memory,
 ///         so paths built apart from 1 root with equal steps are the same node.
 ///         The root keeps every child as long as it lives, so a script that steps to a new key on each tick keeps every key.
 ///         A read with a tick counter keeps the read of each segment and the class of the object it reaches in a <see cref="TickMemo{T}"/>,
-///         so every watcher of the counter reads the shared steps once per tick. A read without a counter reads every segment.
+///         so every watcher of the counter reads the shared steps once per tick. A watcher that reads again in the same tick,
+///         like after <see cref="Watcher.Enabled"/> turns back on, gets the shared steps of that tick and only reads its last step again.
+///         A read without a counter reads every segment.
 ///     </para>
 ///     <para>
 ///         A read that succeeds doesn't allocate once each hop resolved the class of its object.
 ///         A class name with a number, like <c>BP_Player_C_1</c>, still allocates the name on each read of that hop.
-///         Isn't thread-safe.
+///         A path isn't thread-safe.
 ///     </para>
 /// </remarks>
-internal sealed class MemberPath
+internal sealed class MemberPath : IMemberPath
 {
     private readonly ClassReader _classReader;
     private readonly MemberHop _hop;
@@ -44,32 +50,22 @@ internal sealed class MemberPath
     private readonly TickMemo<SegmentRead> _read = new();
     private readonly PathRoot _root;
 
-    // Keep that the hop of this segment resolved on a class, a struct type or a collection, because a resolved hop doesn't change.
-    private bool _checked;
-
     // Keep the error of the segment when it doesn't fit the collection before it, because the hop of a node doesn't change.
     private CollectionError? _collectionError;
 
     private MemberPath? _count;
-
-    // Keep the error of a member that neither the declared class nor a loaded class derived from it has.
-    private ClassError? _declaredError;
-
-    // Keep that a loaded derived class has the member, so a later check doesn't list the derived classes again.
-    private bool _derivedHasMember;
-
     private Dictionary<PathKey, MemberPath>? _items;
     private Dictionary<string, MemberPath>? _members;
 
     // Keep the error of each segment that reads from a null object, because a game that's still loading fails that way on every tick.
-    // Create the array on the 1st failure, so a path that reads doesn't keep one.
+    // Create the array on the first failure, so a path that reads doesn't keep one.
     private PathError?[]? _nullErrors;
 
     // Keep the failure of a typed read of the root alone, because a watcher reads as the same type on every tick.
     private (Type Type, PathError Error)? _rootTypeError;
 
     // Keep the last failure of each segment with its cause, because a hop returns the same not-found error on every tick.
-    // Create the array on the 1st failure, like the null errors.
+    // Create the array on the first failure, like the null errors.
     private (ResultError Cause, PathError Error)?[]? _segmentErrors;
 
     private string? _text;
@@ -94,14 +90,12 @@ internal sealed class MemberPath
         _nodes = parent is null ? [this] : [.. parent._nodes, this];
     }
 
-    /// <summary>
-    ///     Gets a value indicating whether a step or a read checked the hop of the last segment against the classes of the game.
-    /// </summary>
+    /// <inheritdoc/>
     /// <remarks>
-    ///     The root is always checked. A step on a path that doesn't read checks the classes that the properties declare
-    ///     and stays unchecked when only a derived class can have the member.
+    ///     Doesn't read memory, so a read fails when the end of this path isn't a collection.
+    ///     Isn't the path of <see cref="Member"/> with <c>Count</c>, even though both print the same text.
     /// </remarks>
-    public bool IsChecked => _parent is null || _checked;
+    public IMemberPath Count => _count ??= Child(MemberHop.Count());
 
     /// <summary>
     ///     Gets the memory of the game.
@@ -113,105 +107,98 @@ internal sealed class MemberPath
     /// </summary>
     public int SegmentCount => _nodes.Length;
 
-    /// <summary>
-    ///     Returns the path with the member <paramref name="name"/> after the last segment of this path once it fits the game.
-    /// </summary>
+    /// <inheritdoc/>
     /// <remarks>
-    ///     Reads the new path up to its last segment once. When a failure comes from memory, like a null object, the root or a failed read,
-    ///     checks the segments after the last one that reads against the classes their properties declare.
-    ///     The step fails when neither the declared class nor a loaded class derived from it has the member.
-    ///     The same step can pass once the game loads a derived class with the member.
-    ///     Keeps the child after the check passed, so the root doesn't keep a failed step.
+    ///     <see cref="Watcher{T}.Current"/> is the value in the type of the kind that a read finds,
+    ///     like an <see cref="int"/> for an <c>IntProperty</c> or a <see cref="StructValue"/> for a <c>StructProperty</c>.
+    ///     The path of a root alone reads as the <see cref="Address"/> of its object.
+    ///     When the class changes to one whose member has another kind, <see cref="Watcher{T}.Old"/> keeps the value of the old type.
+    ///     A value that doesn't change keeps its box, so a steady read doesn't allocate.
     /// </remarks>
-    /// <param name="name">The name of the member. A name that only matches in another case finds the member too.</param>
-    /// <returns>
-    ///     The child or a failure when the class or struct doesn't have the member or the end of this path doesn't have members.
-    ///     Each call with an equal name returns the same child.
-    /// </returns>
-    public Result<MemberPath> Append(string name)
+    public Watcher<object?> CreateWatcher(ITickCounter ticks)
     {
-        var child = _members is not null && _members.TryGetValue(name, out var kept) ? kept : Child(new MemberHop(name));
+        return new BoxedPathWatcher(ticks, this);
+    }
 
-        if (child.Check().TryUnwrapErr(out var error))
+    /// <inheritdoc/>
+    Watcher IWatcherSource.CreateWatcher(ITickCounter ticks)
+    {
+        return CreateWatcher(ticks);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    ///     A steady read doesn't allocate. A string watcher keeps its text while the characters stay the same.
+    /// </remarks>
+    public Watcher<T> CreateWatcher<T>(ITickCounter ticks)
+    {
+        return new ValuePathWatcher<T>(ticks, this);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    ///     An integer is the index of an array element or a key of a map, where it matches any integer or enum key it fits in.
+    ///     A string matches a name or string key. On a set, a <see cref="bool"/> read returns whether the set has the key.
+    ///     A missing key, an index past the count and a key of another type fail the read.
+    ///     Each call with an equal key returns the same path.
+    /// </remarks>
+    public IMemberPath Item(PathKey key)
+    {
+        _items ??= [];
+
+        if (!_items.TryGetValue(key, out var child))
         {
-            return error;
+            child = Child(MemberHop.Index(key));
+            _items.Add(key, child);
         }
-
-        (_members ??= [])[name] = child;
 
         return child;
     }
 
-    /// <summary>
-    ///     Returns the path with the number of elements of the collection at the end of this path once it fits the game.
-    /// </summary>
+    /// <inheritdoc/>
     /// <remarks>
-    ///     Checks and keeps the child like <see cref="Append(string)"/>.
-    ///     Isn't the child of <see cref="Append(string)"/> with <c>Count</c>, even though both print the same text.
+    ///     A name that only matches in another case finds the member too. <c>Count</c> in any case after an array, a set or a map reads the number
+    ///     of its elements like <see cref="Count"/>. Each call with an equal name returns the same path.
     /// </remarks>
-    /// <returns>
-    ///     The child or a failure when the end of this path isn't a collection. Each call returns the same child.
-    /// </returns>
-    public Result<MemberPath> AppendCount()
+    public IMemberPath Member(string name)
     {
-        var child = _count ?? Child(MemberHop.Count());
+        ArgumentNullException.ThrowIfNull(name);
 
-        if (child.Check().TryUnwrapErr(out var error))
+        _members ??= [];
+
+        if (!_members.TryGetValue(name, out var child))
         {
-            return error;
+            child = Child(new MemberHop(name));
+            _members.Add(name, child);
         }
-
-        return _count = child;
-    }
-
-    /// <summary>
-    ///     Returns the path with the element of <paramref name="key"/> in the collection at the end of this path once it fits the game.
-    /// </summary>
-    /// <remarks>
-    ///     Checks and keeps the child like <see cref="Append(string)"/>.
-    /// </remarks>
-    /// <param name="key">The index or key.</param>
-    /// <returns>
-    ///     The child or a failure when the end of this path isn't a collection or the key can't match its keys.
-    ///     Each call with an equal key returns the same child.
-    /// </returns>
-    public Result<MemberPath> AppendItem(PathKey key)
-    {
-        var child = _items is not null && _items.TryGetValue(key, out var kept) ? kept : Child(MemberHop.Index(key));
-
-        if (child.Check().TryUnwrapErr(out var error))
-        {
-            return error;
-        }
-
-        (_items ??= [])[key] = child;
 
         return child;
     }
 
-    /// <summary>
-    ///     Checks whether the value at the end of the path reads as <typeparamref name="T"/> with the classes of the path as the game has them now.
-    /// </summary>
-    /// <remarks>
-    ///     Reads the path once. When the path doesn't read, checks the kind that the declared classes give, like <see cref="Append"/>.
-    /// </remarks>
-    /// <typeparam name="T">The type of the value.</typeparam>
-    /// <returns>
-    ///     A success or a failure when the kind at the end doesn't read as <typeparamref name="T"/>.
-    /// </returns>
-    public Result CheckValue<T>()
+    /// <inheritdoc/>
+    public Result<object?> Read()
     {
-        if (_parent is null)
-        {
-            return typeof(T) == typeof(Address) ? Result.Ok() : RootTypeError(typeof(T));
-        }
+        return ReadBoxed(null, null);
+    }
 
-        if (!CheckEnd().TryUnwrap(out var access, out var error))
-        {
-            return error;
-        }
-
-        return access is null || Fits<T>(access) ? Result.Ok() : SegmentFailed(SegmentCount - 1, access.NotValueOf(typeof(T)), isShapeMismatch: true);
+    /// <inheritdoc/>
+    /// <remarks>
+    ///     <para>
+    ///         The number properties read as <see cref="sbyte"/>, <see cref="short"/>, <see cref="int"/>, <see cref="long"/>,
+    ///         <see cref="ushort"/>, <see cref="uint"/>, <see cref="ulong"/>, <see cref="float"/> and <see cref="double"/>,
+    ///         <c>ByteProperty</c> as <see cref="byte"/>, <c>BoolProperty</c> as <see cref="bool"/> and <c>EnumProperty</c> as the type of
+    ///         its underlying property. <c>NameProperty</c> and <c>StrProperty</c> read as <see cref="string"/>, the object properties and
+    ///         <c>WeakObjectProperty</c> as <see cref="Address"/>, <c>ArrayProperty</c> as an array of the element type,
+    ///         <c>SetProperty</c> as a <see cref="HashSet{T}"/> and <c>MapProperty</c> as a <see cref="Dictionary{TKey, TValue}"/>.
+    ///         <c>StructProperty</c> reads as <see cref="StructValue"/>.
+    ///     </para>
+    ///     <para>
+    ///         The path of a root alone reads as an <see cref="Address"/>.
+    ///     </para>
+    /// </remarks>
+    public Result<T> Read<T>()
+    {
+        return ReadValue<T>(null, default);
     }
 
     /// <summary>
@@ -281,14 +268,12 @@ internal sealed class MemberPath
             return error;
         }
 
-        if (!Fits<T>(target.Access))
+        if (target.Access is not ValueAccess<T> valueAccess)
         {
             return SegmentFailed(SegmentCount - 1, target.Access.NotValueOf(typeof(T)), isShapeMismatch: true);
         }
 
-        var value = target.Access is ValueAccess<T> valueAccess
-            ? valueAccess.Read(Memory, target.Address, last)
-            : target.Access.ReadAs(Memory, target.Address, last);
+        var value = valueAccess.Read(Memory, target.Address, last);
 
         return value.TryUnwrapErr(out var readError) ? SegmentFailed(SegmentCount - 1, readError, target.Access.AlwaysFails) : value;
     }
@@ -358,7 +343,7 @@ internal sealed class MemberPath
         for (segment++; segment < _nodes.Length; segment++)
         {
             var node = _nodes[segment];
-            read = node.ReadSegment(ticks, read, out _);
+            read = node.ReadSegment(ticks, read);
 
             if (ticks is not null)
             {
@@ -370,11 +355,8 @@ internal sealed class MemberPath
     }
 
     // Read the root or step through the hop of this segment from the read of the parent.
-    // Return the access of the hop too, null for the root or when the hop doesn't resolve.
-    private SegmentRead ReadSegment(ITickCounter? ticks, SegmentRead start, out PropertyAccess? access)
+    private SegmentRead ReadSegment(ITickCounter? ticks, SegmentRead start)
     {
-        access = null;
-
         if (_parent is null)
         {
             return _root.Read().TryUnwrap(out var obj, out var rootError)
@@ -391,8 +373,6 @@ internal sealed class MemberPath
         {
             return new SegmentRead(default, failure);
         }
-
-        access = target.Access;
 
         return target.Access.Step(Memory, target.Address).TryUnwrap(out var container, out var stepError)
             ? new SegmentRead(container, null)
@@ -419,9 +399,7 @@ internal sealed class MemberPath
             {
                 if (!collection.FindElement(Memory, container.Address, key).TryUnwrap(out var element, out var findError))
                 {
-                    bool keyTypeMismatch = findError is CollectionError { IsKeyTypeMismatch: true };
-                    _checked |= !keyTypeMismatch;
-                    failure = new Failure(segment, findError, keyTypeMismatch);
+                    failure = new Failure(segment, findError, findError is CollectionError { IsKeyTypeMismatch: true });
 
                     return false;
                 }
@@ -433,7 +411,6 @@ internal sealed class MemberPath
                 target = new Target(collection.Count, container.Address);
             }
 
-            _checked = true;
             failure = default;
 
             return true;
@@ -472,18 +449,18 @@ internal sealed class MemberPath
 
         target = new Target(access, container.Address);
         failure = default;
-        _checked = true;
 
         return true;
     }
 
     // Return the failure of a hop that doesn't fit the kind of container before it, like a member after a collection
-    // or an index after an object, otherwise null.
+    // or an index after an object, otherwise null. A member called Count in any case after a collection reads the number of elements
+    // like a count hop.
     private CollectionError? HopMismatch(CollectionAccess? collection)
     {
         if (collection is not null)
         {
-            return _hop.Key is null && !_hop.IsCount
+            return _hop.Key is null && !string.Equals(_hop.Name, CollectionAccess.CountMember, StringComparison.OrdinalIgnoreCase)
                 ? _collectionError ??= CollectionError.MemberAfterCollection(collection.Property.Name, _hop.Name)
                 : null;
         }
@@ -532,194 +509,9 @@ internal sealed class MemberPath
         return klass;
     }
 
-    // Check whether the last segment fits the classes and kinds the game has now, like a member that the class has.
-    private Result Check()
-    {
-        return CheckEnd().TryUnwrapErr(out var error) ? error : Result.Ok();
-    }
-
-    // Read the segments once up to the 1st one that fails, then check the hops from there on against the classes their properties declare.
-    // Return the access of the last segment, a shape mismatch or null when the path doesn't read and the declared classes can't confirm the hop.
-    private Result<PropertyAccess?> CheckEnd()
-    {
-        SegmentRead read = default;
-        PropertyAccess? access = null;
-        Failure? failure = null;
-        int segment = 0;
-
-        for (; segment < _nodes.Length - 1; segment++)
-        {
-            var next = _nodes[segment].ReadSegment(null, read, out var nextAccess);
-
-            if (next.Failure is { } nextFailure)
-            {
-                failure = nextFailure;
-                break;
-            }
-
-            (read, access) = (next, nextAccess);
-        }
-
-        if (failure is null)
-        {
-            if (TryAccess(null, read.Container, out var target, out var endFailure))
-            {
-                return target.Access;
-            }
-
-            failure = endFailure;
-        }
-
-        return failure.Value.IsShapeMismatch ? ToError(failure.Value) : CheckDeclared(segment, read, access);
-    }
-
-    // Check the hops from the segment that failed on against the classes their properties declare.
-    // Return null as soon as a declared class doesn't read or can't confirm the hop, because the read on a live object checks it later.
-    private Result<PropertyAccess?> CheckDeclared(int segment, SegmentRead before, PropertyAccess? beforeAccess)
-    {
-        if (DeclaredStart(segment, before, beforeAccess) is not { } container)
-        {
-            return Result.Ok<PropertyAccess?>(null);
-        }
-
-        PropertyAccess? access = null;
-
-        // Start at the 1st hop when the root itself doesn't read, because the root doesn't have a hop to check.
-        for (segment = Math.Max(segment, 1); segment < _nodes.Length; segment++)
-        {
-            if (access is not null)
-            {
-                if (!access.StepDeclared(Memory).TryUnwrap(out var stepped, out var stepError))
-                {
-                    return ToError(new Failure(segment - 1, stepError, IsShapeMismatch: true));
-                }
-
-                if (stepped is not { } next)
-                {
-                    return Result.Ok<PropertyAccess?>(null);
-                }
-
-                container = next;
-            }
-
-            if (!_nodes[segment].AccessDeclared(container).TryUnwrap(out access, out var error))
-            {
-                return ToError(new Failure(segment, error, IsShapeMismatch: true));
-            }
-
-            if (access is null)
-            {
-                return Result.Ok<PropertyAccess?>(null);
-            }
-        }
-
-        return access;
-    }
-
-    // Return the container that the 1st failing segment reads from, which is the live container before it, the declared class of the root
-    // or the class that the property of a null object pointer declares. Return null when that doesn't read.
-    private DeclaredContainer? DeclaredStart(int segment, SegmentRead before, PropertyAccess? beforeAccess)
-    {
-        var container = before.Container;
-
-        if (segment > 0 && container.Collection is { } collection)
-        {
-            return new DeclaredContainer(null, IsObject: false, collection);
-        }
-
-        if (segment > 0 && container.StructType is { } structType)
-        {
-            return new DeclaredContainer(structType, IsObject: false);
-        }
-
-        if (segment > 0 && container.Address != Address.Zero)
-        {
-            return _classReader.ClassOf(container.Address).TryUnwrap(out var real, out _) ? new DeclaredContainer(real, IsObject: true) : null;
-        }
-
-        if (segment <= 1)
-        {
-            return _root.ReadDeclaredClass().TryUnwrap(out var rootClass, out _) ? new DeclaredContainer(rootClass, IsObject: true) : null;
-        }
-
-        return beforeAccess is not null && beforeAccess.StepDeclared(Memory).TryUnwrap(out var declared, out _) ? declared : null;
-    }
-
-    // Return the access of this segment on a declared container, null when the declared classes can't confirm the hop or a read fails,
-    // or the error of a hop that doesn't fit.
-    private Result<PropertyAccess?> AccessDeclared(DeclaredContainer container)
-    {
-        if (HopMismatch(container.Collection) is { } mismatch)
-        {
-            return mismatch;
-        }
-
-        if (container.Collection is { } collection)
-        {
-            if (_hop.Key is not { } key)
-            {
-                _checked = true;
-
-                return collection.Count;
-            }
-
-            // Fail a key of another type, because the key type doesn't depend on memory.
-            // Leave the step unchecked otherwise, because only a read finds the key.
-            return collection.CheckKey(key).TryUnwrapErr(out var keyError) && keyError is CollectionError { IsKeyTypeMismatch: true }
-                ? keyError
-                : collection.Element;
-        }
-
-        if (!_hop.Resolve(container.Type!, out bool missing).TryUnwrap(out var property, out var error))
-        {
-            if (!missing)
-            {
-                return Result.Ok<PropertyAccess?>(null);
-            }
-
-            // Fail a member that a struct type doesn't have, because a struct type doesn't have derived types.
-            if (!container.IsObject)
-            {
-                return error;
-            }
-
-            return DerivedHasMember(container.Type!) is false
-                ? _declaredError ??= ClassError.PropertyNotDeclared(container.Type!.Name, _hop.Name)
-                : Result.Ok<PropertyAccess?>(null);
-        }
-
-        if (!property.Bind().TryUnwrap(out var access, out _))
-        {
-            return Result.Ok<PropertyAccess?>(null);
-        }
-
-        _checked = true;
-
-        return access;
-    }
-
-    // Check whether a loaded class that derives from klass declares the member itself. Return null when a read fails.
-    private bool? DerivedHasMember(UnrealClass klass)
-    {
-        if (_derivedHasMember)
-        {
-            return true;
-        }
-
-        bool? declares = _classReader.DerivedDeclares(klass, _hop.Name);
-        _derivedHasMember = declares is true;
-
-        return declares;
-    }
-
     private MemberPath Child(MemberHop hop)
     {
         return new MemberPath(_classReader, _root, this, hop);
-    }
-
-    private static bool Fits<T>(PropertyAccess access)
-    {
-        return access is ValueAccess<T> || access.AlsoReadsAs<T>();
     }
 
     private PathError RootTypeError(Type type)
@@ -765,7 +557,7 @@ internal sealed class MemberPath
         ResultError? Cause,
         bool IsShapeMismatch);
 
-    // Keep the container after a segment or its failure. Class is set when the 1st member after the segment reads the class of the object.
+    // Keep the container after a segment or its failure. Class is set when the first member after the segment reads the class of the object.
     private readonly record struct SegmentRead(
         Container Container,
         Failure? Failure,
@@ -774,4 +566,66 @@ internal sealed class MemberPath
     private readonly record struct Target(
         PropertyAccess Access,
         Address Address);
+}
+
+file sealed class BoxedPathWatcher : Watcher<object?>
+{
+    private readonly MemberPath _memberPath;
+
+    // Keep the last value apart from Current, because Clear empties Current and a read returns the last box when the value is equal.
+    private object? _last;
+
+    public BoxedPathWatcher(ITickCounter ticks, MemberPath memberPath)
+        : base(ticks)
+    {
+        _memberPath = memberPath;
+    }
+
+    public override string ToString()
+    {
+        return _memberPath.ToString();
+    }
+
+    protected override Result<object?> Read()
+    {
+        var result = _memberPath.ReadBoxed(Ticks, _last);
+
+        if (result.IsOk)
+        {
+            _last = result.Value;
+        }
+
+        return result;
+    }
+}
+
+file sealed class ValuePathWatcher<T> : Watcher<T>
+{
+    private readonly MemberPath _memberPath;
+
+    // Keep the last value apart from Current, because Clear empties Current and a string read returns the last text when it's equal.
+    private T? _last;
+
+    public ValuePathWatcher(ITickCounter ticks, MemberPath memberPath)
+        : base(ticks)
+    {
+        _memberPath = memberPath;
+    }
+
+    public override string ToString()
+    {
+        return SR.FormatPathValueWatcher(typeof(T).Name, _memberPath);
+    }
+
+    protected override Result<T> Read()
+    {
+        var result = _memberPath.ReadValue(Ticks, _last);
+
+        if (result.IsOk)
+        {
+            _last = result.Value;
+        }
+
+        return result;
+    }
 }

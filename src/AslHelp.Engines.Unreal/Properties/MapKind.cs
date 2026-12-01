@@ -11,7 +11,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// </summary>
 /// <remarks>
 ///     A key after the map reads its value or steps into it, like <c>Dict["two"]</c> or <c>CoordDict[5].X</c>.
-///     A map keyed by objects takes the position among the used pairs instead.
+///     A map keyed by objects only reads whole, because a path key can't be an address.
 ///     The key and the value of a pair sit at the offsets of the key and value properties. Only the used slots of the sparse array count.
 /// </remarks>
 internal sealed class MapKind : LayoutKind<MapPropertyLayout>
@@ -20,12 +20,6 @@ internal sealed class MapKind : LayoutKind<MapPropertyLayout>
 
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
-
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitCollection(property);
-    }
 
     /// <summary>
     ///     Reads the offsets of the key and value properties, the map layout and the set of pairs.
@@ -54,7 +48,7 @@ internal sealed class MapKind : LayoutKind<MapPropertyLayout>
     /// <param name="layout">The offsets of the map.</param>
     /// <returns>
     ///     The access or a failure when a member doesn't read or the slot size isn't above 0.
-    ///     Keys that don't read as values give an access that fails every read.
+    ///     For keys that don't read as values, the access fails every read.
     /// </returns>
     protected override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader, MapPropertyLayout layout)
     {
@@ -67,7 +61,11 @@ internal sealed class MapKind : LayoutKind<MapPropertyLayout>
             return error;
         }
 
-        SparseArray sparseArray = new(property.Name, layout.Set.SparseArray, property.Offset + layout.Pairs + layout.Set.Elements, classReader.Bounds.MaxElements);
+        SparseArray sparseArray = new(
+            property.Name,
+            layout.Set.SparseArray,
+            property.Offset + layout.Pairs + layout.Set.Elements,
+            ClassReader.MaxElements);
 
         return key.Accept(new MapKeyFactory(property, sparseArray, slotSize, keyProperty.ClassName, value, valueProperty.ClassName));
     }
@@ -125,21 +123,10 @@ file sealed class MapElements<TKey>(
 
     public SparseArray SparseArray { get; } = sparseArray;
 
-    public override Result CheckKey(ElementKey key)
-    {
-        return typeof(TKey) == typeof(Address) ? key.Check<int>(SparseArray, Property.Name) : key.Check<TKey>(this, Property.Name);
-    }
-
     public override Result<Address> FindElement(IMemoryReader memory, Address container, ElementKey key)
     {
-        // Find a pair of a map keyed by objects by its position, because a path key can't be an address.
-        if (typeof(TKey) == typeof(Address))
-        {
-            return SparseArray.FindUsed(memory, container, Lookup.SlotSize, key);
-        }
-
         if (!key.As<TKey>(this, Property.Name).TryUnwrap(out var value, out var error)
-            || !Lookup.Find(memory, container, value, key).TryUnwrap(out var slot, out error))
+            || !Lookup.Find(memory, container, value).TryUnwrap(out var slot, out error))
         {
             return error;
         }

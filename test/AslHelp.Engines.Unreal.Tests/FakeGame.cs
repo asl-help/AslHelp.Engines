@@ -2,6 +2,7 @@ using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
+using AslHelp.Logging;
 using AslHelp.Memory;
 using AslHelp.Memory.Locating;
 using System;
@@ -21,8 +22,9 @@ namespace AslHelp.Engines.Unreal.Tests;
 ///     <para>
 ///         The outer object of every class is 1 of the packages <c>/Script/CoreUObject</c>, <c>/Script/Engine</c> or <c>/Script/Fixture</c>.
 ///         After the world class and the world, the object array lists <c>/Script/CoreUObject</c> in front of the class <c>Package</c>,
-///         then the classes, the game modes, the data objects, <c>Default__FixtureData</c> and the engine. <c>GEngine</c> points at the engine, an object of <c>GameEngine</c>,
-///         whose base <c>Engine</c> has <c>Data</c>. The subsystem isn't in the array until a test adds it.
+///         then the classes, the game modes, the data objects, <c>Default__FixtureData</c> and the engine.
+///         <c>GEngine</c> points at the engine, an object of <c>GameEngine</c>, whose base <c>Engine</c> has <c>Data</c>.
+///         The subsystem isn't in the array until a test adds it.
 ///     </para>
 ///     <para>
 ///         <c>FixtureData</c>, the class of the data object, has <c>Hp</c>, <c>Speed</c> and a property per value kind, each listed with its
@@ -37,6 +39,10 @@ internal sealed class FakeGame
     /// </summary>
     public const int BitsOffset = 0x6A;
 
+    /// <summary>
+    ///     The offset of the field mask in a bool property, <c>FieldMask</c> in the documents of <see cref="Document"/>.
+    /// </summary>
+    public const int BoolFieldMaskOffset = 0x73;
     /// <summary>
     ///     The value of <c>ByteValue</c>.
     /// </summary>
@@ -250,7 +256,6 @@ internal sealed class FakeGame
     public const int WideKind = 70_000;
 
     private const int BoolByteOffsetOffset = 0x71;
-    private const int BoolFieldMaskOffset = 0x73;
     private const int FieldChildPropertiesOffset = 0x50;
     private const string FieldShape = "ffield";
     private const string GEngineLocator = """{ "4.0": [{ "forward": "E1 E2 E3 ????????", "offset": 3 }, { "read": "global" }] }""";
@@ -897,12 +902,13 @@ internal sealed class FakeGame
     ///     Attaches to the game with <paramref name="document"/>, like a document of <see cref="Document"/> with a change.
     /// </summary>
     /// <param name="document">The profile document.</param>
+    /// <param name="logger">The logger of the attach or <see langword="null"/> to log nothing.</param>
     /// <returns>
     ///     The game.
     /// </returns>
-    public UnrealGame Attach(string document)
+    public UnrealGame Attach(string document, Logger? logger = null)
     {
-        return UnrealGame.Attach(Memory, Module, UnrealProfile.Parse(document).Unwrap()).Unwrap();
+        return UnrealGame.Attach(Memory, Module, SingleDocument.Read(document).Unwrap(), logger).Unwrap();
     }
 
     /// <summary>
@@ -934,18 +940,6 @@ internal sealed class FakeGame
         string document = JsonEdits.Set(Document(field, "indirect", "flat"), """{ "SubsystemCollection": "0x40" }""", "offsets", "UGameInstance");
 
         return JsonEdits.Set(document, """{ "SubsystemMap": "0x8" }""", "offsets", "FSubsystemCollectionBase");
-    }
-
-    /// <summary>
-    ///     Attaches to the game with the document of the shape and <paramref name="bounds"/>.
-    /// </summary>
-    /// <param name="bounds">The largest string and collection that a read takes.</param>
-    /// <returns>
-    ///     The game.
-    /// </returns>
-    public UnrealGame Attach(ValueBounds bounds)
-    {
-        return UnrealGame.Attach(Memory, Module, UnrealProfile.Parse(Document(_shape, "indirect", "flat")).Unwrap(), bounds).Unwrap();
     }
 
     /// <summary>
@@ -1008,7 +1002,7 @@ internal sealed class FakeGame
         Memory.AddPointers(GEngineSlot, Engine);
     }
 
-    // Adds a flat array with the world class and the world 1st, so a weak pointer to index 1 reaches the world,
+    // Adds a flat array with the world class and the world first, so a weak pointer to index 1 reaches the world,
     // then /Script/CoreUObject in front of the class Package, the other classes and the objects.
     private void AddItems()
     {
@@ -1294,7 +1288,7 @@ internal sealed class FakeGame
         Memory.Write(Data + 0x68, ByteValue);
         Memory.Write<byte>(Data + 0x69, 1);
 
-        // Set bFirst and bThird and leave bSecond, then set bFourth in the next byte and leave its mask clear in the 1st byte.
+        // Set bFirst and bThird and leave bSecond, then set bFourth in the next byte and leave its mask clear in the first byte.
         Memory.Write<byte>(Data + BitsOffset, 0b101);
         Memory.Write<byte>(Data + BitsOffset + 1, 0x10);
         Memory.Write(Data + 0x6C, Kind);
@@ -1310,7 +1304,7 @@ internal sealed class FakeGame
         AddCollections();
     }
 
-    // Adds the members of the data object past its 1st 0x100 bytes and the elements of the collections behind CollectionData.
+    // Adds the members of the data object past its first 0x100 bytes and the elements of the collections behind CollectionData.
     private void AddCollections()
     {
         Memory.Add(Data + 0x100, new byte[0x300]);
@@ -1337,7 +1331,7 @@ internal sealed class FakeGame
         Memory.WritePointer(CollectionData + 0x4300, FloatData);
         Memory.WritePointer(CollectionData + 0x4300 + Memory.Layout.PointerSize, OtherData);
 
-        // Leave the 4th slot free with its old bytes, so a lookup has to skip it by its bit.
+        // Leave the fourth slot free with its old bytes, so a lookup has to skip it by its bit.
         var setSlots = CollectionData + 0x4400;
         WriteSparse(IntSetOffset, setSlots, 4, 1, 0b0111);
 
@@ -1364,7 +1358,7 @@ internal sealed class FakeGame
         WriteInts(mixedDictPairs, 5, 5);
         Memory.Write(mixedDictPairs + 0x8, 6f);
 
-        // Leave the 2nd slot free with a pointer to the float data object, so a position has to skip it by its bit.
+        // Leave the second slot free with a pointer to the float data object, so a position has to skip it by its bit.
         var objectSetSlots = CollectionData + 0x4A00;
         WriteSparse(ObjectSetOffset, objectSetSlots, 3, 1, 0b101);
         Memory.WritePointer(objectSetSlots, Data);
@@ -1490,7 +1484,7 @@ internal sealed class FakeGame
         Memory.WriteInt32(property + PropertyOffsetOffset, offset);
     }
 
-    // Points the struct at its 1st property and each property at the next one in the property shape.
+    // Points the struct at its first property and each property at the next one in the property shape.
     private void LinkProperties(Address owner, params Address[] properties)
     {
         int first = _shape == FieldShape ? FieldChildPropertiesOffset : ObjectChildrenOffset;

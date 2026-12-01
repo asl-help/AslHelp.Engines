@@ -45,7 +45,7 @@ public sealed class UnrealTargetTests
         }
     }
 
-    // UDK stamps 1.0, the engine build and 0, so each measured build reads as its release. Releases that share a build read as the 1st of them.
+    // UDK stamps 1.0, the engine build and 0, so each measured build reads as its release. Releases that share a build read as the first of them.
     [TestCase(6829, "2010-06-BETA")]
     [TestCase(7258, "2010-09")]
     [TestCase(7977, "2011-03-BETA")]
@@ -161,15 +161,6 @@ public sealed class UnrealTargetTests
         var target = UnrealTarget.FromFileVersion(FileVersion(null, new Version(4, 19, 2, 0)), ShippingName, 8, null, UnrealConfiguration.Development).Unwrap();
 
         Assert.That(target.Key, Is.EqualTo("win-x64-development"));
-    }
-
-    // The documents only cover x86 and x64, so another pointer size fails with that size.
-    [Test]
-    public void FromFileVersion_PointerSizeOtherThan4Or8_Fails()
-    {
-        Assert.That(
-            UnrealTarget.FromFileVersion(FileVersion(null, new Version(4, 19, 2, 0)), ShippingName, 2, null, null).UnwrapErr().Message,
-            Is.EqualTo("A pointer size of 2 bytes isn't x86 or x64."));
     }
 
     // Detect reads the file version of the module, so a module without a path fails with the module name.

@@ -11,13 +11,21 @@ namespace AslHelp.Engines.Profiles;
 ///     Reads the parts that the profile documents of every engine share and collects the path of each missing part for the mapper of 1 engine.
 /// </summary>
 /// <remarks>
-///     A document is a JSON object with <c>engine</c>, an optional <c>key</c>, a list of <c>versions</c>,
-///     <c>offsets</c> as an object of types with an offset per member and <c>globals</c> with a <see cref="MemoryLocator"/> per global.
-///     The mapper reads anything else of its engine through <see cref="ReadObject"/>.
-///     Any other key at the root fails the document. A type under <c>offsets</c> with a missing optional offset fails the document
-///     when it has a member that nobody read, so a typo doesn't pass as a missing optional offset.
-///     A part with the wrong JSON type counts as missing, except an offset, which fails with its value.
-///     An offset is a JSON number without a fraction or an exponent or a <c>"0x"</c> hex string, from 0 to 0x7FFFFFFF.
+///     <para>
+///         A document is a JSON object with <c>engine</c>, an optional <c>key</c>, a list of <c>versions</c>,
+///         <c>offsets</c> as an object of types with an offset per member and <c>globals</c> with a <see cref="MemoryLocator"/> per global.
+///         The mapper reads anything else of its engine through <see cref="ReadObject"/>.
+///         Any other key at the root fails the document. A type under <c>offsets</c> with a missing optional offset fails the document
+///         when it has a member that nobody read, so a typo doesn't pass as a missing optional offset.
+///         A part with the wrong JSON type counts as missing, except an offset, which fails with its value.
+///         An offset is a JSON number without a fraction or an exponent or a <c>"0x"</c> hex string, from 0 to 0x7FFFFFFF.
+///     </para>
+///     <para>
+///         A <see cref="ProfileCatalog{TProfile}"/> reads each document it adds. It reads <c>engine</c>, <c>key</c> and <c>versions</c> first,
+///         and a document without <c>engine</c> fails before the mapper. Otherwise the mapper gets the reader, checks <see cref="Engine"/>
+///         and returns its own error for an engine it doesn't read. A missing part or a bad value fails the document after a successful map too,
+///         so a mapper doesn't have to check <see cref="Failure"/>. Then the unknown keys fail the document.
+///     </para>
 /// </remarks>
 public sealed class ProfileReader
 {
@@ -46,7 +54,7 @@ public sealed class ProfileReader
     public string Engine { get; private set; } = "";
 
     /// <summary>
-    ///     Gets the 1st bad value or the missing parts so far or <see langword="null"/> when every part read so far is there and
+    ///     Gets the first bad value or the missing parts so far or <see langword="null"/> when every part read so far is there and
     ///     reads.
     /// </summary>
     public ResultError? Failure => _invalid ?? (_missing.Count > 0 ? ProfileDocumentError.Missing(_missing) : null);
@@ -60,39 +68,6 @@ public sealed class ProfileReader
     ///     Gets the versions under <c>versions</c> in the order of the document, empty when they're missing.
     /// </summary>
     public IReadOnlyList<ProfileVersion> Versions { get; private set; } = [];
-
-    /// <summary>
-    ///     Reads a profile document with the mapper of an engine.
-    /// </summary>
-    /// <remarks>
-    ///     Reads <c>engine</c>, <c>key</c> and <c>versions</c> first. A document without <c>engine</c> fails before the mapper.
-    ///     Otherwise <paramref name="mapper"/> gets the reader, checks <see cref="Engine"/> and returns its own error for an engine it doesn't read.
-    ///     A missing part or a bad value fails the document after a successful map too, so a mapper doesn't have to check <see cref="Failure"/>.
-    ///     Then a key at the root that neither the reader nor the mapper read fails the document.
-    ///     So does a member that nobody read in a type under <c>offsets</c> where <see cref="ReadOffsetOrNull"/> missed a member.
-    /// </remarks>
-    /// <typeparam name="TProfile">The profile type of the engine.</typeparam>
-    /// <param name="json">The text of the document.</param>
-    /// <param name="mapper">The mapper of the engine.</param>
-    /// <param name="versionParser">The version parser of the engine, which returns <see langword="null"/> for text that isn't a version.</param>
-    /// <returns>
-    ///     The profile or a failure when the text isn't valid JSON, a version doesn't read, parts are missing,
-    ///     <paramref name="mapper"/> fails or the document has unknown keys. A failure for missing parts or unknown keys lists all of them.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     <paramref name="json"/>, <paramref name="mapper"/> or <paramref name="versionParser"/> is <see langword="null"/>.
-    /// </exception>
-    public static Result<TProfile> Read<TProfile>(
-        string json,
-        Func<ProfileReader, Result<TProfile>> mapper,
-        Func<string, ProfileVersion?> versionParser)
-    {
-        ArgumentNullException.ThrowIfNull(json);
-        ArgumentNullException.ThrowIfNull(mapper);
-        ArgumentNullException.ThrowIfNull(versionParser);
-
-        return ReadDocument(() => JsonDocument.Parse(json), mapper, versionParser, static (_, profile) => profile);
-    }
 
     /// <summary>
     ///     Adds the path of a missing part that a mapper reads itself.
@@ -113,29 +88,7 @@ public sealed class ProfileReader
     /// </returns>
     public MemoryLocator? ReadGlobal(string name)
     {
-        _globals ??= FindSection("globals");
-
-        if (_globals is not { ValueKind: JsonValueKind.Object } globals)
-        {
-            return null;
-        }
-
-        if (!globals.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
-        {
-            _missing.Add($"globals.{name}");
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<MemoryLocator>(value);
-        }
-        catch (JsonException ex)
-        {
-            // Catch here, because the locator converter only throws.
-            _invalid ??= ProfileDocumentError.GlobalUnreadable(name, ex.Message);
-            return null;
-        }
+        return ReadLocator(name, isOptional: false);
     }
 
     /// <summary>
@@ -148,25 +101,7 @@ public sealed class ProfileReader
     /// </returns>
     public MemoryLocator? ReadGlobalOrNull(string name)
     {
-        _globals ??= FindSection("globals");
-
-        if (_globals is not { ValueKind: JsonValueKind.Object } globals
-            || !globals.TryGetProperty(name, out var value)
-            || value.ValueKind == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<MemoryLocator>(value);
-        }
-        catch (JsonException ex)
-        {
-            // Catch here, because the locator converter only throws.
-            _invalid ??= ProfileDocumentError.GlobalUnreadable(name, ex.Message);
-            return null;
-        }
+        return ReadLocator(name, isOptional: true);
     }
 
     /// <summary>
@@ -237,12 +172,13 @@ public sealed class ProfileReader
     ///     Reads a profile document with the mapper of an engine into a catalog entry.
     /// </summary>
     /// <typeparam name="TProfile">The profile type of the engine.</typeparam>
-    /// <param name="source">The file path, the resource name or the name passed with the text or stream of the document.</param>
-    /// <param name="parse">The parse of the text or the stream of the document.</param>
+    /// <param name="source">The file path or the resource name of the document.</param>
+    /// <param name="parse">The parse of the stream of the document.</param>
     /// <param name="mapper">The mapper of the engine.</param>
     /// <param name="versionParser">The version parser of the engine.</param>
     /// <returns>
-    ///     The entry or the failure of <see cref="Read{TProfile}"/>.
+    ///     The entry or a failure when the text isn't valid JSON, a version doesn't read, parts are missing,
+    ///     <paramref name="mapper"/> fails or the document has unknown keys. A failure for missing parts or unknown keys lists all of them.
     /// </returns>
     internal static Result<ProfileEntry<TProfile>> ReadEntry<TProfile>(
         string source,
@@ -250,23 +186,10 @@ public sealed class ProfileReader
         Func<ProfileReader, Result<TProfile>> mapper,
         Func<string, ProfileVersion?> versionParser)
     {
-        return ReadDocument(
-            parse,
-            mapper,
-            versionParser,
-            (reader, profile) => new ProfileEntry<TProfile>(reader.Engine, reader.Key, reader.Versions, profile, source));
-    }
-
-    // Build the result inside the scope of the document, because the reader points into it.
-    private static Result<TResult> ReadDocument<TProfile, TResult>(
-        Func<JsonDocument> parse,
-        Func<ProfileReader, Result<TProfile>> mapper,
-        Func<string, ProfileVersion?> versionParser,
-        Func<ProfileReader, TProfile, TResult> resultSelector)
-    {
         // Catch here, because JsonDocument throws for text it can't parse.
         try
         {
+            // Build the entry inside the scope of the document, because the reader points into it.
             using var document = parse();
             ProfileReader reader = new(document.RootElement, versionParser);
 
@@ -291,7 +214,7 @@ public sealed class ProfileReader
                 return unknownKeys;
             }
 
-            return resultSelector(reader, profile);
+            return new ProfileEntry<TProfile>(reader.Engine, reader.Key, reader.Versions, profile, source);
         }
         catch (JsonException ex)
         {
@@ -335,7 +258,7 @@ public sealed class ProfileReader
         return unknownKeys is null ? null : ProfileDocumentError.UnknownKeys(unknownKeys);
     }
 
-    // Find offsets or globals on the 1st read and list it as missing once, so a mapper can read its parts in any order.
+    // Find offsets or globals on the first read and list it as missing once, so a mapper can read its parts in any order.
     private JsonElement FindSection(string name)
     {
         if (FindObject(name) is { } value)
@@ -372,6 +295,38 @@ public sealed class ProfileReader
         ReadVersions();
 
         return engine is null ? ProfileDocumentError.Missing(_missing) : _invalid;
+    }
+
+    // Read a needed and an optional global the same way, because they only differ for a global that the document doesn't have.
+    private MemoryLocator? ReadLocator(string name, bool isOptional)
+    {
+        _globals ??= FindSection("globals");
+
+        if (_globals is not { ValueKind: JsonValueKind.Object } globals)
+        {
+            return null;
+        }
+
+        if (!globals.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            if (!isOptional)
+            {
+                _missing.Add($"globals.{name}");
+            }
+
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<MemoryLocator>(value);
+        }
+        catch (JsonException ex)
+        {
+            // Catch here, because the locator converter only throws.
+            _invalid ??= ProfileDocumentError.GlobalUnreadable(name, ex.Message);
+            return null;
+        }
     }
 
     private string? ReadString(string name)

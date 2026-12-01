@@ -1,8 +1,8 @@
-using AslHelp.Engines.Profiles;
 using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
+using AslHelp.Logging;
 using AslHelp.Memory;
 using AslHelp.Memory.Locating;
 using System;
@@ -23,37 +23,27 @@ internal abstract class PathRoot
     public abstract Result<Address> Read();
 
     /// <summary>
-    ///     Reads the class that the object of the root has or is declared as, which a step checks while the object isn't there.
-    /// </summary>
-    /// <returns>
-    ///     The class or a failure when the class isn't loaded or doesn't read.
-    /// </returns>
-    public abstract Result<UnrealClass> ReadDeclaredClass();
-
-    /// <summary>
     ///     Creates the root at the object in the slot of a global, like <c>GWorld</c>.
     /// </summary>
     /// <remarks>
     ///     Reads the pointer in the slot on each read, so an object that the game sets later shows up.
+    ///     Writes the address of the global to <paramref name="logger"/> on the first read that finds the slot,
+    ///     like attach does for the name table and the object array.
     /// </remarks>
-    /// <param name="classReader">The reader of the game.</param>
     /// <param name="globalSlot">The slot of the global.</param>
-    /// <param name="className">The name of the class that the global is declared as, like <c>World</c>.</param>
-    /// <param name="globalName">The name of the global, like <c>GWorld</c>, for the error when the slot isn't found.</param>
+    /// <param name="globalName">The name of the global, like <c>GWorld</c>, for the log line and the error when the slot isn't found.</param>
     /// <param name="moduleName">The name of the module that the slot is searched in.</param>
-    /// <param name="selection">The pick that the profile came from, so a slot that isn't found fails with the target and the picked version.</param>
+    /// <param name="logger">The logger for the line of the global or <see langword="null"/> to log nothing.</param>
     /// <returns>
     ///     The root.
     /// </returns>
     public static PathRoot Global(
-        ClassReader classReader,
         GlobalPointer globalSlot,
-        string className,
         string globalName,
         string moduleName,
-        ProfileSelection<UnrealProfile>? selection)
+        Logger? logger)
     {
-        return new GlobalRoot(classReader, globalSlot, className, globalName, moduleName, selection);
+        return new GlobalRoot(globalSlot, globalName, moduleName, logger);
     }
 
     /// <summary>
@@ -61,7 +51,7 @@ internal abstract class PathRoot
     /// </summary>
     /// <remarks>
     ///     Reads the slot of the object in the object array and its class pointer on each read. Fails when the slot has another object
-    ///     or none or the address has an object of another class, so a freed object doesn't give its last values
+    ///     or none or the address has an object of another class, so a read of a freed object doesn't return its last values
     ///     or the values of the next object at its address.
     /// </remarks>
     /// <param name="classReader">The reader of the game.</param>
@@ -82,8 +72,8 @@ internal abstract class PathRoot
     ///     one, because <c>GWorld</c> is a passing world or null while a level loads. Keeps the subsystem while its class stays the same.
     /// </remarks>
     /// <param name="classReader">The reader of the game.</param>
-    /// <param name="gEngine">The root at <c>GEngine</c>.</param>
-    /// <param name="gWorld">The root at <c>GWorld</c>.</param>
+    /// <param name="gEngine">The path that starts at <c>GEngine</c>.</param>
+    /// <param name="gWorld">The path that starts at <c>GWorld</c>.</param>
     /// <param name="subsystemMapOffset">The offset of the subsystem map in the game instance.</param>
     /// <param name="className">The name of the class of the subsystem.</param>
     /// <returns>
@@ -91,8 +81,8 @@ internal abstract class PathRoot
     /// </returns>
     public static PathRoot Subsystem(
         ClassReader classReader,
-        UnrealRoot gEngine,
-        UnrealRoot gWorld,
+        IMemberPath gEngine,
+        IMemberPath gWorld,
         int subsystemMapOffset,
         string className)
     {
@@ -101,37 +91,37 @@ internal abstract class PathRoot
 }
 
 file sealed class GlobalRoot(
-    ClassReader classReader,
     GlobalPointer globalSlot,
-    string className,
     string globalName,
     string moduleName,
-    ProfileSelection<UnrealProfile>? selection) : PathRoot
+    Logger? logger) : PathRoot
 {
     private ResultError? _cause;
     private ResultError? _error;
+    private bool _isLocated;
 
     public override Result<Address> Read()
     {
-        if (globalSlot.Locate().TryUnwrapErr(out var cause))
+        if (!globalSlot.Locate().TryUnwrap(out var globalAddress, out var cause))
         {
             // Keep the error until the next search, because the slot returns the same cause until then.
             if (!ReferenceEquals(cause, _cause))
             {
-                ResultError notLocated = AttachError.GlobalNotLocated(globalName, moduleName, cause);
-                _error = selection is null ? notLocated : AttachError.ProfileMisfit(selection.Target, selection.Version, notLocated);
+                _error = AttachError.GlobalNotLocated(globalName, moduleName, cause);
                 _cause = cause;
             }
 
             return _error!;
         }
 
-        return globalSlot.ReadPointer();
-    }
+        // Write the global only on the first read that finds it, because the slot keeps its address after that.
+        if (!_isLocated)
+        {
+            _isLocated = true;
+            logger?.Log(LogLevel.Debug, $"{SR.FormatLogGlobalLocated(globalName, globalAddress)}");
+        }
 
-    public override Result<UnrealClass> ReadDeclaredClass()
-    {
-        return classReader.Find(className);
+        return globalSlot.ReadPointer();
     }
 }
 
@@ -151,29 +141,24 @@ file sealed class ObjectRoot(
 
         return live ? obj.Address : _goneError ??= RootError.ObjectGone(obj.Class.Name, obj.Address);
     }
-
-    public override Result<UnrealClass> ReadDeclaredClass()
-    {
-        return obj.Class;
-    }
 }
 
 file sealed class SubsystemRoot(
     ClassReader classReader,
-    UnrealRoot gEngine,
-    UnrealRoot gWorld,
+    IMemberPath gEngine,
+    IMemberPath gWorld,
     int subsystemMapOffset,
     string className) : PathRoot
 {
     private const string SubsystemMapName = "SubsystemMap";
 
-    private Result<IMemberPath>? _engineInstance;
+    private IMemberPath? _engineInstance;
     private RootError? _notFoundError;
     // Keep the subsystem with its class, so a later read only checks the class.
     private (Address Address, Address Class)? _subsystem;
     private SparseArray? _subsystemMap;
     private byte[] _subsystemPairs = [];
-    private Result<IMemberPath>? _worldInstance;
+    private IMemberPath? _worldInstance;
 
     public override Result<Address> Read()
     {
@@ -217,33 +202,22 @@ file sealed class SubsystemRoot(
         return subsystem;
     }
 
-    public override Result<UnrealClass> ReadDeclaredClass()
-    {
-        return classReader.Find(className);
-    }
-
-    // Read the game instance of the engine 1st, because it outlives every world. Return 0 when neither has one and the failure of the
-    // engine when neither reads. Build a step again after a failed check, because a step checks the classes the game has at that moment.
+    // Read the game instance of the engine first, because it outlives every world. Return 0 when neither has one and the failure of the
+    // engine when neither reads.
     private Result<Address> ReadGameInstance()
     {
-        if (_engineInstance is not { IsOk: true })
-        {
-            _engineInstance = gEngine.Path.Member("GameInstance");
-        }
+        _engineInstance ??= gEngine.Member("GameInstance");
 
-        var fromEngine = _engineInstance.Value.Read<Address>();
+        var fromEngine = _engineInstance.Read<Address>();
 
         if (fromEngine.TryUnwrap(out var gameInstance, out var engineError) && gameInstance != Address.Zero)
         {
             return gameInstance;
         }
 
-        if (_worldInstance is not { IsOk: true })
-        {
-            _worldInstance = gWorld.Path.Member("OwningGameInstance");
-        }
+        _worldInstance ??= gWorld.Member("OwningGameInstance");
 
-        var fromWorld = _worldInstance.Value.Read<Address>();
+        var fromWorld = _worldInstance.Read<Address>();
 
         if (fromWorld.TryUnwrap(out gameInstance, out var worldError))
         {
@@ -270,7 +244,7 @@ file sealed class SubsystemRoot(
                 SubsystemMapName,
                 layout.Set.SparseArray,
                 subsystemMapOffset + layout.Pairs + layout.Set.Elements,
-                classReader.Bounds.MaxElements);
+                ClassReader.MaxElements);
         }
 
         if (!_subsystemMap.ReadSlots(memory, gameInstance).TryUnwrap(out var slots, out var slotsError))

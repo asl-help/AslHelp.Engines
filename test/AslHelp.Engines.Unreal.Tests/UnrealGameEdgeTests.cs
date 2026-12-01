@@ -1,3 +1,4 @@
+using AslHelp.Engines.Unreal.Names;
 using AslHelp.Memory;
 using NUnit.Framework;
 using static AslHelp.Engines.Unreal.Tests.JsonEdits;
@@ -28,7 +29,10 @@ public sealed class UnrealGameEdgeTests(
     private readonly Address _gUObjectArray = start + 0x11_0000;
     private readonly Address _gWorld = start + 0x12_0000;
     private readonly Address _module = start;
+    private readonly Address _nameChunk = start + 0x31_1000;
+    private readonly Address _nameEntry = start + 0x31_2000;
     private readonly Address _names = start + 0x10_0000;
+    private readonly Address _nameTable = start + 0x31_0000;
     private readonly Address _otherWorld = start + 0x30_0000;
     private readonly Address _world = start + 0x20_0000;
 
@@ -45,7 +49,7 @@ public sealed class UnrealGameEdgeTests(
             Does.StartWith($"Can't find NamePoolData in {ModuleName}. "));
     }
 
-    // Attach locates the name table 1st, so with every global missing the message has NameTable.
+    // Attach locates the name table first, so with every global missing the message has NameTable.
     [Test]
     public void Attach_EveryGlobalWithoutMatch_FailsWithTheNameTable()
     {
@@ -64,7 +68,7 @@ public sealed class UnrealGameEdgeTests(
         string json = Set(Document("indirect", "flat"), "\"0x408\"", "offsets", "FUObjectItem", "sizeof");
 
         Assert.That(
-            UnrealGame.Attach(MemoryWithModule(), Module, UnrealProfile.Parse(json).Unwrap()).UnwrapErr().Message,
+            UnrealGame.Attach(MemoryWithModule(), Module, SingleDocument.Read(json).Unwrap()).UnwrapErr().Message,
             Is.EqualTo("An item of 1032 bytes is larger than the 1024-byte limit."));
     }
 
@@ -83,8 +87,8 @@ public sealed class UnrealGameEdgeTests(
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(firstGame.GWorld.Path.Read<Address>().Unwrap(), Is.EqualTo(_world));
-            Assert.That(secondGame.GWorld.Path.Read<Address>().Unwrap(), Is.EqualTo(_otherWorld));
+            Assert.That(firstGame.GWorld.Read<Address>().Unwrap(), Is.EqualTo(_world));
+            Assert.That(secondGame.GWorld.Read<Address>().Unwrap(), Is.EqualTo(_otherWorld));
         }
     }
 
@@ -98,10 +102,11 @@ public sealed class UnrealGameEdgeTests(
         memory.WriteGlobalReference(_module + 0x200, _gUObjectArrayCode, _gUObjectArray);
         memory.WriteGlobalReference(_module + 0x300, _gWorldCode, _gWorld);
         memory.WriteGlobalReference(_module + 0x400, _gEngineCode, _gEngine);
+        AddNames(memory);
 
         var game = UnrealGame.Attach(memory, Module, Profile("indirect", "pointers")).Unwrap();
 
-        Assert.That(game.GWorld.Path.Read<Address>().UnwrapErr().Message, Is.EqualTo($"Can't read GWorld. No block contains {_gWorld}."));
+        Assert.That(game.GWorld.Read<Address>().UnwrapErr().Message, Is.EqualTo($"Can't read GWorld. No block contains {_gWorld}."));
     }
 
     // Writes a document with the offsets of the indirect and chunked name tables and the flat and pointer arrays.
@@ -136,10 +141,20 @@ public sealed class UnrealGameEdgeTests(
 
     private static UnrealProfile Profile(string names, string array)
     {
-        return UnrealProfile.Parse(Document(names, array)).Unwrap();
+        return SingleDocument.Read(Document(names, array)).Unwrap();
+    }
+
+    // Adds the indirect name table with only None, which attach reads as name 0.
+    private void AddNames(FakeMemory memory)
+    {
+        memory.AddPointers(_names, _nameTable);
+        memory.AddPointers(_nameTable, _nameChunk);
+        memory.AddPointers(_nameChunk, _nameEntry);
+        memory.AddNameEntry(_nameEntry, new NameEntryLayout(0x0, 0x10), 0, "None");
     }
 
     // Adds the module with 1 instruction per global and the slots of GWorld and GEngine at 0.
+    // With the names, adds the instruction of the name table and the table.
     private FakeMemory MemoryWithModule(bool names = true)
     {
         FakeMemory memory = new() { Layout = memoryLayout };
@@ -148,6 +163,7 @@ public sealed class UnrealGameEdgeTests(
         if (names)
         {
             memory.WriteGlobalReference(_module + 0x100, _namesCode, _names);
+            AddNames(memory);
         }
 
         memory.WriteGlobalReference(_module + 0x200, _gUObjectArrayCode, _gUObjectArray);

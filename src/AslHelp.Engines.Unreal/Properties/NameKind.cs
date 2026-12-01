@@ -2,6 +2,7 @@ using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Structs;
 using AslHelp.Memory;
+using System;
 using System.Collections.Generic;
 
 namespace AslHelp.Engines.Unreal.Properties;
@@ -15,12 +16,6 @@ internal sealed class NameKind : LayoutKind<NameValueLayout>
 
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
-
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitValue<string>(property);
-    }
 
     /// <summary>
     ///     Reads the offsets of the id and the number inside a name.
@@ -61,6 +56,68 @@ file sealed class NameAccess(
     // Keep the text of each id and number, because the name table read allocates the text and a name array or key reads many names.
     private readonly Dictionary<long, string> _texts = [];
 
+    private byte[] _slots = [];
+
+    // Read the slots in 1 read and compare the kept text of each used slot, so a lookup reads the name table only for a name it hasn't seen.
+    public override Result<int> FindUsed(IMemoryReader memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, string value)
+    {
+        if (slotCount == 0)
+        {
+            return -1;
+        }
+
+        if (Property.Offset < 0)
+        {
+            return ValueError.OffsetNegative(Property.Name, Property.Offset);
+        }
+
+        // Read up to the end of the name of the last slot, so the id and the number of every slot are inside the bytes of the read.
+        long end = ((long)(slotCount - 1) * slotSize) + Property.Offset + Math.Max(_layout.Index, _layout.Number) + sizeof(int);
+
+        if (end > MaxSpan)
+        {
+            return base.FindUsed(memory, sparseArray, data, slotCount, slotSize, value);
+        }
+
+        if (_slots.Length < end)
+        {
+            _slots = new byte[Math.Max((int)end, (int)Math.Min(_slots.Length * 2L, int.MaxValue))];
+        }
+
+        var slots = _slots.AsSpan(0, (int)end);
+
+        if (memory.Read(data, slots).TryUnwrapErr(out var error))
+        {
+            return ValueError.Unreadable(data, Property.Name, data, error);
+        }
+
+        var order = memory.Layout.ByteOrder;
+
+        for (int slot = 0; slot < slotCount; slot++)
+        {
+            if (!sparseArray.IsUsed(slot))
+            {
+                continue;
+            }
+
+            var name = slots.Slice((slot * slotSize) + Property.Offset);
+            int id = LayoutBytes.Read<int>(name.Slice(_layout.Index), order);
+            int number = LayoutBytes.Read<int>(name.Slice(_layout.Number), order);
+
+            if (!TextOf(data + ((long)slot * slotSize) + Property.Offset, id, number).TryUnwrap(out string? text, out error))
+            {
+                return error;
+            }
+
+            if (text == value)
+            {
+                return slot;
+            }
+        }
+
+        return -1;
+    }
+
     public override Result<string> Read(IMemoryReader memory, Address container, string? last)
     {
         var address = container + Property.Offset;
@@ -73,11 +130,14 @@ file sealed class NameAccess(
 
         var numberAddress = address + _layout.Number;
 
-        if (!memory.Read<int>(numberAddress).TryUnwrap(out int number, out error))
-        {
-            return ValueError.Unreadable(container, Property.Name, numberAddress, error);
-        }
+        return memory.Read<int>(numberAddress).TryUnwrap(out int number, out error)
+            ? TextOf(address, id, number)
+            : ValueError.Unreadable(container, Property.Name, numberAddress, error);
+    }
 
+    // Take the text of an id and a number from the kept texts and read the name table only for one that isn't kept.
+    private Result<string> TextOf(Address address, int id, int number)
+    {
         if (number < 0)
         {
             return PropertyError.NameNumberNegative(address, number);
@@ -90,7 +150,7 @@ file sealed class NameAccess(
             return kept;
         }
 
-        if (!_nameTable.Read(id).TryUnwrap(out string? text, out error))
+        if (!_nameTable.Read(id).TryUnwrap(out string? text, out var error))
         {
             return error;
         }

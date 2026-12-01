@@ -27,7 +27,7 @@ public sealed class CollectionKindEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     private Address DictPairs => _fakeGame.CollectionData + 0x4500;
 
@@ -68,12 +68,12 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // An array that grows past the kept buffer reads the new elements and gives a new array.
+    // An array that grows past the kept buffer reads the new elements and returns a new array.
     [Test]
     public void CreateWatcher_ArrayGrowsPastTheBuffer_ReadsTheNewElements()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntArray").Value<int[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntArray").CreateWatcher<int[]>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntArrayOffset + 0x8, 600);
@@ -89,12 +89,12 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // An array that empties gives an empty array once and then keeps it, so Changed is true once.
+    // An array that empties returns an empty array once and then keeps it, so Changed is true once.
     [Test]
     public void CreateWatcher_ArrayEmpties_ChangesOnceThenKeepsTheEmptyArray()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntArray").Value<int[]>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntArray").CreateWatcher<int[]>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(_fakeGame.Data + FakeGame.IntArrayOffset + 0x8, 0);
@@ -219,7 +219,7 @@ public sealed class CollectionKindEdgeTests(
             Is.EqualTo("Can't read GWorld.GameMode.Data.IntSet. IntSet has 4 elements, but its data pointer is 0."));
     }
 
-    // Slot 39 is bit 7 of the 2nd word of the bits, so it counts and slot 32 next to it doesn't.
+    // Slot 39 is bit 7 of the second word of the bits, so it counts and slot 32 next to it doesn't.
     [Test]
     public void Read_SetSlotInTheSecondWord_TestsTheBitOfThatWord()
     {
@@ -236,7 +236,7 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // 1024 slots is the bound itself, so the last bit of the 32nd word on the heap still counts.
+    // 1024 slots is the bound itself, so the last bit of the 32 words on the heap still counts.
     [Test]
     public void Read_SetAtBoundWithHeapBits_ReadsTheLastSlot()
     {
@@ -258,13 +258,13 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // A torn read can show 22 in 2 slots after 33 went away, so the set gives {11, 22} instead of the last set.
+    // A torn read can show 22 in 2 slots after 33 went away, so the set reads as {11, 22} instead of the last set.
     [Test]
-    public void CreateWatcher_SlotRepeatsAnElement_GivesTheNewSet()
+    public void CreateWatcher_SlotRepeatsAnElement_ReadsTheNewSet()
     {
         HashSet<int> expected = [11, 22];
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntSet").Value<HashSet<int>>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntSet").CreateWatcher<HashSet<int>>(ticks);
         _ = watcher.Current;
 
         _fakeGame.Memory.WriteInt32(IntSetSlots + (2 * IntSetSlotSize), 22);
@@ -277,13 +277,13 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // A torn read can show the pair of 5 in 2 slots after 6 went away, so the map gives 2 pairs instead of the last map.
+    // A torn read can show the pair of 5 in 2 slots after 6 went away, so the map reads as 2 pairs instead of the last map.
     [Test]
-    public void CreateWatcher_SlotRepeatsAPair_GivesTheNewDictionary()
+    public void CreateWatcher_SlotRepeatsAPair_ReadsTheNewDictionary()
     {
         Dictionary<int, int> expected = new() { [4] = 40, [5] = 50 };
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Value<Dictionary<int, int>>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").CreateWatcher<Dictionary<int, int>>(ticks);
         _ = watcher.Current;
 
         WritePair(2, 5, 50);
@@ -306,7 +306,7 @@ public sealed class CollectionKindEdgeTests(
         Assert.That(Data.Member("IntDict").Read<Dictionary<int, int>>().Unwrap(), Is.EquivalentTo(expected));
     }
 
-    // The pair of 6 moves from slot 2 to slot 0, so the lookup misses at the slot it matched last and finds the new slot.
+    // The pair of 6 moves from slot 2 to slot 0, so the next lookup finds it in the new slot.
     [Test]
     public void Element_KeyMovesToAnotherSlot_FindsTheNewSlot()
     {
@@ -323,7 +323,7 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // The slot of key 6 gets freed with its old bytes, so the lookup at that slot doesn't count and the key isn't there.
+    // The slot of key 6 gets freed with its old bytes, so the lookup skips that slot and the key isn't there.
     [Test]
     public void Element_SlotOfLastMatchFreed_FailsWithTheKey()
     {
@@ -341,25 +341,16 @@ public sealed class CollectionKindEdgeTests(
         }
     }
 
-    // ObjectSet has 2 used slots, so a position past them or below 0 fails the read with the count.
-    [TestCase(2)]
-    [TestCase(-1)]
-    public void Item_PositionPastTheCountOfAnObjectSet_FailsTheRead(int position)
+    // A path key can't be an address, so every key on a set of objects fails with the key type.
+    [TestCase(1, "1")]
+    [TestCase("data", "\"data\"")]
+    public void Item_KeyOnASetOfObjects_FailsWithTheKeyType(object key, string text)
     {
-        Assert.That(
-            Data.Member("ObjectSet").Item(position).Read<Address>().UnwrapErr().Message,
-            Is.EqualTo($"Can't read GWorld.GameMode.Data.ObjectSet[{position}]. ObjectSet doesn't have index {position}. It has 2 elements."));
-    }
+        _ = PathKey.TryCreate(key, out var pathKey);
 
-    // A set of objects takes a position, so a text key fails on the step.
-    [Test]
-    public void Item_TextKeyOnAnObjectSet_FailsOnTheStep()
-    {
         Assert.That(
-            Data.Member("ObjectSet").Item("data").UnwrapErr().Message,
-            Is.EqualTo(
-                "Can't read GWorld.GameMode.Data.ObjectSet[\"data\"]. "
-                + "The keys of ObjectSet are Int32, which the key \"data\" can't match."));
+            Data.Member("ObjectSet").Item(pathKey).Read().UnwrapErr().Message,
+            Is.EqualTo($"Can't read GWorld.GameMode.Data.ObjectSet[{text}]. The keys of ObjectSet are Address, which the key {text} can't match."));
     }
 
     // A key outside the BMP and with accents matches the UTF-16 text of the FString key.
@@ -394,7 +385,7 @@ public sealed class CollectionKindEdgeTests(
     public void CreateWatcher_KeySwapsSlotsEveryTick_ReadsTheValueEachTime()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("IntDict").Item(4).Value<int>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("IntDict").Item(4).CreateWatcher<int>(ticks);
         List<object?> values = [watcher.Current];
 
         for (int tick = 0; tick < 4; tick++)

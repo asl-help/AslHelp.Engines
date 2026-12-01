@@ -6,7 +6,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathShareTests(
+public sealed class MemberPathShareTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -59,7 +59,7 @@ public sealed class UnrealPathShareTests(
     {
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, _fakeGame.World);
         ManualTicks ticks = new();
-        var watchers = Enumerable.Range(0, 30).Select(_ => GameModeHops(6).Unwrap().CreateWatcher(ticks)).ToArray();
+        var watchers = Enumerable.Range(0, 30).Select(_ => GameModeHops(6).CreateWatcher(ticks)).ToArray();
         Tick(watchers);
         ticks.Value++;
 
@@ -73,9 +73,9 @@ public sealed class UnrealPathShareTests(
         }
     }
 
-    // Each shared watcher gives what a watcher of its own counter reads after a written value, a null game mode and another game mode.
+    // Each shared watcher reads the same value as a watcher of its own counter after a written value, a null game mode and another game mode.
     [Test]
-    public void CreateWatcher_SharedStepsAcrossTicks_GivesTheValuesOfSingleReads()
+    public void CreateWatcher_SharedStepsAcrossTicks_ReadsTheValuesOfSingleReads()
     {
         ManualTicks ticks = new();
         var watchers = WatchNumbers(_numberMembers.Length, ticks);
@@ -115,7 +115,7 @@ public sealed class UnrealPathShareTests(
         }
     }
 
-    // 2 watchers of 2 counters read the whole path each, so the 2nd one gets a game mode written after the 1st read.
+    // 2 watchers of 2 counters read the whole path each, so the second one gets a game mode written after the first read.
     [Test]
     public void CreateWatcher_TwoTickCounters_ReadTheSharedStepsEach()
     {
@@ -140,12 +140,12 @@ public sealed class UnrealPathShareTests(
         }
     }
 
-    // A read without a watcher and a step check in the tick of a watcher read the whole path and see a write made inside the tick.
+    // A read without a watcher in the tick of a watcher reads the whole path and sees a write made inside the tick.
     [Test]
     public void Read_WithoutAWatcherInTheSameTick_ReadsThePathAgain()
     {
         var watcher = Hp().CreateWatcher(new ManualTicks());
-        var hp = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp");
+        var hp = _game.GWorld.Member("GameMode").Member("Data").Member("Hp");
         _ = hp.Read<int>().Unwrap();
         _ = watcher.Current;
 
@@ -179,9 +179,9 @@ public sealed class UnrealPathShareTests(
         }
     }
 
-    private Result<IMemberPath> GameModeHops(int hopCount)
+    private IMemberPath GameModeHops(int hopCount)
     {
-        var path = Result.Ok<IMemberPath>(_game.GWorld.Path);
+        var path = _game.GWorld;
 
         for (int hop = 0; hop < hopCount; hop++)
         {
@@ -193,12 +193,12 @@ public sealed class UnrealPathShareTests(
 
     private IMemberPath Hp()
     {
-        return _game.GWorld.Path.Member("GameMode").Member("Data").Member("Hp").Unwrap();
+        return _game.GWorld.Member("GameMode").Member("Data").Member("Hp");
     }
 
     private IMemberPath Number(int index)
     {
-        return _game.GWorld.Path.Member("GameMode").Member("Data").Member(_numberMembers[index % _numberMembers.Length]).Unwrap();
+        return _game.GWorld.Member("GameMode").Member("Data").Member(_numberMembers[index % _numberMembers.Length]);
     }
 
     // Read every watcher once, like a script does on each tick.

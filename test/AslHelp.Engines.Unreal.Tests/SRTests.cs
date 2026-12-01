@@ -66,7 +66,7 @@ public sealed class SRTests
         Address address = new(0x1010);
 
         Assert.That(
-            ObjectError.ClassUnreadable(obj, address, 0x2C, ObjectError.NullObject()).Message,
+            ObjectError.Unreadable(ObjectError.Member.Class, obj, address, 0x2C, ObjectError.NullObject()).Message,
             Is.EqualTo(
                 $"Can't read the class of the object at {obj}: reading {address} failed. The object pointer is 0. "
                 + "Check ObjectLayout.Class (0x2C)."));

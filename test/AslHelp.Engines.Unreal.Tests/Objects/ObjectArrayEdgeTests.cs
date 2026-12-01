@@ -296,7 +296,7 @@ public sealed class ObjectArrayEdgeTests(
         }
     }
 
-    // An unallocated 1st chunk keeps its positions, so the next chunk still starts at the size of 1 chunk.
+    // An unallocated first chunk keeps its positions, so the next chunk still starts at the size of 1 chunk.
     [Test]
     public void Read_IndirectFirstChunkUnallocated_KeepsPositions()
     {
@@ -328,7 +328,7 @@ public sealed class ObjectArrayEdgeTests(
         Assert.That(pointers, Is.EqualTo(expected));
     }
 
-    // An unallocated 1st chunk still counts for the position in the failure of the block behind it.
+    // An unallocated first chunk still counts for the position in the failure of the block behind it.
     [Test]
     public void Read_ChunkedBlockUnreadableBehindUnallocatedChunk_FailsWithPositionInTheArray()
     {
@@ -347,7 +347,7 @@ public sealed class ObjectArrayEdgeTests(
         }
     }
 
-    // A chunk of 1500 takes a block of 1024 and a block of 476, so a failed 2nd block of chunk 1 fails from position 2524 with length 476.
+    // A chunk of 1500 takes a block of 1024 and a block of 476, so a failed second block of chunk 1 fails from position 2524 with length 476.
     [Test]
     public void Read_ChunkedSecondBlockOfSecondChunkUnreadable_FailsWithPositionInTheArray()
     {
@@ -525,7 +525,7 @@ public sealed class ObjectArrayEdgeTests(
         Assert.That(ReadAll(new ItemObjectArray(memory, _array, _itemLayout, item), 3), Is.EqualTo(Objects(0, 3)));
     }
 
-    // Stopping at the 1st pointer reads neither the 2nd block nor the next chunk pointer, because a search can stop early.
+    // Stopping at the first pointer reads neither the second block nor the next chunk pointer, because a search can stop early.
     [Test]
     public void Read_ChunkedFirstPointerOnly_ReadsOnlyTheFirstBlock()
     {
@@ -544,7 +544,7 @@ public sealed class ObjectArrayEdgeTests(
         }
     }
 
-    // Stopping at the 1st pointer doesn't read the next chunk pointer, because a search can stop early.
+    // Stopping at the first pointer doesn't read the next chunk pointer, because a search can stop early.
     [Test]
     public void Read_IndirectFirstPointerOnly_ReadsOnlyTheFirstBlock()
     {
@@ -563,7 +563,7 @@ public sealed class ObjectArrayEdgeTests(
         }
     }
 
-    // Stopping at the 1st pointer doesn't read the 2nd block, because a search can stop early.
+    // Stopping at the first pointer doesn't read the second block, because a search can stop early.
     [Test]
     public void Read_ItemFirstPointerOnly_ReadsOnlyTheFirstBlock()
     {
@@ -624,7 +624,7 @@ public sealed class ObjectArrayEdgeTests(
         }
     }
 
-    // The engine allocates the chunk before it raises the count, so a count read 1st is never past the chunk count read after it.
+    // The engine allocates the chunk before it raises the count, so a count read first is never past the chunk count read after it.
     [Test]
     public void Read_IndirectEngineGrowsBetweenHeaderReads_ReadsTheFirstCount()
     {
@@ -648,7 +648,7 @@ public sealed class ObjectArrayEdgeTests(
         Assert.That(pointers, Is.EqualTo(Objects(0, PointersPerChunk)));
     }
 
-    // The engine allocates the chunk before it raises the count, so a count read 1st is never past the chunk count read after it.
+    // The engine allocates the chunk before it raises the count, so a count read first is never past the chunk count read after it.
     [Test]
     public void Read_ChunkedEngineGrowsBetweenHeaderReads_ReadsTheFirstCount()
     {
@@ -700,26 +700,6 @@ public sealed class ObjectArrayEdgeTests(
             Assert.That(seen, Is.EqualTo(Count));
             Assert.That(last, Is.EqualTo(_object));
         }
-    }
-
-    // A big-endian item has its pointer in that byte order, so offset 4 of a 12-byte item reads back as the same address.
-    [Test]
-    public void Read_BigEndianItems_ReadsObjectAtItsOffset()
-    {
-        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
-        memory.Add(new Address(0x1000), [0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x02]);
-        memory.Add(
-            new Address(0x2000),
-            [
-                0xAB, 0xAB, 0xAB, 0xAB, 0x80, 0x00, 0x00, 0x10, 0xAB, 0xAB, 0xAB, 0xAB,
-                0xAB, 0xAB, 0xAB, 0xAB, 0x80, 0x00, 0x00, 0x20, 0xAB, 0xAB, 0xAB, 0xAB,
-            ]);
-
-        ItemObjectArray array = new(memory, new Address(0x1000), new ItemObjectArrayLayout(0, 4), new ObjectItemLayout(4, 12));
-
-        Address[] expected = [new(0x8000_0010), new(0x8000_0020)];
-
-        Assert.That(ReadAll(array, 2), Is.EqualTo(expected));
     }
 
     private static int CountOf(IEnumerable<Result<Address>> sequence)
@@ -785,10 +765,10 @@ public sealed class ObjectArrayEdgeTests(
 }
 
 /// <summary>
-///     Runs an action once, right after the 1st read, so a test can change memory between 2 reads of a header.
+///     Runs an action once, right after the first read, so a test can change memory between 2 reads of a header.
 /// </summary>
 /// <param name="memory">The memory to read from.</param>
-/// <param name="grow">The action to run after the 1st read.</param>
+/// <param name="grow">The action to run after the first read.</param>
 file sealed class GrowingMemory(
     FakeMemory memory,
     Action grow) : IMemoryReader

@@ -19,34 +19,34 @@ public sealed class UnrealGameUdkRootTests
     [Test]
     public void Path_GWorldAndGEngine_StartsAtTheGlobal()
     {
-        var world = _game.GWorld.Path.Read<Address>();
-        var engine = _game.GEngine.Path.CreateWatcher(new ManualTicks()).Current;
+        var world = _game.GWorld.Read<Address>();
+        var engine = _game.GEngine.CreateWatcher(new ManualTicks()).Current;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(_game.GWorld.Path.ToString(), Is.EqualTo("GWorld"));
+            Assert.That(_game.GWorld.ToString(), Is.EqualTo("GWorld"));
             Assert.That(_game.GEngine.ToString(), Is.EqualTo("GEngine"));
             Assert.That(world.Unwrap(), Is.EqualTo(_fakeGame.World));
             Assert.That(engine, Is.EqualTo(_fakeGame.Engine));
         }
     }
 
-    // A root reads as the address of its object, so a typed int read fails on the step.
+    // A root reads as the address of its object, so a typed int read fails.
     [Test]
-    public void Value_PathOfARootAsInt_FailsOnTheStep()
+    public void Read_PathOfARootAsInt_Fails()
     {
-        Assert.That(_game.GEngine.Path.Value<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
+        Assert.That(_game.GEngine.Read<int>().UnwrapErr().Message, Is.EqualTo("Can't read GEngine as Int32. An object reads as Address."));
     }
     // GEngine points at an object of GameEngine and its base Engine declares Game.
     [Test]
     public void GEngine_Path_ReadsAMemberThroughTheEngineObject()
     {
-        var intValue = _game.GEngine.Path.Member("Game").Member("FixtureData").Member("IntValue");
+        var intValue = _game.GEngine.Member("Game").Member("FixtureData").Member("IntValue");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(intValue.Read<int>().Unwrap(), Is.EqualTo(FakeUdkGame.IntValue));
-            Assert.That(intValue.Unwrap().ToString(), Is.EqualTo("GEngine.Game.FixtureData.IntValue"));
+            Assert.That(intValue.ToString(), Is.EqualTo("GEngine.Game.FixtureData.IntValue"));
         }
     }
 
@@ -54,7 +54,7 @@ public sealed class UnrealGameUdkRootTests
     [Test]
     public void GEngine_NullSlot_FailsThenReadsOnceTheSlotIsSet()
     {
-        var game = _game.GEngine.Path.Member("Game");
+        var game = _game.GEngine.Member("Game");
         _fakeGame.Memory.WritePointer(_fakeGame.GEngineSlot, Address.Zero);
 
         var failure = game.Member("GoalScore").Read<int>();

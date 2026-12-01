@@ -4,15 +4,13 @@ using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
 using AslHelp.Memory;
 using NUnit.Framework;
-using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace AslHelp.Engines.Unreal.Tests.Properties;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class ObjectPropertyReaderEdgeTests(
+internal sealed class ObjectPropertyReaderEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     ObjectLayout objectLayout,
@@ -199,7 +197,7 @@ public sealed class ObjectPropertyReaderEdgeTests(
         Assert.That(Properties(CreateReader(memory), _pawn), Is.EqualTo(expected));
     }
 
-    // A chain that goes on into the super struct ends at its 1st field with another outer, also when a function is the last field of the struct.
+    // A chain that goes on into the super struct ends at its first field with another outer, also when a function is the last field of the struct.
     [Test]
     public void PropertiesOf_SuperPropertyBehindFunction_NotIncluded()
     {
@@ -286,7 +284,7 @@ public sealed class ObjectPropertyReaderEdgeTests(
         }
     }
 
-    // Taking only the 1st property reads neither its next pointer nor the next field, because a caller can stop early.
+    // Taking only the first property reads neither its next pointer nor the next field, because a caller can stop early.
     [Test]
     public void PropertiesOf_FirstOnly_StopsBeforeTheNextField()
     {
@@ -644,28 +642,6 @@ public sealed class ObjectPropertyReaderEdgeTests(
         }
     }
 
-    // A big-endian target stores these members in that byte order, so each one reads back as the same number.
-    [Test]
-    public void OffsetOf_ElementSizeOf_ArrayDimOf_BigEndianMemory_ReturnValues()
-    {
-        byte[] bytes = new byte[BlockSpacing];
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.ArrayDim), 3);
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.ElementSize), 4);
-        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(layout.Offset), 0x2A8);
-
-        FakeMemory memory = new() { Layout = new MemoryLayout(sizeof(uint), ByteOrder.BigEndian) };
-        memory.Add(_property1, bytes);
-
-        var reader = CreateReader(memory);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(reader.ArrayDimOf(_property1).Unwrap(), Is.EqualTo(3));
-            Assert.That(reader.ElementSizeOf(_property1).Unwrap(), Is.EqualTo(4));
-            Assert.That(reader.OffsetOf(_property1).Unwrap(), Is.EqualTo(0x2A8));
-        }
-    }
-
     private static List<Address> Properties(ObjectPropertyReader reader, Address type)
     {
         return [.. reader.PropertiesOf(type).Select(static item => item.Unwrap())];
@@ -725,7 +701,7 @@ public sealed class ObjectPropertyReaderEdgeTests(
         return memory;
     }
 
-    // Gives Pawn a chain of 3 properties that ends in a null pointer.
+    // Adds a chain of 3 properties to Pawn that ends in a null pointer.
     private FakeMemory MemoryWithChain()
     {
         var memory = MemoryWithClasses();

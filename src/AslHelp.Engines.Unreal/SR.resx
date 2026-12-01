@@ -16,13 +16,10 @@
     <value>Can't find {0} in {1}. {2}</value>
   </data>
   <data name="AttachNameTableNotReady" xml:space="preserve">
-    <value>Name 0 of {0} doesn't read yet. {1} Attach again a little later. Check the version and the configuration if it keeps failing.</value>
-  </data>
-  <data name="AttachNameZeroMismatch" xml:space="preserve">
-    <value>Name 0 reads '{0}' and not None.</value>
+    <value>Name 0 doesn't read yet. {0} Attach again a little later. Check the version and the configuration if it keeps failing.</value>
   </data>
   <data name="AttachProfileMisfit" xml:space="preserve">
-    <value>The {0} profile doesn't fit the game ({1}). {2} Check the version and the configuration.</value>
+    <value>The profile doesn't fit the game. Name 0 reads '{0}' and not None. Check the version and the configuration.</value>
   </data>
   <data name="ClassMetaclassNotFound" xml:space="preserve">
     <value>The class chain of the object at {0} doesn't end at Class. Check ObjectLayout.Class (0x{1}).</value>
@@ -32,9 +29,6 @@
   </data>
   <data name="ClassNull" xml:space="preserve">
     <value>The class pointer of the object at {0} is 0. Check ObjectLayout.Class (0x{1}).</value>
-  </data>
-  <data name="ClassPropertyNotDeclared" xml:space="preserve">
-    <value>Class {0} and its loaded derived classes don't have a property {1}.</value>
   </data>
   <data name="ClassPropertyNotFound" xml:space="preserve">
     <value>Class {0} doesn't have a property {1}.</value>
@@ -89,6 +83,9 @@
   </data>
   <data name="CollectionTooManySlots" xml:space="preserve">
     <value>{0} has {1} slots, past the limit of {2}.</value>
+  </data>
+  <data name="LogGlobalLocated" xml:space="preserve">
+    <value>global located: {0}: {1}</value>
   </data>
   <data name="NameArrayHeaderUnreadable" xml:space="preserve">
     <value>Can't read the header of the name array at {0}: reading {1} failed. {2}</value>
@@ -319,7 +316,7 @@
     <value>Can't read field {0} of the struct at {1}. {2}</value>
   </data>
   <data name="StructFirstFieldOuterMismatch" xml:space="preserve">
-    <value>The 1st field at {0} of the struct at {1} has the outer object {2}. Check ObjectLayout.Outer (0x{3}) and StructLayout.Children.</value>
+    <value>The first field at {0} of the struct at {1} has the outer object {2}. Check ObjectLayout.Outer (0x{3}) and StructLayout.Children.</value>
   </data>
   <data name="StructSuperUnreadable" xml:space="preserve">
     <value>Can't read the super struct of the struct at {0}: reading {1} failed. {2} Check StructLayout.SuperStruct (0x{3}).</value>
@@ -330,9 +327,6 @@
   <data name="TargetModulePathUnknown" xml:space="preserve">
     <value>The path of module '{0}' isn't known, so its file can't be read.</value>
   </data>
-  <data name="TargetPointerSizeUnsupported" xml:space="preserve">
-    <value>A pointer size of {0} bytes isn't x86 or x64.</value>
-  </data>
   <data name="TargetReleaseUnmeasured" xml:space="preserve">
     <value>The build of UDK {0} isn't known. Pass 3 and the engine build, like 3.8225.</value>
   </data>
@@ -341,6 +335,12 @@
   </data>
   <data name="TargetVersionInvalid" xml:space="preserve">
     <value>'{0}' isn't an Unreal Engine version, like 4.27.2, 2010-09 or 3.8225.</value>
+  </data>
+  <data name="ValueBoolFieldMaskZero" xml:space="preserve">
+    <value>The field mask of {0} at {1} is 0, which has no bit. Check FieldMask of BoolProperty in the profile (0x{2}).</value>
+  </data>
+  <data name="ValueBoolMaskInvalid" xml:space="preserve">
+    <value>The bool mask of {0} at {1} is 0x{2}, which has no bit or bits in more than 1 byte. Check BitMask of BoolProperty in the profile (0x{3}).</value>
   </data>
   <data name="ValueBoolMaskUnreadable" xml:space="preserve">
     <value>Can't read the bool mask of {0}: reading {1} failed. {2}</value>
@@ -356,6 +356,9 @@
   </data>
   <data name="ValueNotContainer" xml:space="preserve">
     <value>{0} is {1}, which doesn't have members.</value>
+  </data>
+  <data name="ValueOffsetNegative" xml:space="preserve">
+    <value>{0} has the offset {1}, which is below 0. Check PropertyLayout.Offset.</value>
   </data>
   <data name="ValueStringCountNegative" xml:space="preserve">
     <value>{0} has the count {1}, which is below 0.</value>

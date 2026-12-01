@@ -38,25 +38,25 @@ public sealed class MemberPathTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(health.Unwrap().ToString(), Is.EqualTo("player.Stats.Health"));
-            Assert.That(other.Unwrap(), Is.Not.SameAs(health.Unwrap()));
-            Assert.That(stats.Unwrap().ToString(), Is.EqualTo("player.Stats"));
+            Assert.That(health.ToString(), Is.EqualTo("player.Stats.Health"));
+            Assert.That(other, Is.Not.SameAs(health));
+            Assert.That(stats.ToString(), Is.EqualTo("player.Stats"));
         }
     }
 
-    // A typo fails on the step with the message of the engine, before any watcher reads.
+    // A step doesn't read the game, so a typo fails the first read with the message of the engine.
     [Test]
-    public void Member_AMisspelledName_FailsOnTheStep()
+    public void Member_AMisspelledName_FailsTheFirstRead()
     {
-        Assert.That(_player.Path.Member("Stats").Member("Helth").UnwrapErr().Message, Is.EqualTo("Stats doesn't have a member Helth."));
+        Assert.That(_player.Path.Member("Stats").Member("Helth").Read().UnwrapErr().Message, Is.EqualTo("Stats doesn't have a member Helth."));
     }
 
     // An index and a key go through PathKey and the text shows each key as written.
     [Test]
     public void Item_AnIndexAndAKey_ReturnsTheItemPath()
     {
-        var third = _player.Path.Member("Items").Item(2).Unwrap();
-        var two = _player.Path.Member("Scores").Item("two").Unwrap();
+        var third = _player.Path.Member("Items").Item(2);
+        var two = _player.Path.Member("Scores").Item("two");
 
         using (Assert.EnterMultipleScope())
         {
@@ -67,35 +67,42 @@ public sealed class MemberPathTests
         }
     }
 
-    // Name is a string, so an index after it fails on the step.
+    // Name is a string, so a read of an index after it fails.
     [Test]
-    public void Item_OnAMemberThatIsNotACollection_FailsOnTheStep()
+    public void Item_OnAMemberThatIsNotACollection_FailsTheRead()
     {
-        Assert.That(_player.Path.Member("Name").Item(0).UnwrapErr().Message, Is.EqualTo("player.Name doesn't take [0]."));
+        Assert.That(_player.Path.Member("Name").Item(0).Read().UnwrapErr().Message, Is.EqualTo("player.Name doesn't take [0]."));
     }
 
     // Count after a collection watches its number of items.
     [Test]
     public void Count_OnACollection_WatchesTheNumberOfItems()
     {
-        var count = _player.Path.Member("Items").Count.Unwrap();
+        var count = _player.Path.Member("Items").Count;
 
         Assert.That(count.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(3));
     }
 
-    // Name is a string, so Count after it fails on the step.
+    // A member called Count after a collection reads the number of items like the Count step, so a script can write it as a member.
     [Test]
-    public void Count_OnAString_FailsOnTheStep()
+    public void Member_CountAfterACollection_ReadsTheNumberOfItems()
     {
-        Assert.That(_player.Path.Member("Name").Count.UnwrapErr().Message, Is.EqualTo("player.Name doesn't take .Count."));
+        Assert.That(_player.Path.Member("Items").Member("Count").Read<int>().Unwrap(), Is.EqualTo(3));
     }
 
-    // A value written between 2 ticks shows up as a change and each call gives a new watcher.
+    // Name is a string, so a read of Count after it fails.
+    [Test]
+    public void Count_OnAString_FailsTheRead()
+    {
+        Assert.That(_player.Path.Member("Name").Count.Read().UnwrapErr().Message, Is.EqualTo("player.Name doesn't take .Count."));
+    }
+
+    // A value written between 2 ticks shows up as a change and each call creates a new watcher.
     [Test]
     public void CreateWatcher_ValueChangesBetweenTicks_ReportsOldAndCurrent()
     {
         ManualTicks ticks = new();
-        var health = _player.Path.Member("Stats").Member("Health").Unwrap();
+        var health = _player.Path.Member("Stats").Member("Health");
         var watcher = health.CreateWatcher(ticks);
 
         _ = watcher.Current;
@@ -111,22 +118,24 @@ public sealed class MemberPathTests
         }
     }
 
-    // Value<int> on an int member gives a typed watcher.
+    // CreateWatcher<int> on an int member creates a typed watcher.
     [Test]
-    public void Value_TheTypeOfTheMember_GivesATypedWatcher()
+    public void CreateWatcher_TheTypeOfTheMember_CreatesATypedWatcher()
     {
-        var watcher = _player.Path.Member("Stats").Member("Health").Value<int>().Unwrap().CreateWatcher(new ManualTicks());
+        var watcher = _player.Path.Member("Stats").Member("Health").CreateWatcher<int>(new ManualTicks());
 
         Assert.That(watcher.Current, Is.EqualTo(100));
     }
 
-    // Health is an int, so Value<string> on it fails on the step.
+    // Health is an int, so each read of a watcher of strings fails.
     [Test]
-    public void Value_AnotherTypeThanTheMember_FailsOnTheStep()
+    public void CreateWatcher_AnotherTypeThanTheMember_FailsEachRead()
     {
-        Assert.That(
-            _player.Path.Member("Stats").Member("Health").Value<string>().UnwrapErr().Message,
-            Is.EqualTo("player.Stats.Health isn't a String."));
+        var watcher = _player.Path.Member("Stats").Member("Health").CreateWatcher<string>(new ManualTicks());
+
+        _ = watcher.Current;
+
+        Assert.That(watcher.Error?.Message, Is.EqualTo("player.Stats.Health isn't a String."));
     }
 
     // A null object on the way doesn't fail the step. Each read fails until the object is there.
@@ -134,7 +143,7 @@ public sealed class MemberPathTests
     public void CreateWatcher_ANullObjectOnTheWay_FailsEachReadUntilItIsSet()
     {
         ManualTicks ticks = new();
-        var watcher = _player.Path.Member("Target").Member("Health").Unwrap().CreateWatcher(ticks);
+        var watcher = _player.Path.Member("Target").Member("Health").CreateWatcher(ticks);
 
         (object? current, string? error) = (watcher.Current, watcher.Error?.Message);
         _player.Members["Target"] = _stats;
@@ -153,17 +162,17 @@ public sealed class MemberPathTests
     [Test]
     public void Member_AStructMember_ReadsByName()
     {
-        var y = _player.Path.Member("Position").Member("Y").Value<float>().Unwrap();
+        var y = _player.Path.Member("Position").Member("Y");
 
-        Assert.That(y.CreateWatcher(new ManualTicks()).Current, Is.EqualTo(2f));
+        Assert.That(y.CreateWatcher<float>(new ManualTicks()).Current, Is.EqualTo(2f));
     }
 
     // A struct reads as a StructValue with its members by name and changes when 1 member changes.
     [Test]
-    public void CreateWatcher_AStruct_GivesAStructValue()
+    public void CreateWatcher_AStruct_ReadsAStructValue()
     {
         ManualTicks ticks = new();
-        var watcher = _player.Path.Member("Position").Value<StructValue>().Unwrap().CreateWatcher(ticks);
+        var watcher = _player.Path.Member("Position").CreateWatcher<StructValue>(ticks);
 
         _ = watcher.Current;
         _position.Values[1] = 5f;
@@ -188,7 +197,7 @@ public sealed class MemberPathTests
 
         for (int i = 0; i < watchers.Length; i++)
         {
-            watchers[i] = world.Path.Member("Player").Member("Name").Unwrap().CreateWatcher(ticks);
+            watchers[i] = world.Path.Member("Player").Member("Name").CreateWatcher(ticks);
         }
 
         ticks.Value++;
@@ -206,14 +215,14 @@ public sealed class MemberPathTests
         }
     }
 
-    // The world gets another Player between 2 ticks, so both watchers read the new object on the 2nd tick.
+    // The world gets another Player between 2 ticks, so both watchers read the new object on the second tick.
     [Test]
     public void CreateWatcher_SharedStepChangesBetweenTicks_EveryWatcherGetsTheNewObject()
     {
         ManualTicks ticks = new();
         var world = World();
-        var name = world.Path.Member("Player").Member("Name").Unwrap().CreateWatcher(ticks);
-        var health = world.Path.Member("Player").Member("Stats").Member("Health").Unwrap().CreateWatcher(ticks);
+        var name = world.Path.Member("Player").Member("Name").CreateWatcher(ticks);
+        var health = world.Path.Member("Player").Member("Stats").Member("Health").CreateWatcher(ticks);
         (_, _) = (name.Current, health.Current);
 
         FakeObject other = new("other", "Player");
@@ -236,8 +245,8 @@ public sealed class MemberPathTests
         ManualTicks ticks = new();
         var world = World();
         world.Members["Player"] = null;
-        var name = world.Path.Member("Player").Member("Name").Unwrap().CreateWatcher(ticks);
-        var health = world.Path.Member("Player").Member("Stats").Member("Health").Unwrap().CreateWatcher(ticks);
+        var name = world.Path.Member("Player").Member("Name").CreateWatcher(ticks);
+        var health = world.Path.Member("Player").Member("Stats").Member("Health").CreateWatcher(ticks);
         (_, _) = (name.Current, health.Current);
 
         using (Assert.EnterMultipleScope())
@@ -247,13 +256,13 @@ public sealed class MemberPathTests
         }
     }
 
-    // A watcher of another counter reads the shared steps itself, so it gets a Player written after the 1st watcher read.
+    // A watcher of another counter reads the shared steps itself, so it gets a Player written after the first watcher read.
     [Test]
     public void CreateWatcher_TwoTickCounters_DoNotShare()
     {
         var world = World();
-        var first = world.Path.Member("Player").Member("Name").Unwrap().CreateWatcher(new ManualTicks());
-        var second = world.Path.Member("Player").Member("Name").Unwrap().CreateWatcher(new ManualTicks());
+        var first = world.Path.Member("Player").Member("Name").CreateWatcher(new ManualTicks());
+        var second = world.Path.Member("Player").Member("Name").CreateWatcher(new ManualTicks());
         int worldReads = world.Reads;
 
         object? firstName = first.Current;
@@ -268,22 +277,21 @@ public sealed class MemberPathTests
         }
     }
 
-    // The steps on a failed step pass its failure on, so the 1st typo shows up at the end.
+    // The reads of the steps after a typo fail with the typo, so the first typo shows up at the end.
     [Test]
-    public void Member_AfterAFailedStep_KeepsTheFirstError()
+    public void Read_StepsAfterATypo_FailWithTheTypo()
     {
         var typo = _player.Path.Member("Stats").Member("Helth");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(typo.Member("X").UnwrapErr(), Is.SameAs(typo.UnwrapErr()));
-            Assert.That(typo.Item(1).UnwrapErr(), Is.SameAs(typo.UnwrapErr()));
-            Assert.That(typo.Count.UnwrapErr(), Is.SameAs(typo.UnwrapErr()));
-            Assert.That(typo.Value<int>().UnwrapErr(), Is.SameAs(typo.UnwrapErr()));
+            Assert.That(typo.Member("X").Read().UnwrapErr().Message, Is.EqualTo("Stats doesn't have a member Helth."));
+            Assert.That(typo.Item(1).Read().UnwrapErr().Message, Is.EqualTo("Stats doesn't have a member Helth."));
+            Assert.That(typo.Count.Read<int>().UnwrapErr().Message, Is.EqualTo("Stats doesn't have a member Helth."));
         }
     }
 
-    // A direct read gives the value boxed or typed without creating a watcher.
+    // A direct read returns the value boxed or typed without creating a watcher.
     [Test]
     public void Read_ValueAtTheEnd_ReturnsItWithoutAWatcher()
     {
@@ -303,7 +311,7 @@ public sealed class MemberPathTests
     {
         ManualTicks ticks = new();
         var world = World();
-        var name = world.Path.Member("Player").Member("Name").Unwrap();
+        var name = world.Path.Member("Player").Member("Name");
         var watcher = name.CreateWatcher(ticks);
         _ = watcher.Current;
         int worldReads = world.Reads;
@@ -328,43 +336,11 @@ public sealed class MemberPathTests
         Assert.That(error.Message, Is.EqualTo("player.Stats.Health isn't a String."));
     }
 
-    // The read of a failed step returns the error of the step itself.
-    [Test]
-    public void Read_OnAFailedStep_PassesTheFailureOn()
-    {
-        var typo = _player.Path.Member("Stats").Member("Helth");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(typo.Read().UnwrapErr(), Is.SameAs(typo.UnwrapErr()));
-            Assert.That(typo.Read<int>().UnwrapErr(), Is.SameAs(typo.UnwrapErr()));
-        }
-    }
-
-    // A step past a null object can't be checked until a read reaches it with the object there.
-    [Test]
-    public void IsChecked_StepOnANullObject_IsFalseUntilARead()
-    {
-        var health = _player.Path.Member("Target").Member("Health").Unwrap();
-        bool before = health.IsChecked;
-
-        _player.Members["Target"] = _stats;
-        _ = health.Read().Unwrap();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(_player.Path.IsChecked, Is.True);
-            Assert.That(_player.Path.Member("Stats").Unwrap().IsChecked, Is.True);
-            Assert.That(before, Is.False);
-            Assert.That(health.IsChecked, Is.True);
-        }
-    }
-
-    // A typo written while the object is null passes the step, then the 1st read with the object fails as a shape mismatch.
+    // A typo written while the object is null passes the step, then the first read with the object fails as a shape mismatch.
     [Test]
     public void Read_MissingMemberAfterTheObjectShowsUp_FailsWithAShapeMismatch()
     {
-        var typo = _player.Path.Member("Target").Member("Helth").Unwrap();
+        var typo = _player.Path.Member("Target").Member("Helth");
         var nullObject = typo.Read().UnwrapErr();
 
         _player.Members["Target"] = _stats;

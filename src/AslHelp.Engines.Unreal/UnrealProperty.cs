@@ -1,4 +1,3 @@
-using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Engines.Unreal.Properties;
 using AslHelp.Engines.Unreal.Structs;
 using AslHelp.Memory;
@@ -10,9 +9,9 @@ namespace AslHelp.Engines.Unreal;
 ///     Represents a property of a class or struct and the offset of its value in an object of that class.
 /// </summary>
 /// <remarks>
-///     Reads what its kind needs, like the mask of a bool, at the 1st read of a value and keeps it,
+///     Reads what its kind needs, like the mask of a bool, at the first read of a value and keeps it,
 ///     because the engine doesn't change a loaded property.
-///     Isn't thread-safe.
+///     The property isn't thread-safe.
 /// </remarks>
 public sealed class UnrealProperty
 {
@@ -77,27 +76,6 @@ public sealed class UnrealProperty
     internal PropertyKind Kind { get; }
 
     /// <summary>
-    ///     Calls the method of <paramref name="visitor"/> for the kind of this property.
-    /// </summary>
-    /// <remarks>
-    ///     Doesn't read memory.
-    /// </remarks>
-    /// <typeparam name="TResult">The type of the result of a visit.</typeparam>
-    /// <param name="visitor">The visitor.</param>
-    /// <returns>
-    ///     The result of the visit.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     <paramref name="visitor"/> is <see langword="null"/>.
-    /// </exception>
-    public TResult Accept<TResult>(PropertyVisitor<TResult> visitor)
-    {
-        ArgumentNullException.ThrowIfNull(visitor);
-
-        return Kind.Accept(visitor, this);
-    }
-
-    /// <summary>
     ///     Returns the kind, the name, the offset and the element size of the property.
     /// </summary>
     /// <returns>
@@ -133,39 +111,5 @@ public sealed class UnrealProperty
         _access = access;
 
         return access;
-    }
-
-    /// <summary>
-    ///     Reads the value of this property in <paramref name="obj"/> as <typeparamref name="T"/>.
-    /// </summary>
-    /// <typeparam name="T">The type of the value.</typeparam>
-    /// <param name="memory">The memory to read from.</param>
-    /// <param name="obj">The address of the object.</param>
-    /// <returns>
-    ///     The value or a failure when the kind reads another type, <paramref name="obj"/> is <see cref="Address.Zero"/> or a read fails.
-    /// </returns>
-    internal Result<T> Read<T>(IMemoryReader memory, Address obj)
-    {
-        if (obj == Address.Zero)
-        {
-            return ObjectError.NullObject();
-        }
-
-        if (!Bind().TryUnwrap(out var access, out var error))
-        {
-            return error;
-        }
-
-        if (access is ValueAccess<T> valueAccess)
-        {
-            return valueAccess.Read(memory, obj, default);
-        }
-
-        if (access.AlsoReadsAs<T>())
-        {
-            return access.ReadAs<T>(memory, obj, default);
-        }
-
-        return access.NotValueOf(typeof(T));
     }
 }

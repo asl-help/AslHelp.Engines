@@ -15,7 +15,7 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <remarks>
 ///     Keeps every class and package it finds by address, so each gets 1 <see cref="UnrealClass"/> or <see cref="UnrealPackage"/> for the game.
 ///     Finds classes and packages by name through a <see cref="ClassIndex"/> of the object array.
-///     Isn't thread-safe.
+///     The reader isn't thread-safe.
 /// </remarks>
 /// <param name="memory">The memory of the game.</param>
 /// <param name="nameTable">The name table of the game.</param>
@@ -24,19 +24,25 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <param name="propertyReader">The reader of the properties in the storage shape of the game.</param>
 /// <param name="objectArray">The object array to search for classes, which weak pointers also read.</param>
 /// <param name="kindLayouts">The offsets that the value kinds read.</param>
-/// <param name="bounds">The largest string and collection that a read takes. The default is <see cref="ValueBounds.Default"/>.</param>
-/// <param name="serialNumberBlocks">The serial numbers apart from the object array, which weak pointers read on 4.0 to 4.10.</param>
 internal sealed class ClassReader(
     IMemoryReader memory,
     INameTable nameTable,
     ObjectReader objectReader,
     StructReader structReader,
     IPropertyReader propertyReader,
-    IObjectArray objectArray,
-    KindLayouts kindLayouts,
-    ValueBounds? bounds = null,
-    SerialNumberBlocks? serialNumberBlocks = null)
+    IObjectItemArray objectArray,
+    KindLayouts kindLayouts)
 {
+    /// <summary>
+    ///     The most characters of an <c>FString</c> that a read takes, because a damaged count would read megabytes on every tick.
+    /// </summary>
+    internal const int MaxChars = 512;
+
+    /// <summary>
+    ///     The most elements of an array that a whole read takes and the most slots, used or free, of a set or map that a read takes.
+    /// </summary>
+    internal const int MaxElements = 1024;
+
     /// <summary>
     ///     The number of levels of a super chain after which a read fails, because a damaged chain can loop.
     /// </summary>
@@ -47,15 +53,6 @@ internal sealed class ClassReader(
     private readonly Dictionary<Address, UnrealPackage> _packages = [];
     private readonly IPropertyReader _propertyReader = propertyReader;
     private readonly StructReader _structReader = structReader;
-
-    // Keep the version of the loaded classes at which no derived class declared a member, because a failed step isn't kept
-    // and a script that tries it again would list and read every derived class again.
-    private readonly Dictionary<(Address Class, string Member), int> _undeclaredAt = [];
-
-    /// <summary>
-    ///     Gets the largest string and collection that a read takes.
-    /// </summary>
-    public ValueBounds Bounds { get; } = bounds ?? ValueBounds.Default;
 
     /// <summary>
     ///     Gets the offsets that the value kinds read.
@@ -75,29 +72,12 @@ internal sealed class ClassReader(
     /// <summary>
     ///     Gets the object array of the game.
     /// </summary>
-    public IObjectArray ObjectArray { get; } = objectArray;
+    public IObjectItemArray ObjectArray { get; } = objectArray;
 
     /// <summary>
     ///     Gets the reader of the names, the classes and the outer objects of objects.
     /// </summary>
     public ObjectReader ObjectReader { get; } = objectReader;
-
-    /// <summary>
-    ///     Gets the serial numbers apart from the object array or <see langword="null"/> when the object array has them or the game has none.
-    /// </summary>
-    public SerialNumberBlocks? SerialNumberBlocks { get; } = serialNumberBlocks;
-
-    /// <summary>
-    ///     Reads the number of elements of the property at <paramref name="prop"/>, like 3 for <c>float V[3]</c>.
-    /// </summary>
-    /// <param name="prop">The address of the property.</param>
-    /// <returns>
-    ///     The number or a failure when the read fails.
-    /// </returns>
-    public Result<int> ArrayDimOf(Address prop)
-    {
-        return _propertyReader.ArrayDimOf(prop);
-    }
 
     /// <summary>
     ///     Reads the class of <paramref name="obj"/>.
@@ -204,57 +184,6 @@ internal sealed class ClassReader(
     }
 
     /// <summary>
-    ///     Checks whether a loaded class that derives from <paramref name="klass"/> declares <paramref name="member"/> itself.
-    /// </summary>
-    /// <remarks>
-    ///     Keeps a <see langword="false"/> until the loaded classes change.
-    /// </remarks>
-    /// <param name="klass">The class.</param>
-    /// <param name="member">The name of the property, compared without case.</param>
-    /// <returns>
-    ///     Whether a derived class declares the member or <see langword="null"/> when a read fails.
-    /// </returns>
-    public bool? DerivedDeclares(UnrealClass klass, string member)
-    {
-        if (!_classIndex.ReadVersion().TryUnwrap(out int version, out _))
-        {
-            return null;
-        }
-
-        var key = (klass.Address, member);
-
-        if (_undeclaredAt.TryGetValue(key, out int undeclaredAt) && undeclaredAt == version)
-        {
-            return false;
-        }
-
-        if (!DerivedFrom(klass.Address).TryUnwrap(out var derived, out _))
-        {
-            return null;
-        }
-
-        foreach (var derivedClass in derived)
-        {
-            if (!derivedClass.Properties.TryUnwrap(out var properties, out _))
-            {
-                return null;
-            }
-
-            foreach (var property in properties)
-            {
-                if (string.Equals(property.Name, member, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-
-        _undeclaredAt[key] = version;
-
-        return false;
-    }
-
-    /// <summary>
     ///     Lists the live objects of exactly <paramref name="klass"/> in array order.
     /// </summary>
     /// <param name="klass">The class.</param>
@@ -305,7 +234,7 @@ internal sealed class ClassReader(
     ///     Enumerates the properties that the class at <paramref name="type"/> declares itself, without the properties of its super classes.
     /// </summary>
     /// <remarks>
-    ///     Reads each property when the enumeration moves to it. Ends at the 1st read that fails, with the failure as the last item.
+    ///     Reads each property when the enumeration moves to it. Ends at the first read that fails, with the failure as the last item.
     /// </remarks>
     /// <param name="type">The address of the class.</param>
     /// <returns>
@@ -331,7 +260,7 @@ internal sealed class ClassReader(
     /// <remarks>
     ///     Reads each property when the enumeration moves to it, so a caller can stop early.
     ///     Stops at a super pointer of 0 and fails after 64 levels, because a damaged chain can loop.
-    ///     Ends at the 1st read that fails, with the failure as the last item.
+    ///     Ends at the first read that fails, with the failure as the last item.
     /// </remarks>
     /// <param name="type">The address of the class.</param>
     /// <returns>
@@ -367,23 +296,6 @@ internal sealed class ClassReader(
         {
             yield return StructError.ChainPastLimit(type, MaxSuperDepth, _structReader.SuperOffset);
         }
-    }
-
-    /// <summary>
-    ///     Reads the class that the object property <paramref name="property"/> declares, like <c>GameModeBase</c> for <c>AuthorityGameMode</c>.
-    /// </summary>
-    /// <param name="property">The object or weak object property.</param>
-    /// <param name="offset">The offset of the pointer to the declared class in the property.</param>
-    /// <returns>
-    ///     The class or <see langword="null"/> when the pointer is 0 or a read fails.
-    /// </returns>
-    public UnrealClass? PropertyClassOf(UnrealProperty property, int offset)
-    {
-        return Memory.ReadPointer(property.Address + offset).TryUnwrap(out var klass, out _)
-            && klass != Address.Zero
-            && StructAt(klass).TryUnwrap(out var declared, out _)
-                ? declared
-                : null;
     }
 
     /// <summary>

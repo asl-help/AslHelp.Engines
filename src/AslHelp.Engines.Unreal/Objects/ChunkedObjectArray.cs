@@ -12,7 +12,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 ///     Reads the memory on every call, because the engine adds objects and chunks while it runs.
 ///     Keeps <see cref="Address.Zero"/> for each position of a chunk pointer of 0, because the engine allocates a chunk late.
 /// </remarks>
-public sealed class ChunkedObjectArray : IObjectArray
+internal sealed class ChunkedObjectArray : IObjectItemArray
 {
     private readonly Address _array;
     private readonly ObjectItemLayout _item;
@@ -74,7 +74,7 @@ public sealed class ChunkedObjectArray : IObjectArray
 
         if (!_memory.ReadPointer(tableAddress).TryUnwrap(out var table, out error))
         {
-            yield return ObjectArrayError.DataUnreadable(_array, tableAddress, error);
+            yield return ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, tableAddress, error);
             yield break;
         }
 
@@ -93,6 +93,28 @@ public sealed class ChunkedObjectArray : IObjectArray
     /// <inheritdoc/>
     public Result<ObjectItem> ReadItem(int index)
     {
+        if (!FindItem(index).TryUnwrap(out var item, out var error))
+        {
+            return error;
+        }
+
+        return item is { } address ? ObjectSlots.ReadItem(_memory, _array, index, address, _item) : default(ObjectItem);
+    }
+
+    /// <inheritdoc/>
+    public Result<Address> ReadObject(int index)
+    {
+        if (!FindItem(index).TryUnwrap(out var item, out var error))
+        {
+            return error;
+        }
+
+        return item is { } address ? ObjectSlots.ReadObject(_memory, _array, index, address, _item) : Address.Zero;
+    }
+
+    // Find the address of the item at index, or null for a position past the count or in a chunk the engine didn't allocate yet.
+    private Result<Address?> FindItem(int index)
+    {
         if (!ReadCount().TryUnwrap(out int count, out var error))
         {
             return error;
@@ -100,7 +122,7 @@ public sealed class ChunkedObjectArray : IObjectArray
 
         if (index < 0 || index >= count)
         {
-            return default(ObjectItem);
+            return (Address?)null;
         }
 
         // Check the count against the chunks like Read does, so an index from a damaged count doesn't read past the chunk pointers.
@@ -113,7 +135,7 @@ public sealed class ChunkedObjectArray : IObjectArray
 
         if (!_memory.ReadPointer(tableAddress).TryUnwrap(out var table, out error))
         {
-            return ObjectArrayError.DataUnreadable(_array, tableAddress, error);
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.Data, _array, tableAddress, error);
         }
 
         int chunk = index / _layout.ElementsPerChunk;
@@ -125,11 +147,8 @@ public sealed class ChunkedObjectArray : IObjectArray
         }
 
         // Read a position in a chunk that the engine didn't allocate yet as empty, like Read does.
-        return start == Address.Zero
-            ? default(ObjectItem)
-            : ObjectSlots.ReadItem(_memory, _array, index, start + ((long)(index % _layout.ElementsPerChunk) * _item.Size), _item);
+        return start == Address.Zero ? (Address?)null : start + ((long)(index % _layout.ElementsPerChunk) * _item.Size);
     }
-
     // Read the number of chunks and fail it when it's below 0 or its chunks have less room than the count of the array,
     // so a sample fails on a wrong offset the same way a full read does.
     private Result CheckChunks(int arrayCount)
@@ -138,7 +157,7 @@ public sealed class ChunkedObjectArray : IObjectArray
 
         if (!_memory.Read<int>(chunkCountAddress).TryUnwrap(out int chunks, out var error))
         {
-            return ObjectArrayError.ChunkCountUnreadable(_array, chunkCountAddress, error);
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.ChunkCount, _array, chunkCountAddress, error);
         }
 
         if (chunks < 0)

@@ -15,12 +15,6 @@ internal sealed class EnumKind : LayoutKind<int>
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitEnum(property);
-    }
-
     /// <summary>
     ///     Reads the offset of the pointer to the underlying property.
     /// </summary>
@@ -58,7 +52,7 @@ internal sealed class EnumKind : LayoutKind<int>
 
         if (!classReader.Memory.ReadPointer(address).TryUnwrap(out var underlying, out var error))
         {
-            return ValueError.EnumUnderlyingUnreadable(property.Name, address, error);
+            return ValueError.MemberUnreadable(ValueError.Member.EnumUnderlying, property.Name, address, error);
         }
 
         if (underlying == Address.Zero)

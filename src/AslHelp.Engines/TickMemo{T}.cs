@@ -16,7 +16,7 @@ namespace AslHelp.Engines;
 ///         A value only comes back for the counter it was set with, while that counter is at the same tick.
 ///         A set with another counter replaces the value, so 2 counters never get each other's values.
 ///         A counter that goes back to the tick of the value gets it again, like a <see cref="Watcher"/> keeps its read.
-///         Isn't thread-safe.
+///         The memo isn't thread-safe.
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">The type of the value.</typeparam>

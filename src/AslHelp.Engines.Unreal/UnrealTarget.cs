@@ -3,6 +3,7 @@ using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Memory;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -17,12 +18,12 @@ public static class UnrealTarget
     /// <summary>
     ///     The value of <c>engine</c> in the documents of Unreal Engine 3.
     /// </summary>
-    public const string Unreal3 = "unreal3";
+    internal const string Unreal3 = "unreal3";
 
     /// <summary>
     ///     The value of <c>engine</c> in the documents of Unreal Engine 4 and 5.
     /// </summary>
-    public const string Unreal4 = "unreal4";
+    internal const string Unreal4 = "unreal4";
 
     private const string ReleaseMarker = "Release-";
 
@@ -84,8 +85,8 @@ public static class UnrealTarget
     /// <param name="version">The engine version, like <c>4.27.2</c>, <c>2010-09</c> or <c>3.8225</c>, to use instead of the stamp.</param>
     /// <param name="configuration">The configuration to use instead of the one of the module name.</param>
     /// <returns>
-    ///     The target or a failure when the file doesn't read or doesn't have an engine version,
-    ///     <paramref name="version"/> isn't an engine version or the pointer size isn't 4 or 8.
+    ///     The target or a failure when the file doesn't read or doesn't have an engine version
+    ///     or <paramref name="version"/> isn't an engine version.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="memory"/> or <paramref name="module"/> is <see langword="null"/>.
@@ -101,7 +102,7 @@ public static class UnrealTarget
 
         ModuleFileVersion? fileVersion = null;
 
-        if (version is null && !module.FileVersion.TryUnwrap(out fileVersion, out var error))
+        if (version is null && !ReadVersionResource(module).TryUnwrap(out fileVersion, out var error))
         {
             return error;
         }
@@ -156,7 +157,7 @@ public static class UnrealTarget
     /// </summary>
     /// <param name="fileVersion">The file version of the module or <see langword="null"/> when <paramref name="version"/> is passed.</param>
     /// <param name="moduleName">The name of the module, like <c>Game-Win64-Shipping.exe</c>.</param>
-    /// <param name="pointerSize">The pointer size of the memory.</param>
+    /// <param name="pointerSize">The pointer size of the memory, 4 or 8.</param>
     /// <param name="version">The engine version to use instead of the stamp.</param>
     /// <param name="configuration">The configuration to use instead of the one of the module name.</param>
     /// <returns>
@@ -169,22 +170,35 @@ public static class UnrealTarget
         string? version,
         UnrealConfiguration? configuration)
     {
-        string? architecture = pointerSize switch
-        {
-            8 => "x64",
-            4 => "x86",
-            _ => null,
-        };
-
-        if (architecture is null)
-        {
-            return TargetError.PointerSizeUnsupported(pointerSize);
-        }
-
+        string architecture = pointerSize == sizeof(ulong) ? "x64" : "x86";
         string configurationName = (configuration ?? ConfigurationOf(moduleName)) == UnrealConfiguration.Development ? "development" : "shipping";
         string key = $"win-{architecture}-{configurationName}";
 
         return version is null ? ReadFileVersion(fileVersion!, moduleName, key) : ReadVersion(version, key);
+    }
+
+    private static Result<ModuleFileVersion> ReadVersionResource(MemoryModule module)
+    {
+        if (module.Path is not { } path)
+        {
+            return TargetError.ModulePathUnknown(module.Name);
+        }
+
+        try
+        {
+            // Keep the file open while GetVersionInfo reads it, because GetVersionInfo returns an empty version for a file it can't open.
+            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+            var info = FileVersionInfo.GetVersionInfo(path);
+            string? text = string.IsNullOrEmpty(info.FileVersion) ? null : info.FileVersion;
+
+            return new ModuleFileVersion(text, new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart));
+        }
+        // Catch ArgumentException and NotSupportedException too, because an empty or malformed path throws them.
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException)
+        {
+            return TargetError.ModuleFileUnreadable(path, ex.Message);
+        }
     }
 
     // Reads every run of digits as 1 part.
@@ -265,7 +279,7 @@ public static class UnrealTarget
         return TargetError.StampMissing(moduleName);
     }
 
-    // Read the version after Release- up to the 1st character that isn't a digit or a dot, like 5.8 in ++UE5+Release-5.8-CL-58902052.
+    // Read the version after Release- up to the first character that isn't a digit or a dot, like 5.8 in ++UE5+Release-5.8-CL-58902052.
     private static ProfileVersion? ReadReleaseVersion(string? text)
     {
         int start = text?.IndexOf(ReleaseMarker, StringComparison.Ordinal) ?? -1;

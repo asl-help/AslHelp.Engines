@@ -23,7 +23,7 @@ public sealed class StringKindTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> StringValue => _game.GWorld.Path.Member("GameMode").Member("Data").Member("StringValue");
+    private IMemberPath StringValue => _game.GWorld.Member("GameMode").Member("Data").Member("StringValue");
 
     [SetUp]
     public void SetUp()
@@ -74,17 +74,6 @@ public sealed class StringKindTests(
             Is.EqualTo("Can't read GWorld.GameMode.Data.StringValue. StringValue has 513 characters, past the limit of 512."));
     }
 
-    // A bound passed at attach replaces the 512, so a text past it fails with that bound.
-    [Test]
-    public void Read_StringPastPassedBound_FailsWithThatBound()
-    {
-        var game = _fakeGame.Attach(new ValueBounds { MaxChars = 5 });
-
-        Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("StringValue").Read<string>().UnwrapErr().Message,
-            Does.EndWith($"StringValue has {FakeGame.StringText.Length} characters, past the limit of 5."));
-    }
-
     // 512 characters is the bound itself, so it still reads.
     [Test]
     public void Read_StringAtBound_ReadsTheText()
@@ -123,7 +112,7 @@ public sealed class StringKindTests(
     public void CreateWatcher_SameCharactersInNewBuffer_KeepsTheText()
     {
         ManualTicks ticks = new();
-        var watcher = StringValue.Value<string>().Unwrap().CreateWatcher(ticks);
+        var watcher = StringValue.CreateWatcher<string>(ticks);
         string? first = watcher.Current;
         var otherBuffer = _fakeGame.StringData + 0x800;
 
@@ -145,7 +134,7 @@ public sealed class StringKindTests(
         var game = _fakeGame.Attach(Remove(FakeGame.Document(shape, "indirect", "flat"), "offsets", "FScriptArray"));
 
         Assert.That(
-            game.GWorld.Path.Member("GameMode").Member("Data").Member("StringValue").Read<string>().UnwrapErr().Message,
+            game.GWorld.Member("GameMode").Member("Data").Member("StringValue").Read<string>().UnwrapErr().Message,
             Is.EqualTo(
                 "Can't read GWorld.GameMode.Data.StringValue. Can't read StrProperty: the profile doesn't have "
                 + "offsets.FScriptArray.Data, offsets.FScriptArray.ArrayNum."));

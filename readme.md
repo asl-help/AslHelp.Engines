@@ -5,7 +5,7 @@ This repo contains the .NET libraries that read game engines from memory and the
 | Package | What it has | Depends on |
 |---|---|---|
 | [![AslHelp.Engines on NuGet](https://img.shields.io/nuget/vpre/AslHelp.Engines?label=AslHelp.Engines)](https://www.nuget.org/packages/AslHelp.Engines) | [member paths and profile catalogs](src/AslHelp.Engines/readme.md) that every engine library shares | AslHelp.Memory, AslHelp.Options, AslHelp.Results, System.Memory, System.Text.Json |
-| [![AslHelp.Engines.Unreal on NuGet](https://img.shields.io/nuget/vpre/AslHelp.Engines.Unreal?label=AslHelp.Engines.Unreal)](https://www.nuget.org/packages/AslHelp.Engines.Unreal) | [reads of Unreal Engine 3, 4 and 5 games](src/AslHelp.Engines.Unreal/readme.md) with the profile documents of 4.0 to 5.8 and UDK | AslHelp.Engines, AslHelp.Memory, AslHelp.Results, System.Memory, System.Text.Json |
+| [![AslHelp.Engines.Unreal on NuGet](https://img.shields.io/nuget/vpre/AslHelp.Engines.Unreal?label=AslHelp.Engines.Unreal)](https://www.nuget.org/packages/AslHelp.Engines.Unreal) | [reads of Unreal Engine 3, 4 and 5 games](src/AslHelp.Engines.Unreal/readme.md) with the profile documents of 4.0 to 5.8 and UDK | AslHelp.Engines, AslHelp.Logging, AslHelp.Memory, AslHelp.Results, System.Memory, System.Text.Json |
 
 ## Tools
 

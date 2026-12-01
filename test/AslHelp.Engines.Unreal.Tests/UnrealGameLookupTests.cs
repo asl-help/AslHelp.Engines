@@ -59,7 +59,7 @@ public sealed class UnrealGameLookupTests(
         Assert.That((klass.Address, klass.Name), Is.EqualTo((_fakeGame.FixtureDataClass, "FixtureData")));
     }
 
-    // FIXTUREDATA loads after FixtureData, so each exact name gets its own class and a 3rd spelling gets the one in the lower slot.
+    // FIXTUREDATA loads after FixtureData, so each exact name gets its own class and a third spelling gets the one in the lower slot.
     [Test]
     public void FindClass_TwoClassesThatDifferByCase_ReturnsTheExactOne()
     {
@@ -121,7 +121,7 @@ public sealed class UnrealGameLookupTests(
         }
     }
 
-    // A search keeps the object of each slot, so a 2nd miss on the same array doesn't read an object again.
+    // A search keeps the object of each slot, so a second miss on the same array doesn't read an object again.
     [Test]
     public void FindPackage_SecondMissOnTheSameArray_DoesNotReadAnObjectAgain()
     {
@@ -157,7 +157,7 @@ public sealed class UnrealGameLookupTests(
         }
     }
 
-    // The class of a package is the class of the game, so all 3 lookups give 1 instance.
+    // The class of a package is the class of the game, so all 3 lookups return 1 instance.
     [Test]
     public void FindClass_ClassOfThePackage_ReturnsTheClassOfTheGame()
     {
@@ -190,7 +190,7 @@ public sealed class UnrealGameLookupTests(
             Is.EqualTo(["FixtureGameMode", "OtherGameMode", "FixtureData", "FloatFixtureData", "FixtureSubsystem"]));
     }
 
-    // A 2nd listing on the same array reads the outer object of a class only once.
+    // A second listing on the same array reads the outer object of a class only once.
     [Test]
     public void GetClasses_SecondCall_DoesNotReadAnOuterAgain()
     {
@@ -271,7 +271,7 @@ public sealed class UnrealGameLookupTests(
         Assert.That(instances.Select(static instance => instance.Address), Is.EqualTo([_fakeGame.BaseGameMode]));
     }
 
-    // A class without objects gives an empty list.
+    // A class without objects returns an empty list.
     [Test]
     public void GetInstances_ClassWithoutObjects_ReturnsAnEmptyList()
     {
@@ -295,7 +295,7 @@ public sealed class UnrealGameLookupTests(
         }
     }
 
-    // The objects aren't kept, so an object created between 2 calls shows up in the 2nd.
+    // The objects aren't kept, so an object created between 2 calls shows up in the second.
     [Test]
     public void GetInstances_ObjectAddedBetweenCalls_ShowsUpInTheNextCall()
     {
@@ -337,7 +337,7 @@ public sealed class UnrealGameLookupTests(
         }
     }
 
-    // A class that nothing derives from gives an empty list.
+    // A class without derived classes returns an empty list.
     [Test]
     public void GetDerivedClasses_LeafClass_ReturnsAnEmptyList()
     {
@@ -368,15 +368,15 @@ public sealed class UnrealGameLookupTests(
         using (Assert.EnterMultipleScope())
         {
             Assert.That(hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
-            Assert.That(hp.Unwrap().ToString(), Is.EqualTo("FixtureData.Hp"));
+            Assert.That(hp.ToString(), Is.EqualTo("FixtureData.Hp"));
         }
     }
 
-    // A boxed watcher of a path from an object gives the int.
+    // A boxed watcher of a path from an object reads the int.
     [Test]
     public void CreateWatcher_InstanceMember_WatchesAMemberOfTheObject()
     {
-        var hp = _game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap()[0].Path.Member("Hp").Unwrap();
+        var hp = _game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap()[0].Path.Member("Hp");
 
         var watcher = hp.CreateWatcher(new ManualTicks());
 

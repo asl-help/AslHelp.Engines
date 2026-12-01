@@ -11,7 +11,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 /// </summary>
 /// <remarks>
 ///     A key after the set reads whether the set has it, like <c>IntSet[22]</c>.
-///     A set of objects takes the position among the used slots instead and steps into the object, like <c>ObjectSet[1].Hp</c>.
+///     A set of objects only reads whole, because a path key can't be an address.
 /// </remarks>
 internal sealed class SetKind : LayoutKind<SetPropertyLayout>
 {
@@ -19,12 +19,6 @@ internal sealed class SetKind : LayoutKind<SetPropertyLayout>
 
     /// <inheritdoc/>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
-
-    /// <inheritdoc/>
-    public override TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property)
-    {
-        return visitor.VisitCollection(property);
-    }
 
     /// <summary>
     ///     Reads the offsets of the element property, the set layout and the set.
@@ -50,7 +44,7 @@ internal sealed class SetKind : LayoutKind<SetPropertyLayout>
     /// <param name="layout">The offsets of the set.</param>
     /// <returns>
     ///     The access or a failure when a member doesn't read or the slot size isn't above 0.
-    ///     Elements that don't read as values give an access that fails every read.
+    ///     For elements that don't read as values, the access fails every read.
     /// </returns>
     protected override Result<PropertyAccess> Bind(UnrealProperty property, ClassReader classReader, SetPropertyLayout layout)
     {
@@ -61,7 +55,7 @@ internal sealed class SetKind : LayoutKind<SetPropertyLayout>
             return error;
         }
 
-        SparseArray sparseArray = new(property.Name, layout.Set.SparseArray, property.Offset + layout.Set.Elements, classReader.Bounds.MaxElements);
+        SparseArray sparseArray = new(property.Name, layout.Set.SparseArray, property.Offset + layout.Set.Elements, ClassReader.MaxElements);
 
         return element.Accept(new SetAccessFactory(property, sparseArray, slotSize, elementProperty.ClassName));
     }
@@ -86,32 +80,20 @@ file sealed class SetAccessFactory(
     }
 }
 
-// Find an object of a set of objects by its position, because a path key can't be an address.
 file sealed class SetElements<T>(
     UnrealProperty property,
     SparseArray sparseArray,
-    SparseLookup<T> lookup,
-    ValueAccess<T> element) : CollectionAccess(property)
+    SparseLookup<T> lookup) : CollectionAccess(property)
 {
     public override ValueAccess<int> Count { get; } = sparseArray.CreateCount(property);
 
-    public override PropertyAccess Element { get; } = typeof(T) == typeof(Address) ? element : new ContainsAccess(property);
-
-    public override Result CheckKey(ElementKey key)
-    {
-        return typeof(T) == typeof(Address) ? key.Check<int>(sparseArray, Property.Name) : key.Check<T>(this, Property.Name);
-    }
+    public override PropertyAccess Element { get; } = new ContainsAccess(property);
 
     public override Result<Address> FindElement(IMemoryReader memory, Address container, ElementKey key)
     {
-        if (typeof(T) == typeof(Address))
-        {
-            return sparseArray.FindUsed(memory, container, lookup.SlotSize, key);
-        }
-
         if (key.As<T>(this, Property.Name).TryUnwrap(out var value, out var error))
         {
-            return lookup.Find(memory, container, value, key);
+            return lookup.Find(memory, container, value);
         }
 
         // Return 0 for a number that doesn't fit the element type, because the set can't have it.
@@ -119,7 +101,7 @@ file sealed class SetElements<T>(
     }
 }
 
-// Read whether the set has the key, which FindElement gives as an address of 0 when it doesn't.
+// Read whether the set has the key, which FindElement returns as an address of 0 when it doesn't.
 file sealed class ContainsAccess(
     UnrealProperty property) : ValueAccess<bool>(property)
 {
@@ -135,7 +117,7 @@ file sealed class SetValueAccess<T>(
     SparseLookup<T> lookup,
     ValueAccess<T> element) : ValueAccess<HashSet<T>>(property)
 {
-    private readonly SetElements<T> _elements = new(property, sparseArray, lookup, element);
+    private readonly SetElements<T> _elements = new(property, sparseArray, lookup);
 
     // Keep the elements of this read in a set, because a torn read can show 1 element in 2 slots.
     // Keep the value of each slot, so a string element keeps its text while it doesn't change.

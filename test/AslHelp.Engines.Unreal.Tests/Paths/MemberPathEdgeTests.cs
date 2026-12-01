@@ -1,3 +1,4 @@
+using AslHelp.Engines.Errors;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Engines.Unreal.Paths;
 using AslHelp.Engines.Unreal.Structs;
@@ -9,7 +10,7 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathEdgeTests(
+public sealed class MemberPathEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -30,7 +31,7 @@ public sealed class UnrealPathEdgeTests(
     private FakeGame _fakeGame = null!;
     private UnrealGame _game = null!;
 
-    private Result<IMemberPath> Data => _game.GWorld.Path.Member("GameMode").Member("Data");
+    private IMemberPath Data => _game.GWorld.Member("GameMode").Member("Data");
 
     [SetUp]
     public void SetUp()
@@ -81,120 +82,106 @@ public sealed class UnrealPathEdgeTests(
             Does.StartWith($"Can't read GWorld.GameMode.Data. Can't read the class of the object at {garbage}: "));
     }
 
-    // A failed memory read while the step checks the path doesn't fail the step, so the read reports it.
+    // Hp is an IntProperty, so a read of a member after it fails as a shape mismatch.
     [Test]
-    public void Member_MemoryFailsDuringTheCheck_ReturnsThePath()
+    public void Read_MemberAfterAValueMember_FailsAsAShapeMismatch()
     {
-        Address garbage = new(memoryLayout.PointerSize == sizeof(ulong) ? ulong.MaxValue : uint.MaxValue);
-        _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, garbage);
-
-        var data = Data;
+        var error = Data.Member("Hp").Member("X").Read().UnwrapErr();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(data.IsOk, Is.True);
             Assert.That(
-                data.Read<Address>().UnwrapErr().Message,
-                Does.StartWith($"Can't read GWorld.GameMode.Data. Can't read the class of the object at {garbage}: "));
+                error.Message,
+                Is.EqualTo("Can't read GWorld.GameMode.Data.Hp.X at GWorld.GameMode.Data.Hp. Hp is IntProperty, which doesn't have members."));
+            Assert.That(error, Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True);
         }
     }
 
-    // Hp is an IntProperty, so a member after it fails on the step.
+    // IntArray is a collection, so a read of a member after it fails, but a member called Count in any case reads the number of elements.
     [Test]
-    public void Member_AfterAValueMember_FailsOnTheStep()
-    {
-        Assert.That(
-            Data.Member("Hp").Member("X").UnwrapErr().Message,
-            Is.EqualTo("Can't read GWorld.GameMode.Data.Hp.X at GWorld.GameMode.Data.Hp. Hp is IntProperty, which doesn't have members."));
-    }
-
-    // IntArray is a collection, so a member after it fails on the step, also 1 called Count.
-    [Test]
-    public void Member_AfterACollection_FailsOnTheStep()
+    public void Read_MemberAfterACollection_FailsUnlessItIsCount()
     {
         var intArray = Data.Member("IntArray");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                intArray.Member("Length").UnwrapErr().Message,
+                intArray.Member("Length").Read().UnwrapErr().Message,
                 Is.EqualTo(
                     "Can't read GWorld.GameMode.Data.IntArray.Length. "
                     + "IntArray is a collection, so it takes an index or Count, not the member Length."));
-            Assert.That(
-                intArray.Member("Count").UnwrapErr().Message,
-                Is.EqualTo(
-                    "Can't read GWorld.GameMode.Data.IntArray.Count. "
-                    + "IntArray is a collection, so it takes an index or Count, not the member Count."));
+            Assert.That(intArray.Member("Count").Read<int>().Unwrap(), Is.EqualTo(3));
+            Assert.That(intArray.Member("count").Read<int>().Unwrap(), Is.EqualTo(3));
             Assert.That(intArray.Count.Read<int>().Unwrap(), Is.EqualTo(3));
         }
     }
 
-    // IntArray takes an int index and IntDict int keys, so a string key fails on the step and an index past the count only fails the read.
+    // IntArray takes an int index and IntDict int keys, so a read of a string key fails as a shape mismatch and an index past the count fails
+    // as a miss.
     [Test]
-    public void Item_KeyOfTheWrongType_FailsOnTheStep()
+    public void Read_KeyOfTheWrongType_FailsAsAShapeMismatch()
     {
         var intArray = Data.Member("IntArray");
+        var pastTheCount = intArray.Item(3).Read().UnwrapErr();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                intArray.Item("two").UnwrapErr().Message,
+                intArray.Item("two").Read().UnwrapErr().Message,
                 Is.EqualTo(
                     "Can't read GWorld.GameMode.Data.IntArray[\"two\"]. "
                     + "The keys of IntArray are Int32, which the key \"two\" can't match."));
-            Assert.That(Data.Member("IntDict").Item("two").IsErr, Is.True);
-            Assert.That(intArray.Item(3).IsOk, Is.True);
+            Assert.That(Data.Member("IntDict").Item("two").Read().IsErr, Is.True);
+            Assert.That(pastTheCount, Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).False);
         }
     }
 
-    // Data is an object and Hp an int, so an index after Data and Count after Hp fail on the step.
+    // Data is an object and Hp an int, so a read of an index after Data and of Count after Hp fails.
     [Test]
-    public void Item_OnANonCollection_FailsOnTheStep()
+    public void Read_ItemOrCountOnANonCollection_Fails()
     {
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                Data.Item(1).UnwrapErr().Message,
+                Data.Item(1).Read().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data[1]. Data isn't a collection, so it can't take the index 1."));
             Assert.That(
-                Data.Member("Hp").Count.UnwrapErr().Message,
+                Data.Member("Hp").Count.Read().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data.Hp.Count at GWorld.GameMode.Data.Hp. Hp is IntProperty, which doesn't have members."));
         }
     }
 
-    // Position is a struct and not an array, so an index and Count after it fail on the step.
+    // Position is a struct and not an array, so a read of an index and of Count after it fails.
     [Test]
-    public void Item_OnANumberStruct_FailsOnTheStep()
+    public void Read_ItemOrCountOnANumberStruct_Fails()
     {
         var position = Data.Member("Position");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
-                position.Item(0).UnwrapErr().Message,
+                position.Item(0).Read().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data.Position[0]. Position isn't a collection, so it can't take the index 0."));
             Assert.That(
-                position.Count.UnwrapErr().Message,
+                position.Count.Read().UnwrapErr().Message,
                 Is.EqualTo("Can't read GWorld.GameMode.Data.Position.Count. Position isn't a collection, so it doesn't have a Count."));
             Assert.That(position.Member("X").Read<float>().Unwrap(), Is.EqualTo(1f));
         }
     }
-
     // A quote in a map key prints escaped in the path, so the text shows 1 key.
     [Test]
     public void ToString_AKeyWithAQuote_PrintsTheKeyEscaped()
     {
-        Assert.That(Data.Member("Dict").Item("a\"][\"b").Unwrap().ToString(), Is.EqualTo("GWorld.GameMode.Data.Dict[\"a\\\"][\\\"b\"]"));
+        Assert.That(Data.Member("Dict").Item("a\"][\"b").ToString(), Is.EqualTo("GWorld.GameMode.Data.Dict[\"a\\\"][\\\"b\"]"));
     }
 
-    // 2 watchers of 1 struct share its bound property, so a read of the 2nd doesn't change the value the 1st returned.
+    // 2 watchers of 1 struct share its bound property, so a read of the second doesn't change the value the first returned.
     [Test]
     public void CreateWatcher_TwoWatchersOfOneStruct_KeepTheirOwnValues()
     {
         ManualTicks secondTicks = new();
-        var first = Data.Member("Position").Unwrap().CreateWatcher(new ManualTicks());
-        var second = Data.Member("Position").Unwrap().CreateWatcher(secondTicks);
+        var first = Data.Member("Position").CreateWatcher(new ManualTicks());
+        var second = Data.Member("Position").CreateWatcher(secondTicks);
         var before = (StructValue)first.Current!;
         _ = second.Current;
 
@@ -214,7 +201,7 @@ public sealed class UnrealPathEdgeTests(
     public void CreateWatcher_TypedStructSteadyState_KeepsTheValue()
     {
         ManualTicks ticks = new();
-        var watcher = Data.Member("Mixed").Value<StructValue>().Unwrap().CreateWatcher(ticks);
+        var watcher = Data.Member("Mixed").CreateWatcher<StructValue>(ticks);
         var first = watcher.Current;
         ticks.Value++;
 
@@ -246,7 +233,7 @@ public sealed class UnrealPathEdgeTests(
     public void Read_HundredHopsThroughASelfPointer_ReadsThreePerHop()
     {
         _fakeGame.Memory.WritePointer(_fakeGame.World + FakeGame.GameModeOffset, _fakeGame.World);
-        var path = Enumerable.Range(0, HopCount).Aggregate(Result.Ok<IMemberPath>(_game.GWorld.Path), (prefix, _) => prefix.Member("GameMode"));
+        var path = Enumerable.Range(0, HopCount).Aggregate(_game.GWorld, (prefix, _) => prefix.Member("GameMode"));
         _ = path.Read<Address>().Unwrap();
 
         int reads = _fakeGame.Memory.Reads;
@@ -256,11 +243,11 @@ public sealed class UnrealPathEdgeTests(
         {
             Assert.That(world, Is.EqualTo(_fakeGame.World));
             Assert.That(_fakeGame.Memory.Reads - reads, Is.EqualTo(1 + (3 * HopCount)));
-            Assert.That(path.Unwrap().ToString(), Has.Length.EqualTo("GWorld".Length + (HopCount * ".GameMode".Length)));
+            Assert.That(path.ToString(), Has.Length.EqualTo("GWorld".Length + (HopCount * ".GameMode".Length)));
         }
     }
 
-    // Reading a path with a null game mode doesn't allocate after the 1st read.
+    // Reading a path with a null game mode doesn't allocate after the first read.
     [Test]
     public void Read_NullObjectSteadyState_DoesNotAllocate()
     {
@@ -278,7 +265,7 @@ public sealed class UnrealPathEdgeTests(
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
     }
 
-    // Reading Data from a game mode of GameModeBase doesn't allocate after the 1st read.
+    // Reading Data from a game mode of GameModeBase doesn't allocate after the first read.
     [Test]
     public void Read_MemberNotOnTheClassSteadyState_DoesNotAllocate()
     {
@@ -300,7 +287,7 @@ public sealed class UnrealPathEdgeTests(
     [Test]
     public void Read_SiblingPathFailsFirst_OtherPathStillReads()
     {
-        var gameMode = _game.GWorld.Path.Member("GameMode");
+        var gameMode = _game.GWorld.Member("GameMode");
         var mana = gameMode.Member("Mana");
         var data = gameMode.Member("Data");
 
@@ -320,15 +307,15 @@ public sealed class UnrealPathEdgeTests(
     public void Read_NonAsciiMember_FailsWithTheNameAsIs()
     {
         Assert.That(
-            _game.GWorld.Path.Member("ゲーム ü").Read<Address>().UnwrapErr().Message,
+            _game.GWorld.Member("ゲーム ü").Read<Address>().UnwrapErr().Message,
             Is.EqualTo("Can't read GWorld.ゲーム ü. Class World doesn't have a property ゲーム ü."));
     }
 
-    // A watcher of a member of another kind fails the same way on every tick, so the read doesn't allocate after the 1st.
+    // A watcher of a member of another kind fails the same way on every tick, so the read doesn't allocate after the first.
     [Test]
     public void Read_WrongKindSteadyState_DoesNotAllocate()
     {
-        var speed = _game.GWorld.Path.Member("GameMode").Member("Data").Member("Speed");
+        var speed = _game.GWorld.Member("GameMode").Member("Data").Member("Speed");
         _ = speed.Read<int>().UnwrapErr();
 
         long before = GC.GetAllocatedBytesForCurrentThread();

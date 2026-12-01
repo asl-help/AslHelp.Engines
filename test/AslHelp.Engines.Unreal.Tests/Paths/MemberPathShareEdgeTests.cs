@@ -3,12 +3,11 @@ using AslHelp.Memory.Watching;
 using NUnit.Framework;
 using System;
 using System.Linq;
-using System.Runtime.CompilerServices;
 
 namespace AslHelp.Engines.Unreal.Tests.Paths;
 
 [TestFixtureSource(nameof(_fixtures))]
-public sealed class UnrealPathShareEdgeTests(
+public sealed class MemberPathShareEdgeTests(
     MemoryLayout memoryLayout,
     Address start,
     string shape)
@@ -127,8 +126,8 @@ public sealed class UnrealPathShareEdgeTests(
     {
         ManualTicks ticks = new();
         var obj = _game.FindClass("FixtureData").Unwrap().GetInstances().Unwrap().Single(instance => instance.Address == _fakeGame.Data);
-        var hp = obj.Path.Member("Hp").Unwrap().CreateWatcher(ticks);
-        var speed = obj.Path.Member("Speed").Unwrap().CreateWatcher(ticks);
+        var hp = obj.Path.Member("Hp").CreateWatcher(ticks);
+        var speed = obj.Path.Member("Speed").CreateWatcher(ticks);
         (_, _) = (hp.Current, speed.Current);
 
         _fakeGame.WriteClass(_fakeGame.Data, _fakeGame.FixtureGameModeClass);
@@ -215,7 +214,7 @@ public sealed class UnrealPathShareEdgeTests(
     public void CreateWatcher_NullRootUnderARootWatcher_ReadsTheRootOnce()
     {
         ManualTicks ticks = new();
-        var root = _game.GWorld.Path.CreateWatcher(ticks);
+        var root = _game.GWorld.CreateWatcher(ticks);
         var hp = Data("Hp").CreateWatcher(ticks);
         var speed = Data("Speed").CreateWatcher(ticks);
         _fakeGame.Memory.WritePointer(_fakeGame.GWorldSlot, Address.Zero);
@@ -241,7 +240,7 @@ public sealed class UnrealPathShareEdgeTests(
         ManualTicks ticks = new();
         var hp = Data("Hp").CreateWatcher(ticks);
         var speed = Data("Speed").CreateWatcher(ticks);
-        var root = _game.GWorld.Path.CreateWatcher(ticks);
+        var root = _game.GWorld.CreateWatcher(ticks);
         (_, _, _) = (hp.Current, speed.Current, root.Current);
         ticks.Value++;
 
@@ -311,7 +310,7 @@ public sealed class UnrealPathShareEdgeTests(
 
     // Watchers of 2 counters take turns inside every tick, so each read replaces the other's kept steps and the values match single reads.
     [Test]
-    public void CreateWatcher_TwoCountersTakingTurns_GiveTheValuesOfSingleReads()
+    public void CreateWatcher_TwoCountersTakingTurns_ReadTheValuesOfSingleReads()
     {
         ManualTicks firstTicks = new();
         ManualTicks secondTicks = new();
@@ -340,7 +339,7 @@ public sealed class UnrealPathShareEdgeTests(
         }
     }
 
-    // A pointer written between 2 watchers of 1 counter shows up for the 2nd one after a watcher of another counter read in between.
+    // A pointer written between 2 watchers of 1 counter shows up for the second one after a watcher of another counter read in between.
     [Test]
     public void CreateWatcher_AnotherCounterReadsInsideTheTick_NextWatcherReadsThePathAgain()
     {
@@ -356,37 +355,37 @@ public sealed class UnrealPathShareEdgeTests(
         Assert.That(data.Current, Is.EqualTo(_fakeGame.OtherData));
     }
 
-    // IntArray.Count and a member called Count are 2 paths in either order, so the member fails on the step and Count reads.
+    // IntArray.Count and a member called Count are 2 paths in either order and both read the number of elements.
     [Test]
     public void Count_BeforeAMemberCalledCount_StaysAnotherPath()
     {
-        var intArray = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntArray").Unwrap();
+        var intArray = _game.GWorld.Member("GameMode").Member("Data").Member("IntArray");
         ManualTicks ticks = new();
-        var count = intArray.Count.Unwrap().CreateWatcher(ticks);
+        var count = intArray.Count.CreateWatcher(ticks);
         var member = intArray.Member("Count");
-        var countAgain = intArray.Count.Unwrap();
+        var countAgain = intArray.Count;
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(count.Current, Is.EqualTo(3));
-            Assert.That(member.UnwrapErr().Message, Does.EndWith("IntArray is a collection, so it takes an index or Count, not the member Count."));
+            Assert.That(member.Read<int>().Unwrap(), Is.EqualTo(3));
             Assert.That(countAgain.CreateWatcher(ticks).Current, Is.EqualTo(3));
         }
     }
 
-    // The index 1 and the key "1" are 2 paths in either order, so the key fails on the step and the index reads.
+    // The index 1 and the key "1" are 2 paths in either order, so a read of the key fails and the index reads.
     [Test]
     public void Item_TextKeyOfAnIndex_StaysAnotherPath()
     {
-        var intArray = _game.GWorld.Path.Member("GameMode").Member("Data").Member("IntArray").Unwrap();
+        var intArray = _game.GWorld.Member("GameMode").Member("Data").Member("IntArray");
         ManualTicks ticks = new();
-        var index = intArray.Item(1).Unwrap().CreateWatcher(ticks);
+        var index = intArray.Item(1).CreateWatcher(ticks);
         var key = intArray.Item("1");
-        var indexAgain = intArray.Item(1L).Unwrap().CreateWatcher(ticks);
+        var indexAgain = intArray.Item(1L).CreateWatcher(ticks);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(key.UnwrapErr().Message, Does.EndWith("The keys of IntArray are Int32, which the key \"1\" can't match."));
+            Assert.That(key.Read().UnwrapErr().Message, Does.EndWith("The keys of IntArray are Int32, which the key \"1\" can't match."));
             Assert.That(index.Current, Is.Not.Null);
             Assert.That(indexAgain.Current, Is.EqualTo(index.Current));
         }
@@ -397,14 +396,14 @@ public sealed class UnrealPathShareEdgeTests(
     [TestCase("")]
     public void Member_NameThatOnlyLooksEqual_FailsWithItsOwnText(string name)
     {
-        var data = _game.GWorld.Path.Member("GameMode").Member("Data").Unwrap();
-        var hp = data.Member("Hp").Unwrap().CreateWatcher(new ManualTicks());
+        var data = _game.GWorld.Member("GameMode").Member("Data");
+        var hp = data.Member("Hp").CreateWatcher(new ManualTicks());
 
         var other = data.Member(name);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(other.UnwrapErr().Message, Does.StartWith($"Can't read GWorld.GameMode.Data.{name}. "));
+            Assert.That(other.Read().UnwrapErr().Message, Does.StartWith($"Can't read GWorld.GameMode.Data.{name}. "));
             Assert.That(hp.Current, Is.EqualTo(FakeGame.Hp));
         }
     }
@@ -413,27 +412,13 @@ public sealed class UnrealPathShareEdgeTests(
     [Test]
     public void Member_NameInOtherCase_ReadsTheSameValue()
     {
-        var hp = _game.GWorld.Path.Member("GameMode").Member("Data").Member("hp").Unwrap();
+        var hp = _game.GWorld.Member("GameMode").Member("Data").Member("hp");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
             Assert.That(hp.ToString(), Is.EqualTo("GWorld.GameMode.Data.hp"));
         }
-    }
-
-    // A failed step doesn't keep its path under the root, so the GC frees its error while the root lives.
-    [Test]
-    public void Member_FailedStep_DoesNotKeepThePath()
-    {
-        var data = Data();
-        var error = FailStep(data);
-
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-
-        Assert.That(error.IsAlive, Is.False);
-        GC.KeepAlive(data);
     }
 
     // A watcher enabled again in the tick reads its value again at the Data its counter already reached in that tick.
@@ -458,28 +443,21 @@ public sealed class UnrealPathShareEdgeTests(
         }
     }
 
-    // Step to a member that FixtureData doesn't have in its own method, so the result doesn't stay alive on the stack of the test.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference FailStep(IMemberPath path)
-    {
-        return new WeakReference(path.Member("Missing").UnwrapErr());
-    }
-
     private IMemberPath Data(params string[] names)
     {
-        var path = _game.GWorld.Path.Member("GameMode").Member("Data");
+        var path = _game.GWorld.Member("GameMode").Member("Data");
 
         foreach (string name in names)
         {
             path = path.Member(name);
         }
 
-        return path.Unwrap();
+        return path;
     }
 
     private IMemberPath Item(long index, string name)
     {
-        return _game.GWorld.Path.Member("GameMode").Member("Data").Member("Items").Item(index).Member(name).Unwrap();
+        return _game.GWorld.Member("GameMode").Member("Data").Member("Items").Item(index).Member(name);
     }
 
     // Read 30 watchers over many ticks after 2 ticks that resolve the classes and return the bytes the ticks allocated.

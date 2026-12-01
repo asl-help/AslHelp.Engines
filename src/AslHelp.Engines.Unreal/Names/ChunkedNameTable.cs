@@ -11,16 +11,17 @@ namespace AslHelp.Engines.Unreal.Names;
 /// <remarks>
 ///     Caches each name by id, because a name never changes once the engine has made it.
 ///     A failed read stays out of the cache, because the pool can fill the entry later.
-///     Isn't thread-safe, because the cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
+///     The table isn't thread-safe, because its cache is a <see cref="Dictionary{TKey, TValue}"/> without a lock.
 ///     Fails an entry that ends past the byte cursor of the current block or past the end of its block, because the engine never splits an entry.
-///     Passes an id inside another entry when its bytes read as an entry that ends inside the used bytes and has no 0 char, because the header holds no more to check.
+///     Passes an id inside another entry when its bytes read as an entry that ends inside the used bytes without a 0 char,
+///     because the header doesn't have any other field to check.
 /// </remarks>
 /// <param name="memory">The memory to read from.</param>
 /// <param name="pool">The address of the name pool.</param>
 /// <exception cref="ArgumentNullException">
 ///     <paramref name="memory"/> is <see langword="null"/>.
 /// </exception>
-public sealed class ChunkedNameTable(
+internal sealed class ChunkedNameTable(
     IMemoryReader memory,
     Address pool) : INameTable
 {
@@ -100,7 +101,7 @@ public sealed class ChunkedNameTable(
 
         if (!_memory.ReadPointer(blockSlot).TryUnwrap(out var start, out var error))
         {
-            return NameTableError.BlockPointerUnreadable(id, block, blockSlot, error);
+            return NameTableError.Unreadable(NameTableError.Member.BlockPointer, id, block, blockSlot, error);
         }
 
         if (start == Address.Zero)
@@ -124,7 +125,7 @@ public sealed class ChunkedNameTable(
 
         if (!_memory.Read<ushort>(entry).TryUnwrap(out ushort header, out error))
         {
-            return NameTableError.EntryHeaderUnreadable(id, entry, error);
+            return NameTableError.Unreadable(NameTableError.Member.EntryHeader, id, entry, error);
         }
 
         int length = header >> LengthShift;
@@ -138,7 +139,8 @@ public sealed class ChunkedNameTable(
         bool wide = (header & WideBit) != 0;
         int end = offset + TextOffset + (length * (wide ? sizeof(char) : sizeof(byte)));
 
-        // Fail an entry that ends past the used bytes, because the engine never splits an entry across blocks and the text bytes that an id inside another entry reads as its header often give a long length.
+        // Fail an entry that ends past the used bytes, because the engine never splits an entry across blocks
+        // and an id inside another entry reads text bytes as its header, which often read as a long length.
         if (end > used)
         {
             return NameTableError.EntryPastUsed(id, entry, block, end, used);
@@ -160,14 +162,15 @@ public sealed class ChunkedNameTable(
         var address = _pool + _memory.Layout.PointerSize;
 
         // Read both cursors in 1 read, because the engine moves them together under the lock of the pool.
-        if (!_memory.Read<ulong>(address).TryUnwrap(out ulong cursors, out var error))
+        Span<byte> cursors = stackalloc byte[2 * sizeof(int)];
+
+        if (_memory.Read(address, cursors).TryUnwrapErr(out var error))
         {
-            return NameTableError.CursorsUnreadable(id, address, error);
+            return NameTableError.Unreadable(NameTableError.Member.Cursors, id, address, error);
         }
 
-        (int current, int cursor) = unchecked(_memory.Layout.ByteOrder == ByteOrder.LittleEndian
-            ? ((int)cursors, (int)(cursors >> 32))
-            : ((int)(cursors >> 32), (int)cursors));
+        int current = LayoutBytes.Read<int>(cursors, _memory.Layout.ByteOrder);
+        int cursor = LayoutBytes.Read<int>(cursors.Slice(sizeof(int)), _memory.Layout.ByteOrder);
 
         if (block > current)
         {

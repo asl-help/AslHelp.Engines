@@ -24,17 +24,6 @@ internal abstract class PropertyKind
     public virtual bool IsNumber => false;
 
     /// <summary>
-    ///     Calls the method of <paramref name="visitor"/> for this kind.
-    /// </summary>
-    /// <typeparam name="TResult">The type of the result of a visit.</typeparam>
-    /// <param name="visitor">The visitor.</param>
-    /// <param name="property">The property to visit.</param>
-    /// <returns>
-    ///     The result of the visit.
-    /// </returns>
-    public abstract TResult Accept<TResult>(PropertyVisitor<TResult> visitor, UnrealProperty property);
-
-    /// <summary>
     ///     Creates the access that reads the values of <paramref name="property"/>.
     /// </summary>
     /// <remarks>

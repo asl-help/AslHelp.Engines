@@ -6,8 +6,9 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     Finds the slot of a key in the sparse array of a set or a map.
 /// </summary>
 /// <remarks>
-///     Compares the key of each used slot, starting with the slot that the key matched last,
-///     because a lookup without the hash of the engine can't jump to the slot.
+///     Compares the key of each used slot in slot order, because a lookup without the hash of the engine can't jump to the slot.
+///     A number key reads the keys of every slot in 1 read, a name key reads the ids and numbers in 1 read and compares the kept texts,
+///     and a string key compares the lengths before it reads any characters, so a lookup on every tick reads little more than the sparse array.
 /// </remarks>
 /// <typeparam name="TKey">The type of a key.</typeparam>
 /// <param name="sparseArray">The sparse array of the set or the map.</param>
@@ -32,56 +33,17 @@ internal sealed class SparseLookup<TKey>(
     /// <param name="memory">The memory to read from.</param>
     /// <param name="container">The address of the object or struct with the set or the map.</param>
     /// <param name="key">The key in the key type.</param>
-    /// <param name="elementKey">The key as the path wrote it, which keeps the slot of the match.</param>
     /// <returns>
     ///     The address of the slot, <see cref="Address.Zero"/> when the key isn't in a used slot or a failure when a read fails.
     /// </returns>
-    public Result<Address> Find(IMemoryReader memory, Address container, TKey key, ElementKey elementKey)
+    public Result<Address> Find(IMemoryReader memory, Address container, TKey key)
     {
-        if (!_sparseArray.ReadSlots(memory, container).TryUnwrap(out var slots, out var error))
+        if (!_sparseArray.ReadSlots(memory, container).TryUnwrap(out var slots, out var error)
+            || !_keyAccess.FindUsed(memory, _sparseArray, slots.Data, slots.SlotCount, SlotSize, key).TryUnwrap(out int slot, out error))
         {
             return error;
         }
 
-        int hint = elementKey.SlotHint;
-
-        if (hint >= 0 && hint < slots.SlotCount && _sparseArray.IsUsed(hint))
-        {
-            var address = slots.Data + ((long)hint * SlotSize);
-
-            if (!_keyAccess.Matches(memory, address, key).TryUnwrap(out bool matches, out error))
-            {
-                return error;
-            }
-
-            if (matches)
-            {
-                return address;
-            }
-        }
-
-        for (int slot = 0; slot < slots.SlotCount; slot++)
-        {
-            if (slot == hint || !_sparseArray.IsUsed(slot))
-            {
-                continue;
-            }
-
-            var address = slots.Data + ((long)slot * SlotSize);
-
-            if (!_keyAccess.Matches(memory, address, key).TryUnwrap(out bool matches, out error))
-            {
-                return error;
-            }
-
-            if (matches)
-            {
-                elementKey.SlotHint = slot;
-
-                return address;
-            }
-        }
-
-        return Address.Zero;
+        return slot < 0 ? Address.Zero : slots.Data + ((long)slot * SlotSize);
     }
 }

@@ -10,7 +10,7 @@ namespace AslHelp.Engines.Unreal;
 /// <remarks>
 ///     A path from the object reads its slot of the object array and its class pointer first. It fails once the game freed the object
 ///     or the address has an object of another class.
-///     Isn't thread-safe.
+///     The object isn't thread-safe.
 /// </remarks>
 public sealed class UnrealObject
 {
@@ -54,14 +54,12 @@ public sealed class UnrealObject
     /// <remarks>
     ///     The text of the path starts with the name of the class.
     /// </remarks>
-    public UnrealPath Path => Root.Path;
+    public IMemberPath Path => field ??= new MemberPath(_classReader, PathRoot.Object(_classReader, this), Class.Name);
 
     /// <summary>
     ///     Gets the slot of the object in the object array.
     /// </summary>
     internal int Slot { get; }
-
-    private UnrealRoot Root => field ??= new UnrealRoot(_classReader, PathRoot.Object(_classReader, this), Class.Name);
 
     /// <summary>
     ///     Returns the name of the object.

@@ -2,7 +2,6 @@ using AslHelp.Engines.Unreal.Errors;
 using AslHelp.Memory;
 using System;
 using System.Buffers;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 
 namespace AslHelp.Engines.Unreal.Objects;
@@ -17,7 +16,7 @@ internal static class ObjectSlots
     // Use 1 KB as the largest item, far above the 24 bytes of a real item, because a block of 1024 items has to fit in 1 buffer.
     private const int MaxItemSize = 1024;
 
-    // Use 64M objects as the largest count, far above any real array, because a torn read or a wrong offset can give any number.
+    // Use 64M objects as the largest count, far above any real array, because a torn read or a wrong offset can return any number.
     private const int MaxObjects = 64 * 1024 * 1024;
 
     /// <summary>
@@ -57,7 +56,7 @@ internal static class ObjectSlots
     {
         if (!memory.Read<int>(address).TryUnwrap(out int count, out var error))
         {
-            return ObjectArrayError.CountUnreadable(array, address, error);
+            return ObjectArrayError.Unreadable(ObjectArrayError.Member.Count, array, address, error);
         }
 
         return count is < 0 or > MaxObjects
@@ -78,11 +77,9 @@ internal static class ObjectSlots
     /// </returns>
     public static Result<ObjectItem> ReadItem(IMemoryReader memory, Address array, int index, Address address, ObjectItemLayout item)
     {
-        var objectAddress = address + item.ObjectPointer;
-
-        if (!memory.ReadPointer(objectAddress).TryUnwrap(out var obj, out var error))
+        if (!ReadObject(memory, array, index, address, item).TryUnwrap(out var obj, out var error))
         {
-            return ObjectArrayError.BlockUnreadable(array, index, 1, objectAddress, error);
+            return error;
         }
 
         if (item.SerialNumber is not { } serialOffset)
@@ -98,16 +95,37 @@ internal static class ObjectSlots
     }
 
     /// <summary>
+    ///     Reads the object pointer of the item at <paramref name="address"/> without its serial number.
+    /// </summary>
+    /// <param name="memory">The memory to read from.</param>
+    /// <param name="array">The address of the array, for the failure.</param>
+    /// <param name="index">The position of the item, for the failure.</param>
+    /// <param name="address">The address of the item.</param>
+    /// <param name="item">The offsets inside an item.</param>
+    /// <returns>
+    ///     The object pointer or a failure when the read fails.
+    /// </returns>
+    public static Result<Address> ReadObject(IMemoryReader memory, Address array, int index, Address address, ObjectItemLayout item)
+    {
+        var objectAddress = address + item.ObjectPointer;
+
+        return memory.ReadPointer(objectAddress).TryUnwrap(out var obj, out var error)
+            ? obj
+            : ObjectArrayError.BlockUnreadable(array, index, 1, objectAddress, error);
+    }
+
+    /// <summary>
     ///     Enumerates the object pointers of the items behind a table of chunk pointers, in position order.
     /// </summary>
     /// <remarks>
     ///     Keeps <see cref="Address.Zero"/> for each position of a chunk pointer of 0, because the engine allocates a chunk late.
-    ///     Gives a failure for each position of a chunk whose pointer doesn't read and from the 1st block of a chunk where no item reads to the end of the chunk, then goes on with the next chunk.
-    ///     Ends with 1 failure when the 1st chunk pointer doesn't read.
+    ///     Returns a failure for each position of a chunk whose pointer doesn't read and from the first block of a chunk where no item reads
+    ///     to the end of the chunk, then goes on with the next chunk.
+    ///     Ends with 1 failure when the first chunk pointer doesn't read.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="array">The address of the array, for the failure.</param>
-    /// <param name="table">The address of the 1st chunk pointer.</param>
+    /// <param name="table">The address of the first chunk pointer.</param>
     /// <param name="count">The number of pointers to read, above 0.</param>
     /// <param name="perChunk">The number of items in 1 chunk.</param>
     /// <param name="item">The offsets inside an item.</param>
@@ -122,18 +140,46 @@ internal static class ObjectSlots
         int perChunk,
         ObjectItemLayout item)
     {
-        return Enumerate(memory, array, table, Address.Zero, count, perChunk, item);
+        return Enumerate(memory, array, table, Address.Zero, isGrowing: false, count, perChunk, item);
+    }
+
+    /// <summary>
+    ///     Enumerates the object pointers of a flat array that the engine moves when it grows, in position order.
+    /// </summary>
+    /// <remarks>
+    ///     Reads the data pointer and the count again after each block of 1024 items and reads the block again from the new data
+    ///     when the data pointer moved, because the engine frees the old data and each position keeps its index in the new data.
+    ///     Stops at the new count when it's below the count of the enumeration.
+    ///     Keeps the read of the old data, a failed one too, when the data pointer didn't move or the header doesn't read.
+    ///     Ends at the first block of 1024 items where no item reads, with the failure as the last item.
+    /// </remarks>
+    /// <param name="memory">The memory to read from.</param>
+    /// <param name="array">The address of the array, which is a data pointer and then a 4-byte count.</param>
+    /// <param name="data">The data pointer that the enumeration starts with.</param>
+    /// <param name="count">The number of items to read, above 0.</param>
+    /// <param name="item">The offsets inside an item.</param>
+    /// <returns>
+    ///     The pointers, with a failure in place of each pointer that doesn't read, then a failure if a block didn't read at all.
+    /// </returns>
+    public static IEnumerable<Result<Address>> ReadGrowing(
+        IMemoryReader memory,
+        Address array,
+        Address data,
+        int count,
+        ObjectItemLayout item)
+    {
+        return Enumerate(memory, array, null, data, isGrowing: true, count, count, item);
     }
 
     /// <summary>
     ///     Enumerates the object pointers of consecutive items, in position order.
     /// </summary>
     /// <remarks>
-    ///     Ends at the 1st block of 1024 items where no item reads, with the failure as the last item.
+    ///     Ends at the first block of 1024 items where no item reads, with the failure as the last item.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="array">The address of the array, for the failure.</param>
-    /// <param name="start">The address of the 1st item.</param>
+    /// <param name="start">The address of the first item.</param>
     /// <param name="count">The number of items to read, above 0.</param>
     /// <param name="item">The offsets inside an item.</param>
     /// <returns>
@@ -146,7 +192,7 @@ internal static class ObjectSlots
         int count,
         ObjectItemLayout item)
     {
-        return Enumerate(memory, array, null, start, count, count, item);
+        return Enumerate(memory, array, null, start, isGrowing: false, count, count, item);
     }
 
     /// <summary>
@@ -193,11 +239,9 @@ internal static class ObjectSlots
     /// </returns>
     public static Address PointerAt(ReadOnlySpan<byte> bytes, ByteOrder order)
     {
-        bool littleEndian = order == ByteOrder.LittleEndian;
-
         return bytes.Length == sizeof(ulong)
-            ? new Address(littleEndian ? BinaryPrimitives.ReadUInt64LittleEndian(bytes) : BinaryPrimitives.ReadUInt64BigEndian(bytes))
-            : new Address(littleEndian ? BinaryPrimitives.ReadUInt32LittleEndian(bytes) : BinaryPrimitives.ReadUInt32BigEndian(bytes));
+            ? new Address(LayoutBytes.Read<ulong>(bytes, order))
+            : new Address(LayoutBytes.Read<uint>(bytes, order));
     }
 
     /// <summary>
@@ -206,15 +250,19 @@ internal static class ObjectSlots
     /// <remarks>
     ///     Reads 1024 items at a time when the enumeration moves to them, so a caller can stop early.
     ///     Reads the items of a block that doesn't read 1 at a time, so an unreadable item only hides itself.
-    ///     Reads items 1 at a time only until the 1st block where no item reads, so a wrong profile costs at most 1024 extra reads per enumeration.
-    ///     Gives a failure for the rest of a run once a whole block doesn't read or its chunk pointer doesn't read, then goes on with the next run.
-    ///     Ends with 1 failure when the 1st chunk pointer doesn't read.
+    ///     Reads items 1 at a time only until the first block where no item reads, so a wrong profile costs at most 1024 extra reads per enumeration.
+    ///     Returns a failure for the rest of a run once a whole block doesn't read or its chunk pointer doesn't read, then goes on with the next run.
+    ///     Ends with 1 failure when the first chunk pointer doesn't read.
     ///     Ends at a run without a table, because the rest of 1 allocation won't read either and reading it 1 item at a time costs 1 read per item.
     /// </remarks>
     /// <param name="memory">The memory to read from.</param>
     /// <param name="array">The address of the array, for the failure.</param>
-    /// <param name="table">The address of the 1st chunk pointer or <see langword="null"/> for 1 run at <paramref name="start"/>.</param>
-    /// <param name="start">The address of the 1st item when <paramref name="table"/> is <see langword="null"/>.</param>
+    /// <param name="table">The address of the first chunk pointer or <see langword="null"/> for 1 run at <paramref name="start"/>.</param>
+    /// <param name="start">The address of the first item when <paramref name="table"/> is <see langword="null"/>.</param>
+    /// <param name="isGrowing">
+    ///     <see langword="true"/> to read the data pointer at <paramref name="array"/> and the count behind it again after each block,
+    ///     because the engine moves the items of a flat array that grows.
+    /// </param>
     /// <param name="count">The number of pointers to read, above 0.</param>
     /// <param name="perRun">The number of items in 1 run.</param>
     /// <param name="item">The offsets inside an item.</param>
@@ -226,6 +274,7 @@ internal static class ObjectSlots
         Address array,
         Address? table,
         Address start,
+        bool isGrowing,
         int count,
         int perRun,
         ObjectItemLayout item)
@@ -250,7 +299,7 @@ internal static class ObjectSlots
                     {
                         Result<Address> chunkFailure = ObjectArrayError.ChunkPointerUnreadable(array, run, address, chunkError);
 
-                        // End at the 1st chunk pointer, because a table that doesn't read from its start doesn't have any chunk.
+                        // End at the first chunk pointer, because a table that doesn't read from its start doesn't have any chunk.
                         if (run == 0)
                         {
                             yield return chunkFailure;
@@ -287,8 +336,33 @@ internal static class ObjectSlots
                 {
                     int blockLength = Math.Min(BlockLength, length - done);
                     var block = start + ((long)done * item.Size);
+                    var read = memory.Read(block, buffer.AsSpan(0, blockLength * item.Size));
 
-                    if (!memory.Read(block, buffer.AsSpan(0, blockLength * item.Size)).TryUnwrapErr(out var error))
+                    // Read the block again from the new data when the engine moved the array, because the engine frees the old data
+                    // and each position keeps its index in the new data.
+                    if (isGrowing && FindMove(memory, array, start) is { } move)
+                    {
+                        start = move.Data;
+
+                        // Stop at the new count, because the new data ends there.
+                        if (move.Count < position + length)
+                        {
+                            count = move.Count;
+                            length = count - position;
+
+                            if (done >= length)
+                            {
+                                yield break;
+                            }
+
+                            blockLength = Math.Min(blockLength, length - done);
+                        }
+
+                        block = start + ((long)done * item.Size);
+                        read = memory.Read(block, buffer.AsSpan(0, blockLength * item.Size));
+                    }
+
+                    if (!read.TryUnwrapErr(out var error))
                     {
                         for (int slot = 0; slot < blockLength; slot++)
                         {
@@ -378,5 +452,23 @@ internal static class ObjectSlots
         }
 
         return anyRead;
+    }
+
+    // Read the data pointer and the count of a flat array in 1 read and return them when the data pointer isn't data anymore.
+    // Return null when it's still data, the header doesn't read or the count is out of range, so the read of the old data stands.
+    private static (Address Data, int Count)? FindMove(IMemoryReader memory, Address array, Address data)
+    {
+        var layout = memory.Layout;
+        Span<byte> header = stackalloc byte[layout.PointerSize + sizeof(int)];
+
+        if (memory.Read(array, header).TryUnwrapErr(out _))
+        {
+            return null;
+        }
+
+        var moved = PointerAt(header.Slice(0, layout.PointerSize), layout.ByteOrder);
+        int count = LayoutBytes.Read<int>(header.Slice(layout.PointerSize), layout.ByteOrder);
+
+        return moved == data || count is < 0 or > MaxObjects ? null : (moved, count);
     }
 }

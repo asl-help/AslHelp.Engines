@@ -31,18 +31,6 @@ internal abstract record TargetError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a pointer size that isn't x86 or x64.
-    /// </summary>
-    /// <param name="pointerSize">The pointer size of the memory.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static TargetError PointerSizeUnsupported(byte pointerSize)
-    {
-        return new PointerSizeUnsupportedError(pointerSize);
-    }
-
-    /// <summary>
     ///     Creates the error for a passed UDK release whose engine build isn't known, because no player of it is measured.
     /// </summary>
     /// <param name="release">The text of the release.</param>
@@ -90,12 +78,6 @@ file sealed record ModulePathUnknownError(
     string Module) : TargetError
 {
     public override string Message => SR.FormatTargetModulePathUnknown(Module);
-}
-
-file sealed record PointerSizeUnsupportedError(
-    byte PointerSize) : TargetError
-{
-    public override string Message => SR.FormatTargetPointerSizeUnsupported(PointerSize);
 }
 
 file sealed record ReleaseUnmeasuredError(

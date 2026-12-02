@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [1.0.0-preview.1] - 2026-12-02
+
 ### Added
 - `AslHelp.Engines` with `IMemberPath`, the path contract an engine library implements. Its `Member`, `Item` and `Count` steps don't read the game, so `MemberPathError.IsShapeMismatch` is true on the first read that reaches a step that doesn't fit the classes of the game. A `Count` member after a collection reads the number of its items like `Count`. `CreateWatcher(ticks)` watches the value in the type the engine reads it as and `CreateWatcher<T>(ticks)` watches it as a `T`. `Read()` and `Read<T>()` read the value once without a watcher. `PathKey` is an index or key and `StructValue` is a struct by member name.
 - `IWatcherSource` in `AslHelp.Engines` for an object that a host can create a watcher from.
@@ -28,3 +30,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - `UnrealTarget.Detect` reads the engine version from the executable and builds the key like `win-x64-shipping`. A caller can pass the version and the configuration instead. `UnrealTarget.ParseVersion` reads a version like 4.27.2 or 3.8225. An Unreal Engine 3 executable stamps its engine build, which reads as 3 and the build, so `Select` takes the nearest lower UDK document for a build that no document lists.
 - `TickMemo<T>` in `AslHelp.Engines` keeps 1 value for 1 tick of 1 tick counter, so an engine can read the shared steps of paths once per tick.
 - Path watchers with the same tick counter read the steps their paths share and the class of the object each step reaches once per tick, so 30 watchers under `GWorld.GameMode.Data` cost 39 reads per tick instead of 300. Paths built apart from the same root share them too. `FindSubsystem` returns the same path for the same class name. Each path keeps the paths its steps returned, so build paths once.
+
+[Unreleased]: https://github.com/asl-help/AslHelp.Engines/compare/1.0.0-preview.1...HEAD
+[1.0.0-preview.1]: https://github.com/asl-help/AslHelp.Engines/releases/tag/1.0.0-preview.1

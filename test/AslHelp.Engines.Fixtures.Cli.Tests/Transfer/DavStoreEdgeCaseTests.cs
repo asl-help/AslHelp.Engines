@@ -357,7 +357,7 @@ public sealed class DavStoreEdgeCaseTests
             Throws.TypeOf<HttpRequestException>().With.Property(nameof(HttpRequestException.StatusCode)).EqualTo(HttpStatusCode.MultiStatus));
     }
 
-    // A bad path is refused before the source is opened, so a missing source still gives ArgumentException.
+    // A bad path is refused before the source is opened, so a missing source still throws ArgumentException.
     [TestCase("")]
     [TestCase("/a")]
     [TestCase("a/b/")]

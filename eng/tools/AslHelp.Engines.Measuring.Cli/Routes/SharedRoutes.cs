@@ -132,7 +132,7 @@ file sealed class GlobalSearch(
                 }
             }
 
-            routes.Add(new Route(picked.Candidate.Forward, picked.Candidate.Offset, routeVersions, reached));
+            routes.Add(new Route(picked.Candidate.Forward, picked.Candidate.Offset, picked.Tier, routeVersions, reached));
             _ = _remaining.RemoveAll(picked.Reached.ContainsKey);
         }
 
@@ -159,14 +159,14 @@ file sealed class GlobalSearch(
         // Stop growing at the versions with a site, because a version without one adds a scan to every candidate and the window tiers still search it.
         int withSite = _remaining.Count(code => code.WindowsOf(global).Any());
 
-        if (PickFrom(CandidatesOfSites, withSite) is { } picked)
+        if (PickFrom(MaskTier.Strict, CandidatesOfSites, withSite) is { } picked)
         {
             return picked;
         }
 
         foreach (var tier in Enum.GetValues<MaskTier>())
         {
-            if (PickFrom(instructions => CandidatesOfWindows(tier, instructions), _remaining.Count) is { } loose)
+            if (PickFrom(tier, instructions => CandidatesOfWindows(tier, instructions), _remaining.Count) is { } loose)
             {
                 return loose;
             }
@@ -175,7 +175,7 @@ file sealed class GlobalSearch(
         return null;
     }
 
-    private Picked? PickFrom(Func<int, IEnumerable<CandidateVersions>> candidates, int enough)
+    private Picked? PickFrom(MaskTier tier, Func<int, IEnumerable<CandidateVersions>> candidates, int enough)
     {
         Picked? best = null;
 
@@ -202,7 +202,7 @@ file sealed class GlobalSearch(
 
                 if (reached.Count > 0 && (best is null || best.IsWorseThan(entry.Candidate, reached.Count)) && !ConflictsInGroup(entry.Candidate))
                 {
-                    best = new Picked(entry.Candidate, reached);
+                    best = new Picked(entry.Candidate, tier, reached);
 
                     if (reached.Count == _remaining.Count)
                     {
@@ -323,9 +323,10 @@ file sealed record CandidateVersions(
     RouteCandidate Candidate,
     List<VersionCode> Versions);
 
-// Tracks the best candidate so far with the RVA it reaches in each version.
+// Tracks the best candidate so far with its tier and the RVA it reaches in each version.
 file sealed record Picked(
     RouteCandidate Candidate,
+    MaskTier Tier,
     Dictionary<VersionCode, uint> Reached)
 {
     // Ranks by most versions, then fewest instructions, then fewest bytes, then ordinal text, then offset, so the result is deterministic.
@@ -362,6 +363,7 @@ file sealed record Picked(
 file sealed class VersionCode : IDisposable
 {
     private readonly CodeImage _image;
+    private readonly Dictionary<RouteCandidate, bool> _relocatedMatches = [];
     private readonly Dictionary<RouteCandidate, ScanResult> _results = [];
     private readonly ILookup<ulong, SiteWindow> _sites;
 
@@ -414,16 +416,28 @@ file sealed class VersionCode : IDisposable
     }
 
     // Counts a match that reaches an RVA of the global as no conflict, because the route then covers this version too.
+    // Counts a place that depends on the base as a conflict, because at some base the search at run time finds it or misses the global.
     public bool Conflicts(string global, RouteCandidate candidate)
     {
         var result = Scan(candidate);
 
-        return result.Matched && !(result.Rva is { } rva && IsOf(global, rva));
+        return (result.Matched && !(result.Rva is { } rva && IsOf(global, rva))) || MatchesRelocated(candidate);
     }
 
     private bool IsOf(string global, uint rva)
     {
         return Version.Globals.TryGetValue(global, out var rvas) && rvas.Contains(rva);
+    }
+
+    private bool MatchesRelocated(RouteCandidate candidate)
+    {
+        if (!_relocatedMatches.TryGetValue(candidate, out bool matches))
+        {
+            matches = RouteScan.MatchesRelocatedBytes(_image, candidate);
+            _relocatedMatches[candidate] = matches;
+        }
+
+        return matches;
     }
 
     private ScanResult Scan(RouteCandidate candidate)

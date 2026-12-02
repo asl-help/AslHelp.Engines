@@ -86,7 +86,6 @@ public sealed partial class UnrealTargetListTests
         ("FProperty", "PropertyLinkNext"),
         ("FBoolProperty", "ByteOffset"),
         ("FBoolProperty", "FieldMask"),
-        ("FObjectProperty", "PropertyClass"),
         ("FStructProperty", "Struct"),
         ("FArrayProperty", "Inner"),
         ("FMapProperty", "KeyProp"),

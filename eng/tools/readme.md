@@ -142,6 +142,7 @@ The report lists 1 row per player under `players`:
 ```json
 {
   "version": "2015-02",
+  "engineVersion": "3.12791",
   "globals": {
     "GWorld": [
       "0x29D6984",
@@ -159,9 +160,10 @@ The report lists 1 row per player under `players`:
 }
 ```
 
+- `engineVersion` is the version that the profile documents list for the player when it isn't `version`. A UDK player gets 3 and the engine build that its `UDK.exe` stamps, like `3.12791` for 2015-02, because the library reads that version from a game.
 - `globals` lists RVAs in the executable for each global. It's a list because several statics can point at the same object.
-- `offsets` gives the offset of each member under its type, using the engine's real names.
-- `unmeasured` gives the reason each global or member wasn't found.
+- `offsets` lists the offset of each member under its type, using the engine's real names.
+- `unmeasured` lists why each global or member wasn't found.
 
 A failed row has `error` instead of the maps.
 
@@ -187,6 +189,7 @@ After `players` comes `groups`. 2 versions are in the same group when the offset
           {
             "forward": "8B 3D ???????? 45",
             "offset": 2,
+            "tier": "strict",
             "versions": [
               "2010-09",
               "2015-02"
@@ -206,11 +209,11 @@ After `players` comes `groups`. 2 versions are in the same group when the offset
 ]
 ```
 
-Each group lists `routes` for the globals of its versions. A route finds a global with a signature search through the code of the executable and then reads the global from the operand at `offset`. Every route keeps at least 6 bytes unmasked, because a search at run time also reads the writable memory of the game, where a shorter pattern can match random data. `forward` uses the same format as the `forward` step of a `MemoryLocator` route in AslHelp.Memory, with `?` for the bytes of address operands and branch targets. When no such route covers a version, the search also masks the register of the load, 1 nibble at a time: first the low nibble of the REX prefix, as in `4? 8B 0D`, then the high nibble of the ModRM byte, as in `4? 8B ?D`, and last the whole ModRM byte. A route only counts for a version when every match in that version's image reaches the same RVA, which `reached` lists. A match that doesn't load an address at `offset`, like `8B 4D 08` for `8B ?D ????????`, makes the route conflict, because the library reads the bytes at `offset` of every match as an address without decoding the instruction. `uncovered` gives the reason for each version that no route covers.
+Each group lists `routes` for the globals of its versions. A route finds a global with a signature search through the code of the executable and then reads the global from the operand at `offset`. Every route keeps at least 6 bytes unmasked, because a search at run time also reads the writable memory of the game, where a shorter pattern can match random data. `forward` uses the same format as the `forward` step of a `MemoryLocator` route in AslHelp.Memory, with `?` for the bytes of address operands and branch targets. When no such route covers a version, the search also masks the register of the load, 1 nibble at a time: first the low nibble of the REX prefix, as in `4? 8B 0D`, then the high nibble of the ModRM byte, as in `4? 8B ?D`, and last the whole ModRM byte. `tier` shows which of these masks a route uses: `strict` when the register stays unmasked, then `prefix`, `nibble` and `register` for the 3 steps. The log also lists the tier of each route and counts the routes and the versions of each tier after the groups. A route only counts for a version when every match in that version's image reaches the same RVA, which `reached` lists. An image with `DYNAMIC_BASE` and relocations gets a random base at run time, a multiple of 64 KiB, so the search counts the bytes of each relocated address that change with the base as any value: bytes 2 and 3 of a 32-bit address and bytes 2 to 5 of a 64-bit one. A route whose fixed bytes can overlap such a byte conflicts, because at some base it would match a second place or miss the global. A match that doesn't load an address at `offset`, like `8B 4D 08` for `8B ?D ????????`, makes the route conflict, because the library reads the bytes at `offset` of every match as an address without decoding the instruction. `uncovered` lists the reason for each version that no route covers.
 
 ### Profiles
 
-The run also writes 1 JSON file per group when you pass `--profiles`. Each file has what an engine library needs to attach to a game of that group. The file name is `<engine>-<1st version>-<key>.json`, like `unreal4-4.18.3-win-x64-shipping.json`. A group without a key gets `<engine>-<1st version>.json`, like `unreal3-2010-09.json`. Use an empty folder because the run doesn't delete the files of an older run. `globals` gives a locator per global in the JSON form that `MemoryLocator` in AslHelp.Memory reads. Each route of the report becomes 1 locator route, listed under the 1st version it covers. The library ships the documents of the measured players from `src/AslHelp.Engines.Unreal/Profiles`, copied there as the run wrote them.
+The run also writes 1 JSON file per group when you pass `--profiles`. Each file has what an engine library needs to attach to a game of that group. The file name is `<engine>-<1st version>-<key>.json`, like `unreal4-4.18.3-win-x64-shipping.json`. A group without a key gets `<engine>-<1st version>.json`, like `unreal3-2010-09.json`. Use an empty folder because the run doesn't delete the files of an older run. `globals` has a locator per global in the JSON form that `MemoryLocator` in AslHelp.Memory reads. Each route of the report becomes 1 locator route, listed under the 1st version it covers. When the players of a group have an `engineVersion`, the document lists those under `versions`, each once, and the versions of the report under `releases`, like `3.7977` for both `2011-03-BETA` and `2011-03-BETA2`. The file name and the routes keep the versions of the report. The run fails when 2 documents of 1 key would list 1 version, because the library would pick 1 of them for the games of both. The library ships the documents of the measured players from `src/AslHelp.Engines.Unreal/Profiles`, copied there as the run wrote them.
 
 ```json
 {

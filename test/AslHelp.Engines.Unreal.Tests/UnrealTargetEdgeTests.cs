@@ -47,7 +47,7 @@ public sealed class UnrealTargetEdgeTests
     {
         Assert.That(
             UnrealTarget.FromFileVersion(null, ShippingName, 8, "", null).UnwrapErr().Message,
-            Is.EqualTo("'' isn't an Unreal Engine version, like 4.27.2, 2010-09 or 3.8225."));
+            Is.EqualTo("'' isn't an Unreal Engine version, like 4.27.2 or 3.8225."));
     }
 
     // A full path as the module name still builds the key from the file name.
@@ -118,29 +118,19 @@ public sealed class UnrealTargetEdgeTests
         Assert.That(UnrealTarget.ParseVersion("2147483647")!.Parts, Is.EqualTo([int.MaxValue]));
     }
 
-    // Leading zeros, other separators and text around the numbers don't change the version, so UDK-2010-09-BETA equals 2010.9.
-    [TestCase("2010-09")]
-    [TestCase("UDK-2010-09-BETA")]
-    [TestCase("2010.009")]
+    // Leading zeros, other separators and text around the numbers don't change the version, so UE-4.27-2-hotfix equals 4.27.2.
+    [TestCase("4-27-2")]
+    [TestCase("UE-4.27-2-hotfix")]
+    [TestCase("4.027.002")]
     public void ParseVersion_LeadingZerosAndOtherSeparators_AreEqual(string text)
     {
         var version = UnrealTarget.ParseVersion(text)!;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(version, Is.EqualTo(UnrealTarget.ParseVersion("2010.9")));
+            Assert.That(version, Is.EqualTo(UnrealTarget.ParseVersion("4.27.2")));
             Assert.That(version.Text, Is.EqualTo(text));
         }
-    }
-
-    // A measured UDK release reads as 3 and the build it stamps, then the parts after the month.
-    [TestCase("2010-09", new[] { 3, 7258 })]
-    [TestCase("2013-02-BETA", new[] { 3, 10897 })]
-    [TestCase("2013-02-BETA2", new[] { 3, 10900, 2 })]
-    [TestCase("2011-03-BETA2", new[] { 3, 7977, 2 })]
-    public void ParseVersion_UdkRelease_ReadsAs3AndItsBuild(string release, int[] parts)
-    {
-        Assert.That(UnrealTarget.ParseVersion(release)!.Parts, Is.EqualTo(parts));
     }
 
     private static ProfileTarget FromFileVersion(string? text, Version numbers)

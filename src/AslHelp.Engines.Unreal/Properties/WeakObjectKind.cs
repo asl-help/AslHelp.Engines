@@ -20,7 +20,7 @@ internal sealed class WeakObjectKind : LayoutKind<WeakObjectLayout>
     public override IReadOnlyList<string> ClassNames { get; } = [ClassName];
 
     /// <summary>
-    ///     Reads the offsets of the index and the serial number inside an <c>FWeakObjectPtr</c> and the declared class, which is optional.
+    ///     Reads the offsets of the index and the serial number inside an <c>FWeakObjectPtr</c>.
     /// </summary>
     /// <param name="profile">The offsets of the document.</param>
     /// <returns>
@@ -32,7 +32,7 @@ internal sealed class WeakObjectKind : LayoutKind<WeakObjectLayout>
         int objectIndex = offsets.Read("FWeakObjectPtr", "ObjectIndex");
         int objectSerialNumber = offsets.Read("FWeakObjectPtr", "ObjectSerialNumber");
 
-        return offsets.Finish(new WeakObjectLayout(objectIndex, objectSerialNumber, ObjectKind.ReadPropertyClassOffset(profile)));
+        return offsets.Finish(new WeakObjectLayout(objectIndex, objectSerialNumber));
     }
 
     /// <inheritdoc/>

@@ -30,7 +30,7 @@ public sealed class CommandLineTests
         (15, 2),
     ];
 
-    // Players, then the start and done lines for each of 3 players, then 2 lines for each of the 2 groups and the report line.
+    // Players, then the start and done lines for each of 3 players, then 2 lines for each of the 2 groups, 1 line per tier and the report line.
     private static readonly (int EventId, int Scopes)[] _linesOfTwoGroups =
     [
         (8, 0),
@@ -45,6 +45,10 @@ public sealed class CommandLineTests
         (15, 2),
         (10, 1),
         (15, 2),
+        (20, 0),
+        (20, 0),
+        (20, 0),
+        (20, 0),
         (7, 0),
     ];
 
@@ -677,7 +681,7 @@ public sealed class CommandLineTests
         }
     }
 
-    // A run where every player failed writes an empty list and does not log a group.
+    // A run where every player failed writes an empty list and does not log a group or a tier.
     [Test]
     public async Task RunAsync_EveryPlayerFails_WritesEmptyGroupsAndLogsNoGroup()
     {
@@ -692,7 +696,7 @@ public sealed class CommandLineTests
         {
             Assert.That(code, Is.EqualTo(1));
             Assert.That(report.RootElement.GetProperty("groups").GetArrayLength(), Is.Zero);
-            Assert.That(_output.ToString(), Does.Not.Contain("groups: "));
+            Assert.That(_output.ToString(), Does.Not.Contain("groups: ").And.Not.Contain("tier "));
         }
     }
 
@@ -908,9 +912,10 @@ public sealed class CommandLineTests
             Assert.That(code, Is.Zero, _error.ToString());
             Assert.That(route.GetProperty("forward").GetString(), Is.EqualTo("FC FC FC 8B 0D ???????? C3"));
             Assert.That(route.GetProperty("offset").GetInt32(), Is.EqualTo(5));
+            Assert.That(route.GetProperty("tier").GetString(), Is.EqualTo("strict"));
             Assert.That(route.GetProperty("reached").GetProperty("1.0").GetString(), Is.EqualTo("0x2000"));
             Assert.That(global.TryGetProperty("uncovered", out _), Is.False);
-            Assert.That(_output.ToString(), Does.Contain("Global: forward FC FC FC 8B 0D ???????? C3, offset 5, versions 1/1"));
+            Assert.That(_output.ToString(), Does.Contain("Global: forward FC FC FC 8B 0D ???????? C3, offset 5, tier strict, versions 1/1"));
         }
     }
 

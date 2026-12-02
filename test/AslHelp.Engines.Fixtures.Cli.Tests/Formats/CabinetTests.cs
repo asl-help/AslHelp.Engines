@@ -24,7 +24,7 @@ public sealed class CabinetTests
         _folder.Delete();
     }
 
-    // A names-only cabinet with file.bin and other.bin gives both in cabinet order.
+    // ReadNames lists file.bin and other.bin of a names-only cabinet in cabinet order.
     [Test]
     public void ReadNames_FakeCabinet_ListsEveryName()
     {
@@ -33,7 +33,7 @@ public sealed class CabinetTests
         Assert.That(Cabinet.ReadNames(cabinet), Is.EqualTo(["file.bin", "other.bin"]));
     }
 
-    // The same bytes through a zip entry stream, which cannot seek, give the same names, so the reader is forward-only.
+    // The same bytes through a zip entry stream, which cannot seek, read as the same names, so the reader is forward-only.
     [Test]
     public void ReadNames_ZipEntryStream_ListsEveryName()
     {

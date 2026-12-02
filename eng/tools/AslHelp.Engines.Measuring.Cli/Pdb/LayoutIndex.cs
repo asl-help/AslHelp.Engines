@@ -114,7 +114,7 @@ internal sealed class LayoutIndex
     /// <param name="record">The complete record.</param>
     /// <param name="folding">The records between the type of the lookup and this record.</param>
     /// <returns>
-    ///     1 layout for each combination of base class layouts, so a base class with 2 layouts gives 2 layouts.
+    ///     1 layout for each combination of base class layouts, like 2 layouts for a base class with 2 layouts.
     /// </returns>
     private IEnumerable<TypeLayout> Fold(CodeViewCompositeTypeRecord record, HashSet<CodeViewCompositeTypeRecord> folding)
     {

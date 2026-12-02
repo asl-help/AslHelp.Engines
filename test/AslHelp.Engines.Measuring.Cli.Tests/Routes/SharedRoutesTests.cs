@@ -265,8 +265,10 @@ public sealed class SharedRoutesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(routes[0].Forward, Is.EqualTo("8B 0D ????????"));
+            Assert.That(routes[0].Tier, Is.EqualTo(MaskTier.Strict));
             Assert.That(routes[0].Versions, Is.EqualTo(_a));
             Assert.That(routes[1].Forward, Is.EqualTo("8B ?? ????????"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Register));
             Assert.That(routes[1].Versions, Is.EqualTo(_b));
             Assert.That(found[Global].Uncovered, Is.Null);
         }
@@ -287,6 +289,7 @@ public sealed class SharedRoutesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(routes[1].Forward, Is.EqualTo("4? 8B 0D ????????"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Prefix));
             Assert.That(routes[1].Versions, Is.EqualTo(_b));
             Assert.That(routes[1].Reached["b"], Is.EqualTo("0x3000"));
             Assert.That(found[Global].Uncovered, Is.Null);
@@ -306,6 +309,7 @@ public sealed class SharedRoutesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(routes[1].Forward, Is.EqualTo("8B ?D ????????"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Nibble));
             Assert.That(routes[1].Versions, Is.EqualTo(_b));
         }
     }
@@ -338,6 +342,7 @@ public sealed class SharedRoutesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(routes[1].Forward, Is.EqualTo("8B ?D ???????? C3"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Nibble));
             Assert.That(routes[1].Versions, Is.EqualTo(_b));
             Assert.That(routes[1].Reached["b"], Is.EqualTo("0x3000"));
             Assert.That(found[Global].Uncovered, Is.Null);
@@ -352,7 +357,11 @@ public sealed class SharedRoutesTests
             Version("a", new CodeBuilder(false).MovEcx(GlobalA), GlobalA),
             Version("b", new CodeBuilder(false).MovEdx(GlobalB), GlobalB));
 
-        Assert.That(found[Global].Routes.Select(static route => route.Forward), Is.EqualTo(_twoForwards));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(found[Global].Routes.Select(static route => route.Forward), Is.EqualTo(_twoForwards));
+            Assert.That(found[Global].Routes.Select(static route => route.Tier), Is.All.EqualTo(MaskTier.Strict));
+        }
     }
 
     // The register tier also matches 2 RVAs in b, so b stays uncovered.
@@ -370,7 +379,7 @@ public sealed class SharedRoutesTests
         }
     }
 
-    // 2 runs give the same JSON. Another version order gives the same route with the versions in that order.
+    // 2 runs write the same JSON. Another version order finds the same route with the versions in that order.
     [Test]
     public void Find_SameInputTwice_ReturnsEqualJson()
     {
@@ -486,8 +495,8 @@ public sealed class SharedRoutesTests
     [Test]
     public void Find_ParallelismOne_RunsOneWorkerPerStep()
     {
-        // Pad the code, because a scan of a few bytes ends before a 2nd worker of a step without the limit starts. Give e
-        // another global and no load, because the conflict check then scans a version that the search of the route left uncached.
+        // Pad the code, because a scan of a few bytes ends before a 2nd worker of a step without the limit starts. Add another
+        // global to e without a load, because the conflict check then scans a version that the search of the route left uncached.
         var padded = new CodeBuilder(false).Fillers(PaddingBytes).Ret();
         RouteVersion[] versions =
         [
@@ -534,6 +543,34 @@ public sealed class SharedRoutesTests
         {
             Assert.That(found[Global].Routes, Is.Empty);
             Assert.That(found[Global].Uncovered, Does.ContainKey("a"));
+        }
+    }
+
+    // A push of a relocated address in a moved image can turn into the shortest route at some base, like in 4.18.3 x86 Development,
+    // so the search takes a route that no base can repeat. The same file without DYNAMIC_BASE keeps the shortest route.
+    [TestCase(true, "FC B9 ???????? 50")]
+    [TestCase(false, "B9 ????????")]
+    public void Find_RelocatedAddressThatFormsTheRouteAtAnotherBase_TakesAnotherRoute(bool dynamicBase, string forward)
+    {
+        const uint PushOperand = CodeBuilder.CodeRva + 13;
+        var builder = new CodeBuilder(false)
+            .Fillers(1)
+            .MovEcxAddress(GlobalA)
+            .Raw(0x50, 0x89, 0x44, 0x24, 0x1C)
+            .Ret()
+            .Push(0x3D64)
+            .Raw(0x8D, 0x41, 0x01, 0x50, 0x89, 0x44, 0x24, 0x1C)
+            .Ret();
+        CodeSection table = new(0x4000, RelocationTable.Of(RelocationTable.HighLow, PushOperand));
+        string path = Path.Combine(_folder.Root, "a.bin");
+        CodeBuilder.WritePe(path, builder.Build(table), relocations: table, dynamicBase: dynamicBase);
+
+        var route = Find(new RouteVersion("a", path, Globals(GlobalA)))[Global].Routes.Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(route.Forward, Is.EqualTo(forward));
+            Assert.That(route.Reached["a"], Is.EqualTo("0x2000"));
         }
     }
 

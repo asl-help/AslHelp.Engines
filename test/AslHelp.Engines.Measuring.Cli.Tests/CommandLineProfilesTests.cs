@@ -21,12 +21,14 @@ public sealed class CommandLineProfilesTests
 
     private static readonly string[] _bareVersions = ["1.0", "2.0"];
     private static readonly string[] _bothFiles = ["engine-1.0.json", "engine-2.0.json"];
+    private static readonly string[] _build = ["3.7258"];
     private static readonly string[] _firstVersion = ["1.0"];
     private static readonly Address _globalAddress = new(CodeBuilder.DefaultBase + GlobalRva);
     private static readonly string[] _keyedFile = ["engine-1.0-win-x64.json"];
     private static readonly string[] _reportFile = ["report.json"];
     private static readonly string[] _secondFile = ["engine-2.0.json"];
 
+    private Dictionary<string, string> _engineVersions = null!;
     private StringWriter _error = null!;
     private TestFolder _folder = null!;
     private string? _key;
@@ -38,6 +40,7 @@ public sealed class CommandLineProfilesTests
     [SetUp]
     public void SetUp()
     {
+        _engineVersions = [with(StringComparer.Ordinal)];
         _folder = new TestFolder();
         _output = new StringWriter();
         _error = new StringWriter();
@@ -134,6 +137,7 @@ public sealed class CommandLineProfilesTests
             Assert.That(profile, Does.Contain("\"offset\": 5"));
             Assert.That(profile, Does.Contain("\"read\": \"global\""));
             Assert.That(profile, Does.Not.Contain("reached"));
+            Assert.That(profile, Does.Not.Contain("tier"));
             Assert.That(profile, Does.Not.Contain("file.bin"));
         }
     }
@@ -282,6 +286,32 @@ public sealed class CommandLineProfilesTests
         }
     }
 
+    // The engine versions of the measurer go into the rows of the report and once under versions of the document, with the versions
+    // of the report under releases, so 1.0 and 2.0 of 1 build share 1 version.
+    [Test]
+    public async Task RunAsync_EngineVersions_WritesThemIntoTheRowsAndTheDocument()
+    {
+        _engineVersions[First] = "3.7258";
+        _engineVersions[Second] = "3.7258";
+
+        int code = await RunAsync(
+            ["--profiles", _profiles],
+            (First, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28),
+            (Second, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret(), 0x28));
+
+        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
+        using var profile = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(_profiles, "engine-1.0.json")));
+        var root = profile.RootElement;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(code, Is.Zero, _error.ToString());
+            Assert.That(report.RootElement.GetProperty("players")[1].GetProperty("engineVersion").GetString(), Is.EqualTo("3.7258"));
+            Assert.That(root.GetProperty("versions").EnumerateArray().Select(static version => version.GetString()), Is.EqualTo(_build));
+            Assert.That(root.GetProperty("releases").EnumerateArray().Select(static release => release.GetString()), Is.EqualTo(_bareVersions));
+        }
+    }
+
     // An x64 global below the code gets a negative displacement and the locator still reaches the RVA in the report.
     [Test]
     public async Task RunAsync_X64GlobalBelowCode_LocatesTheReachedRva()
@@ -356,7 +386,10 @@ public sealed class CommandLineProfilesTests
                         new Dictionary<string, IReadOnlyList<uint>> { ["Global"] = [GlobalRva] },
                         new Dictionary<string, int> { ["Type.Member"] = player.Offset },
                         new Dictionary<string, string>(),
-                        player.Path);
+                        player.Path)
+                    {
+                        EngineVersion = _engineVersions.GetValueOrDefault(Path.GetFileName(directory)),
+                    };
                 })
                 {
                     Key = _key,

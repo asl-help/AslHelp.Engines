@@ -132,25 +132,14 @@ public sealed class UnrealProfileCatalogTests
     }
 
     // The UDK documents don't have a key, so each fits the key that detection builds for the UDK players of its group.
-    [TestCase("2010-07-BETA", "unreal3-2010-06-BETA")]
-    [TestCase("2010-09", "unreal3-2010-08-BETA")]
-    [TestCase("2011-03-BETA2", "unreal3-2010-08-BETA")]
-    [TestCase("2011-05-BETA", "unreal3-2011-05-BETA")]
-    [TestCase("2012-01-BETA", "unreal3-2011-07-BETA")]
-    [TestCase("2015-02", "unreal3-2011-07-BETA")]
-    public void Select_ShippedUdkReleaseX86Shipping_TakesItsDocument(string release, string document)
-    {
-        var selection = UnrealProfile.CreateCatalog()
-            .Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion(release)!, "win-x86-shipping"))
-            .Unwrap();
-
-        Assert.That(selection.Source, Is.EqualTo($"Profiles/{document}.json"));
-    }
-
-    // A build without a measured release takes the nearest lower UDK document with a warning, across the years of the releases.
-    [TestCase("3.8225", "unreal3-2010-08-BETA")]
-    [TestCase("3.13000", "unreal3-2011-07-BETA")]
-    public void Select_UnmeasuredUnreal3Build_TakesTheNearestLowerDocument(string version, string document)
+    // Each lists the engine builds that its releases stamp, like 3.6890 for 2010-07-BETA and 3.7977 for 2011-03-BETA and 2011-03-BETA2.
+    [TestCase("3.6890", "unreal3-2010-06-BETA")]
+    [TestCase("3.7258", "unreal3-2010-08-BETA")]
+    [TestCase("3.7977", "unreal3-2010-08-BETA")]
+    [TestCase("3.8364", "unreal3-2011-05-BETA")]
+    [TestCase("3.9375", "unreal3-2011-07-BETA")]
+    [TestCase("3.12791", "unreal3-2011-07-BETA")]
+    public void Select_ShippedUdkBuildX86Shipping_TakesItsDocument(string version, string document)
     {
         var selection = UnrealProfile.CreateCatalog()
             .Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion(version)!, "win-x86-shipping"))
@@ -159,8 +148,53 @@ public sealed class UnrealProfileCatalogTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(selection.Source, Is.EqualTo($"Profiles/{document}.json"));
+            Assert.That(selection.IsExact, Is.True);
+        }
+    }
+
+    // A build that no document lists takes the nearest lower build with a warning, between 2 documents, above all of them and between
+    // 2 builds of 1 document, where the nearest lower build wins over the newest build of the document.
+    [TestCase("3.8225", "unreal3-2010-08-BETA", "3.7977")]
+    [TestCase("3.13000", "unreal3-2011-07-BETA", "3.12791")]
+    [TestCase("3.7300", "unreal3-2010-08-BETA", "3.7258")]
+    public void Select_UnmeasuredUnreal3Build_TakesTheNearestLowerBuild(string version, string document, string listed)
+    {
+        var selection = UnrealProfile.CreateCatalog()
+            .Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion(version)!, "win-x86-shipping"))
+            .Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(selection.Source, Is.EqualTo($"Profiles/{document}.json"));
+            Assert.That(selection.Version.Text, Is.EqualTo(listed));
             Assert.That(selection.IsExact, Is.False);
         }
+    }
+
+    // A build below every listed build doesn't take a document, like a version below 4.0.
+    [Test]
+    public void Select_Unreal3BuildBelowEveryDocument_Fails()
+    {
+        Assert.That(
+            UnrealProfile.CreateCatalog().Select(new ProfileTarget(UnrealTarget.Unreal3, UnrealTarget.ParseVersion("3.6000")!, "win-x86-shipping"))
+                .UnwrapErr().Message,
+            Is.EqualTo("No profile fits unreal3 3.6000 win-x86-shipping. Add a profile that lists 3.6000."));
+    }
+
+    // Every pinned UDK release with a player is in the releases of a shipped document, so a new pin needs a measure run.
+    // The build refuses 2009-11-BETA, because that engine needs PhysX.
+    [Test]
+    public void CreateCatalog_ShippedUdkDocuments_ListEveryPinnedReleaseWithAPlayer()
+    {
+        using var stream = typeof(UnrealProfileCatalogTests).Assembly.GetManifestResourceStream("unreal3-releases.json")!;
+        using var pins = JsonDocument.Parse(stream);
+
+        var pinned = pins.RootElement.EnumerateArray().Select(static row => row.GetProperty("version").GetString()!).Where(static release => release != "2009-11-BETA");
+        var listed = ShippedDocuments()
+            .Where(static document => HeaderOf(document.Text).Engine == UnrealTarget.Unreal3)
+            .SelectMany(static document => ReleasesOf(document.Text));
+
+        Assert.That(listed, Is.EquivalentTo(pinned));
     }
 
     // A document a consumer adds after the shipped documents wins for the versions it lists.
@@ -193,6 +227,13 @@ public sealed class UnrealProfileCatalogTests
         string[] versions = [.. root.GetProperty("versions").EnumerateArray().Select(static version => version.GetString()!)];
 
         return (root.GetProperty("engine").GetString()!, key, versions);
+    }
+
+    private static string[] ReleasesOf(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+
+        return [.. document.RootElement.GetProperty("releases").EnumerateArray().Select(static release => release.GetString()!)];
     }
 
     // Read the documents in the Profiles folder of the assembly with their resource names.

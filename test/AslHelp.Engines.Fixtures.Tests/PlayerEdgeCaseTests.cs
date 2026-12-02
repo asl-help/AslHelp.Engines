@@ -88,7 +88,7 @@ public sealed class PlayerEdgeCaseTests
         }
     }
 
-    // A command line above the 32767-char limit of CreateProcessW fails and gives the machine lock back.
+    // A command line above the 32767-char limit of CreateProcessW fails and releases the machine lock.
     [Test]
     public void Start_ArgumentsAboveCommandLineLimit_ThrowsWin32ExceptionAndReleasesLock()
     {
@@ -191,7 +191,7 @@ public sealed class PlayerEdgeCaseTests
         Assert.That(_player.HasExited, Is.False);
     }
 
-    // The lock thread owns the mutex, so Dispose on a thread other than the Start thread gives the lock back.
+    // The lock thread owns the mutex, so Dispose on a thread other than the Start thread releases the lock.
     [Test]
     public async Task Dispose_OnAnotherThread_ReleasesLock()
     {

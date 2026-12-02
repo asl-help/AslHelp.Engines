@@ -179,10 +179,12 @@ public sealed class UnrealProfile
     ///     Any other key at the root fails, like <c>shapes</c> in an <c>unreal3</c> document.
     ///     A part with the wrong JSON type counts as missing, except an offset, which fails with its value.
     ///     A document without the offsets of a value kind, like the mask of a bool, still maps and only reads of that kind fail.
+    ///     An <c>unreal3</c> version that isn't 3 and a build, like <c>2010-09</c>, fails.
     /// </remarks>
     /// <param name="reader">The reader of the document.</param>
     /// <returns>
-    ///     The profile or a failure for an unknown engine, an unknown shape, a bad value or missing parts.
+    ///     The profile or a failure for an unknown engine, an unknown shape, a bad value, an <c>unreal3</c> version that isn't 3 and a build
+    ///     or missing parts.
     /// </returns>
     internal static Result<UnrealProfile> Map(ProfileReader reader)
     {
@@ -201,6 +203,15 @@ file static class Unreal3Mapper
 
     public static Result<UnrealProfile> Map(ProfileReader reader)
     {
+        // Fail a version that isn't 3 and a build, like the UDK release 2010-09 of an older measure run, because no game detects as it.
+        foreach (var version in reader.Versions)
+        {
+            if (version.Parts is not [3, _, ..])
+            {
+                return TargetError.VersionInvalid(version.Text);
+            }
+        }
+
         ObjectLayout objectLayout = new(
             reader.ReadOffset("UObject", "Outer"),
             reader.ReadOffset("UObject", "Name"),

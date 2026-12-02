@@ -88,11 +88,6 @@ internal sealed class UdkMembers
     public const string Offset = "UProperty.Offset";
 
     /// <summary>
-    ///     Represents the report key of the pointer to the class of an object property.
-    /// </summary>
-    public const string PropertyClass = "UObjectProperty.PropertyClass";
-
-    /// <summary>
     ///     Represents the report key of the pointer to the next property of a struct.
     /// </summary>
     public const string PropertyLinkNext = "UProperty.PropertyLinkNext";
@@ -319,7 +314,7 @@ internal sealed class UdkMembers
         var properties = FindChildren(objectClass);
 
         FindPropertyMembers(properties);
-        FindMembersAtClassSizes(classClass, fieldClass, objectClass, sizeAt, properties);
+        FindEnumNames(fieldClass, sizeAt);
 
         return Result.Ok();
     }
@@ -487,46 +482,23 @@ internal sealed class UdkMembers
     }
 
     /// <summary>
-    ///     Finds the members whose offsets are the sizes of the classes Property and Field.
+    ///     Finds the names of an enum, whose offset is the size of the class Field.
     /// </summary>
-    /// <param name="classClass">The class called Class.</param>
+    /// <remarks>
+    ///     Takes the size without a check of its own, because the growth of the sizes along the chain of classes already checks its offset.
+    /// </remarks>
     /// <param name="fieldClass">The class called Field.</param>
-    /// <param name="objectClass">The class called Object.</param>
     /// <param name="sizeAt">The offset of the size of a class or -1 if it was not found.</param>
-    /// <param name="fields">The fields of the class Object.</param>
-    private void FindMembersAtClassSizes(Address classClass, Address fieldClass, Address objectClass, int sizeAt, List<Address> fields)
+    private void FindEnumNames(Address fieldClass, int sizeAt)
     {
         if (sizeAt == UnknownOffset)
         {
-            string needs = UdkSR.FormatUnmeasuredNeeds(PropertySize);
-
-            _unmeasured[EnumNames] = needs;
-            _unmeasured[PropertyClass] = needs;
+            _unmeasured[EnumNames] = UdkSR.FormatUnmeasuredNeeds(PropertySize);
 
             return;
         }
 
-        // Report UEnum.Names before the check of PropertyClass, because the growth along the chain already checks the size offset.
         _offsets[EnumNames] = ReadInt(fieldClass, sizeAt);
-
-        if (fields.Count == 0)
-        {
-            _unmeasured[PropertyClass] = UdkSR.FormatUnmeasuredNeeds(Children);
-
-            return;
-        }
-
-        var propertyClass = FindClass(classClass, "Property");
-        int propertyClassOffset = propertyClass == Address.Zero ? UnknownOffset : ReadInt(propertyClass, sizeAt);
-
-        if (propertyClassOffset != UnknownOffset && ReadPointer(FieldCalled(fields, "Outer"), propertyClassOffset) == objectClass)
-        {
-            _offsets[PropertyClass] = propertyClassOffset;
-        }
-        else
-        {
-            _unmeasured[PropertyClass] = UdkSR.UnmeasuredPropertyClass;
-        }
     }
 
     private Address FieldCalled(List<Address> fields, string name)

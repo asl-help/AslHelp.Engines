@@ -43,7 +43,7 @@ var selection = catalog.Select(target).Unwrap();
 ```
 
 - The version parser turns version text into the parts of a `ProfileVersion`, so your engine decides the order, like a rank for a release letter.
-- `ProfileReader` reads the parts every document has for the mapper: `engine`, `key`, `versions`, `offsets` and `globals` as `MemoryLocator`s. A key at the root that the mapper doesn't read with `ReadObject` fails the document.
+- `ProfileReader` reads the parts every document has for the mapper: `engine`, `key`, `versions`, `offsets` and `globals` as `MemoryLocator`s. A key at the root that the mapper doesn't read with `ReadObject` fails the document. A `releases` list next to `versions` is for people and has the release of each version. The reader only checks that it's a list of strings.
 - `Select` takes the newest listed minor at or below the major and the minor of the target. `IsExact` is false when that's a lower minor, so your host can warn or refuse.
 - Inside 1 minor, a listed version that matches the target in every part it lists wins, like 4.27 for 4.27.2, then the document added later, so your own document replaces a shipped document for the minors it lists.
 

@@ -10,6 +10,8 @@ internal static class TestGroups
 {
     public const string Forward = "8B 0D ????????";
 
+    public static IReadOnlyDictionary<string, string> NoEngineVersions { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
     public static VersionGroup Group(string? key, List<string> versions, params (string Global, GlobalRoutes Routes)[] globals)
     {
         return new VersionGroup(
@@ -25,7 +27,12 @@ internal static class TestGroups
 
     public static Route Route(params string[] versions)
     {
-        return new Route(Forward, 2, versions, versions.ToDictionary(static version => version, static _ => "0x2000", StringComparer.Ordinal));
+        return new Route(
+            Forward,
+            2,
+            MaskTier.Strict,
+            versions,
+            versions.ToDictionary(static version => version, static _ => "0x2000", StringComparer.Ordinal));
     }
 
     public static GlobalRoutes RoutesOf(params IReadOnlyList<Route> routes)

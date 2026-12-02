@@ -29,7 +29,7 @@ internal static partial class UnrealFixtureSource
     ///     <paramref name="engineVersion"/> needs it.
     /// </summary>
     /// <remarks>
-    ///     The render writes the files of <see cref="RenderFiles"/> and also gives every render an empty <c>Content</c> folder.
+    ///     The render writes the files of <see cref="RenderFiles"/> and also creates an empty <c>Content</c> folder in every render.
     ///     The files render in memory before the first write, so a bad directive leaves the old target as it was.
     ///     The project goes to a sibling <c>.partial</c> folder first and then moves to <paramref name="targetDirectory"/>,
     ///     so a failed write leaves the old target as it was too.

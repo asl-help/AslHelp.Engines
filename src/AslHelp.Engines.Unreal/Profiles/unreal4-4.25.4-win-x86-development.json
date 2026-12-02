@@ -57,9 +57,6 @@
       "AnsiName": "0x2",
       "WideName": "0x2"
     },
-    "FObjectProperty": {
-      "PropertyClass": "0x50"
-    },
     "FProperty": {
       "ArrayDim": "0x20",
       "ElementSize": "0x24",
@@ -157,8 +154,8 @@
     "GWorld": {
       "4.25.4": [
         {
-          "forward": "8B 7C 24 1C 8B 35 ????????",
-          "offset": 6
+          "forward": "8B 80 D4 01 00 00 A3 ????????",
+          "offset": 7
         },
         {
           "read": "global"

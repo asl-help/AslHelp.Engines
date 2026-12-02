@@ -21,9 +21,9 @@ public sealed class UnrealImageTests
         _folder.Delete();
     }
 
-    // 2 folders with the same bytes give 1 tag of 16 lowercase hex chars, so every machine looks for the same image.
+    // 2 folders with the same bytes share 1 tag of 16 lowercase hex chars, so every machine looks for the same image.
     [Test]
-    public void Tag_SameFiles_GivesSameTag()
+    public void Tag_SameFiles_ReturnsSameTag()
     {
         string first = WriteImage([1, 2, 3]);
         string second = WriteImage([1, 2, 3]);
@@ -37,9 +37,9 @@ public sealed class UnrealImageTests
         }
     }
 
-    // 1 changed byte in a script gives another tag, so an edited image folder needs a new image.
+    // 1 changed byte in a script changes the tag, so an edited image folder needs a new image.
     [Test]
-    public void Tag_ChangedByte_GivesOtherTag()
+    public void Tag_ChangedByte_ReturnsOtherTag()
     {
         Assert.That(UnrealImage.Tag(WriteImage([1, 2, 3])), Is.Not.EqualTo(UnrealImage.Tag(WriteImage([1, 2, 4]))));
     }

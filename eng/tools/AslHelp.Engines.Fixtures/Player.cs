@@ -176,7 +176,7 @@ public sealed class Player : IDisposable
     }
 
     /// <summary>
-    ///     Ends the player and every process it started, closes the desktop and gives the machine lock back.
+    ///     Ends the player and every process it started, closes the desktop and releases the machine lock.
     /// </summary>
     public void Dispose()
     {

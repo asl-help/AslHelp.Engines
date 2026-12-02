@@ -1,6 +1,9 @@
 {
   "engine": "unreal3",
   "versions": [
+    "3.8364"
+  ],
+  "releases": [
     "2011-05-BETA"
   ],
   "offsets": {
@@ -33,9 +36,6 @@
       "Outer": "0x28",
       "Name": "0x2C",
       "Class": "0x34"
-    },
-    "UObjectProperty": {
-      "PropertyClass": "0x80"
     },
     "UProperty": {
       "ArrayDim": "0x40",

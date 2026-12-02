@@ -1,8 +1,10 @@
+using AslHelp.Engines.Fixtures.Unreal3;
 using AslHelp.Engines.Measuring.Cli.Unreal3;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -44,9 +46,9 @@ public sealed class UdkMeasurerTests
         Assert.That(measurer.Targets, Does.ContainKey("Names"));
     }
 
-    // A real player returns all 4 globals with at least 1 RVA each.
+    // A real player returns all 4 globals with at least 1 RVA each and 3 and the engine build that UDK.exe stamps as its engine version.
     [Test]
-    public async Task MeasureAsync_RealPlayer_ReturnsEveryGlobal()
+    public async Task MeasureAsync_RealPlayer_ReturnsEveryGlobalAndTheEngineBuild()
     {
         string? player = Environment.GetEnvironmentVariable(PlayerVariable);
         Assume.That(player is not null && Directory.Exists(player), $"Set {PlayerVariable} to a built player to run this test.");
@@ -54,9 +56,14 @@ public sealed class UdkMeasurerTests
         UdkMeasurer measurer = new();
         measurer.LoadTargets().Unwrap();
 
-        var measurement = await measurer.MeasureAsync(new PlayerFolder(player!, "x"), NullLogger.Instance, CancellationToken.None);
+        var measurement = (await measurer.MeasureAsync(new PlayerFolder(player!, "x"), NullLogger.Instance, CancellationToken.None)).Unwrap();
+        var stamp = FileVersionInfo.GetVersionInfo(Path.Combine(player!, UdkInstall.ServerPath));
 
-        Assert.That(measurement.Unwrap().Globals.Keys, Is.EquivalentTo(_globals));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(measurement.Globals.Keys, Is.EquivalentTo(_globals));
+            Assert.That(measurement.EngineVersion, Is.EqualTo($"3.{stamp.FileBuildPart}"));
+        }
     }
 
     private static IReadOnlyDictionary<string, UdkTarget> ReadTargets(string json)

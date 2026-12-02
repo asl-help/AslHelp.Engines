@@ -101,9 +101,6 @@
       "NamePrivate": "0x18",
       "OuterPrivate": "0x20"
     },
-    "UObjectProperty": {
-      "PropertyClass": "0x70"
-    },
     "UProperty": {
       "ArrayDim": "0x30",
       "ElementSize": "0x34",
@@ -138,8 +135,8 @@
     "GWorld": {
       "4.20.3": [
         {
-          "forward": "48 89 05 ???????? 0F 28 D6",
-          "offset": 3
+          "forward": "48 0F 44 C6 48 89 05 ????????",
+          "offset": 7
         },
         {
           "read": "global"

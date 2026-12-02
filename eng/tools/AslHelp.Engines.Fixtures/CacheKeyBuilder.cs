@@ -13,7 +13,7 @@ namespace AslHelp.Engines.Fixtures;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The same inputs give the same key on any machine and the order of the add calls does not matter.
+///         The same inputs build the same key on any machine and the order of the add calls does not matter.
 ///         The kind and each input name use lowercase ascii letters, digits and '-' only.
 ///     </para>
 ///     <para>
@@ -33,12 +33,12 @@ namespace AslHelp.Engines.Fixtures;
 ///             </item>
 ///             <item>
 ///                 A file set payload has the layout of a folder payload, so a set equal to the files of a folder
-///                 gives the same bytes.
+///                 has the same bytes.
 ///             </item>
 ///         </list>
 ///     </para>
 ///     <para>
-///         Keys are shared between machines, so a change to this layout gives every cached result a new key.
+///         Keys are shared between machines, so a change to this layout changes the key of every cached result.
 ///     </para>
 ///     <para>
 ///         <see cref="Inputs"/> lists what the last <see cref="Build"/> hashed, so a record of the inputs cannot drift
@@ -172,7 +172,7 @@ public sealed class CacheKeyBuilder
     /// </summary>
     /// <remarks>
     ///     The files are hashed like the files of <see cref="AddDirectory"/>, in ordinal order of the relative path, so
-    ///     the order of <paramref name="files"/> does not matter and a set equal to the files of a folder gives the same
+    ///     the order of <paramref name="files"/> does not matter and a set equal to the files of a folder has the same
     ///     hash. The list is copied now, so a file added to or removed from <paramref name="files"/> later does not
     ///     change the key.
     /// </remarks>

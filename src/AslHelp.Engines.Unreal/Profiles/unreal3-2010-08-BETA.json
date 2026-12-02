@@ -1,6 +1,16 @@
 {
   "engine": "unreal3",
   "versions": [
+    "3.7026",
+    "3.7258",
+    "3.7422",
+    "3.7546",
+    "3.7637",
+    "3.7748",
+    "3.7876",
+    "3.7977"
+  ],
+  "releases": [
     "2010-08-BETA",
     "2010-09",
     "2010-10-BETA",
@@ -41,9 +51,6 @@
       "Outer": "0x28",
       "Name": "0x2C",
       "Class": "0x34"
-    },
-    "UObjectProperty": {
-      "PropertyClass": "0x80"
     },
     "UProperty": {
       "ArrayDim": "0x40",

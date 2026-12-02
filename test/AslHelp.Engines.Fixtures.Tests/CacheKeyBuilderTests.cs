@@ -29,9 +29,9 @@ public sealed class CacheKeyBuilderTests
         }
     }
 
-    // 2 builders with the same kind, values and folder give equal keys.
+    // 2 builders with the same kind, values and folder build equal keys.
     [Test]
-    public void Build_SameInputs_GivesSameKey()
+    public void Build_SameInputs_ReturnsSameKey()
     {
         string folder = NewFolder();
         WriteText(folder, "a.txt", "a\n");
@@ -44,7 +44,7 @@ public sealed class CacheKeyBuilderTests
 
     // Entries are sorted by name before hashing, so the order of Add calls does not matter.
     [Test]
-    public void Build_SameInputsAddedInAnotherOrder_GivesSameHash()
+    public void Build_SameInputsAddedInAnotherOrder_ReturnsSameHash()
     {
         var first = new CacheKeyBuilder("player").Add("a", "1").Add("b", "2").Build();
         var second = new CacheKeyBuilder("player").Add("b", "2").Add("a", "1").Build();
@@ -88,7 +88,7 @@ public sealed class CacheKeyBuilderTests
 
     // Length prefixes keep the boundary between name and value, so ab|c and a|bc differ.
     [Test]
-    public void Build_BoundaryBetweenNameAndValueMoved_GivesDifferentHashes()
+    public void Build_BoundaryBetweenNameAndValueMoved_ReturnsDifferentHashes()
     {
         var first = new CacheKeyBuilder("player").Add("ab", "c").Build();
         var second = new CacheKeyBuilder("player").Add("a", "bc").Build();
@@ -230,7 +230,7 @@ public sealed class CacheKeyBuilderTests
 
     // A 0-byte file still adds its path.
     [Test]
-    public void AddDirectory_EmptyFolderAndFolderWithOneEmptyFile_GiveDifferentHashes()
+    public void AddDirectory_EmptyFolderAndFolderWithOneEmptyFile_BuildDifferentHashes()
     {
         string first = NewFolder();
         string second = NewFolder();
@@ -431,7 +431,7 @@ public sealed class CacheKeyBuilderTests
 
     // The tag separates a value from a folder, so an empty value and an empty folder under 1 name differ.
     [Test]
-    public void Build_EmptyValueAndEmptyFolderUnderSameName_GiveDifferentHashes()
+    public void Build_EmptyValueAndEmptyFolderUnderSameName_ReturnDifferentHashes()
     {
         string folder = NewFolder();
 
@@ -456,7 +456,7 @@ public sealed class CacheKeyBuilderTests
 
     // Add order still does not matter for 4 entries whose '-' and digits sort before letters.
     [Test]
-    public void Build_FourNamesInReverseOrder_GivesSameHash()
+    public void Build_FourNamesInReverseOrder_ReturnsSameHash()
     {
         var first = new CacheKeyBuilder("player").Add("a", "1").Add("a-b", "2").Add("a0", "3").Add("ab", "4").Build();
         var second = new CacheKeyBuilder("player").Add("ab", "4").Add("a0", "3").Add("a-b", "2").Add("a", "1").Build();
@@ -464,9 +464,9 @@ public sealed class CacheKeyBuilderTests
         Assert.That(second.Hash, Is.EqualTo(first.Hash));
     }
 
-    // Build leaves the builder as it was, so a 2nd Build gives the same key and a later Add a new one.
+    // Build leaves the builder as it was, so a 2nd Build returns the same key and a later Add a new one.
     [Test]
-    public void Build_CalledTwiceThenAfterAdd_GivesSameKeyThenNewKey()
+    public void Build_CalledTwiceThenAfterAdd_ReturnsSameKeyThenNewKey()
     {
         var builder = new CacheKeyBuilder("player").Add("version", "5.4");
 
@@ -483,7 +483,7 @@ public sealed class CacheKeyBuilderTests
 
     // A rejected Add leaves no entry behind, so the key matches a builder built without it.
     [Test]
-    public void Build_AfterRejectedAdds_GivesKeyWithoutThem()
+    public void Build_AfterRejectedAdds_ReturnsKeyWithoutThem()
     {
         var builder = new CacheKeyBuilder("player").Add("version", "5.4");
         Assert.That(() => builder.Add("version", "5.5"), Throws.ArgumentException);
@@ -531,9 +531,9 @@ public sealed class CacheKeyBuilderTests
         Assert.That(() => builder.Build(), Throws.TypeOf<DirectoryNotFoundException>());
     }
 
-    // The full path is resolved first, so a trailing separator, '/' separators or '..' give the same hash.
+    // The full path is resolved first, so a trailing separator, '/' separators or '..' don't change the hash.
     [Test]
-    public void AddDirectory_SameFolderSpelledAnotherWay_GivesSameHash()
+    public void AddDirectory_SameFolderSpelledAnotherWay_BuildsSameHash()
     {
         string folder = NewFolder();
         WriteBytes(folder, "sub/a.txt", [0x61]);
@@ -601,9 +601,9 @@ public sealed class CacheKeyBuilderTests
         Assert.That(HashOf(second), Is.Not.EqualTo(HashOf(first)));
     }
 
-    // Only relative paths are hashed, so 2 folders at other paths with the same files give 1 hash.
+    // Only relative paths are hashed, so 2 folders at other paths with the same files share 1 hash.
     [Test]
-    public void AddDirectory_SameFilesInFoldersWithOtherNames_GivesSameHash()
+    public void AddDirectory_SameFilesInFoldersWithOtherNames_BuildsSameHash()
     {
         string first = NewFolder();
         WriteBytes(first, "ä/b.txt", [0x62]);
@@ -628,10 +628,10 @@ public sealed class CacheKeyBuilderTests
         Assert.That(HashOf(second), Is.Not.EqualTo(HashOf(first)));
     }
 
-    // A file set with the files of a folder, in any order, gives the hash and the input of that folder, because both payloads
+    // A file set with the files of a folder, in any order, builds the hash and the input of that folder, because both payloads
     // share 1 layout.
     [Test]
-    public void AddFiles_SameFilesAsFolder_GivesHashAndInputOfTheFolder()
+    public void AddFiles_SameFilesAsFolder_BuildsHashAndInputOfTheFolder()
     {
         string folder = NewFolder();
         WriteBytes(folder, "\uFF01.txt", [1]);

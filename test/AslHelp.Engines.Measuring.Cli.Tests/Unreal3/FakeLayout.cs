@@ -122,7 +122,6 @@ public sealed record FakeLayout(
             [UdkMembers.ObjectName] = Name,
             [UdkMembers.ObjectOuter] = Outer,
             [UdkMembers.Offset] = Offset,
-            [UdkMembers.PropertyClass] = PropertySize,
             [UdkMembers.PropertyLinkNext] = LinkNext,
             [UdkMembers.PropertySize] = Size,
             [UdkMembers.SuperField] = Super,

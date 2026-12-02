@@ -39,7 +39,7 @@ public sealed class ConstantIndexTests
         Assert.That(pdb.ConstantValue("Table::PerChunk").Unwrap(), Is.EqualTo(0x10000));
     }
 
-    // An enum with a name gives its values under that name and under its scope, as C++ reads them.
+    // The index lists the values of an enum with a name under that name and under its scope, as C++ reads them.
     [TestCase("Table::EKind::Second")]
     [TestCase("Table::Second")]
     public void ConstantValue_NamedEnumInTheScope_ReturnsTheValue(string name)
@@ -141,7 +141,7 @@ public sealed class ConstantIndexTests
         Assert.That(pdb.ConstantValue("Table::PerChunk").UnwrapErr().Message, Is.EqualTo(SR.FormatPdbConstantAmbiguous("Table::PerChunk", 0x10000, 0x10400)));
     }
 
-    // Compile units repeat an enum, so equal copies give 1 value.
+    // Compile units repeat an enum, so equal copies read as 1 value.
     [Test]
     public void ConstantValue_RepeatedEnum_ReturnsTheValue()
     {

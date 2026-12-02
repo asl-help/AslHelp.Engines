@@ -62,10 +62,10 @@ public sealed class UnrealEdgeCaseTests
         }
     }
 
-    // The app and the minor spelling of a player id give the key of the pinned spelling, so a typed spelling never builds a 2nd time.
+    // The app and the minor spelling of a player id share the key of the pinned spelling, so a typed spelling never builds a 2nd time.
     [TestCase("ue_4.19-win-x64-shipping")]
     [TestCase("4.19-win-x64-shipping")]
-    public void AddKeyInputs_OtherSpellingOfTheVersion_GivesThePinnedKey(string player)
+    public void AddKeyInputs_OtherSpellingOfTheVersion_SharesThePinnedKey(string player)
     {
         var unreal = NewUnreal();
 
@@ -74,7 +74,7 @@ public sealed class UnrealEdgeCaseTests
 
     // 1 changed byte in a step script changes the key, so an edited step builds every player again.
     [Test]
-    public void AddKeyInputs_StepScriptChanged_GivesOtherKey()
+    public void AddKeyInputs_StepScriptChanged_ChangesTheKey()
     {
         string copy = CopyBuildDirectory();
         var before = KeyOf(NewUnreal(buildDirectory: copy), "4.19.2-win-x64-shipping");

@@ -121,7 +121,7 @@ public sealed class LayoutIndexEdgeTests
         Assert.That(layout.Members.Select(static member => member.Offset), Is.EqualTo(new uint[] { 0x4, 0x14 }));
     }
 
-    // 2 base classes with 2 layouts each give a layout for each pair, in record order.
+    // Find returns a layout for each pair of 2 base classes with 2 layouts each, in record order.
     [Test]
     public void Find_TwoBasesWithTwoLayoutsEach_ReturnsEveryPair()
     {

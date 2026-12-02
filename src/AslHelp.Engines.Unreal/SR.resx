@@ -327,14 +327,11 @@
   <data name="TargetModulePathUnknown" xml:space="preserve">
     <value>The path of module '{0}' isn't known, so its file can't be read.</value>
   </data>
-  <data name="TargetReleaseUnmeasured" xml:space="preserve">
-    <value>The build of UDK {0} isn't known. Pass 3 and the engine build, like 3.8225.</value>
-  </data>
   <data name="TargetStampMissing" xml:space="preserve">
     <value>{0} doesn't have an engine version stamp. Pass the version, like 4.27.2.</value>
   </data>
   <data name="TargetVersionInvalid" xml:space="preserve">
-    <value>'{0}' isn't an Unreal Engine version, like 4.27.2, 2010-09 or 3.8225.</value>
+    <value>'{0}' isn't an Unreal Engine version, like 4.27.2 or 3.8225.</value>
   </data>
   <data name="ValueBoolFieldMaskZero" xml:space="preserve">
     <value>The field mask of {0} at {1} is 0, which has no bit. Check FieldMask of BoolProperty in the profile (0x{2}).</value>

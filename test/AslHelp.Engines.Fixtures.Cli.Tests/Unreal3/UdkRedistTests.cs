@@ -43,7 +43,7 @@ public sealed class UdkRedistTests
         Assert.That(UdkRedist.FindPath(install), Is.EqualTo(Path.Combine(install, "Binaries", "Windows", "UE3Redist.exe")));
     }
 
-    // An install with neither file gives null, so the caller throws its own error for a missing redist.
+    // FindPath returns null for an install with neither file, so the caller throws its own error for a missing redist.
     [Test]
     public void FindPath_NoRedist_ReturnsNull()
     {
@@ -121,7 +121,7 @@ public sealed class UdkRedistTests
         }
     }
 
-    // A damaged x86 cabinet throws with the redist, the entry and the fix once, because the cabinet reader gives only the format fact.
+    // A damaged x86 cabinet throws with the redist, the entry and the fix once, because the cabinet reader only reports the format fact.
     [Test]
     public void FindCabinet_DamagedCabinet_ThrowsWithRedistEntryAndFixOnce()
     {
@@ -177,7 +177,7 @@ public sealed class UdkRedistTests
         Assert.That(redist.FindCabinet("file.dll"), Is.Null);
     }
 
-    // A name that no x86 cabinet lists gives null, which the runtime step turns into its message.
+    // FindCabinet returns null for a name that no x86 cabinet lists, which the runtime step turns into its message.
     [Test]
     public void FindCabinet_NoCabinetHasTheName_ReturnsNull()
     {

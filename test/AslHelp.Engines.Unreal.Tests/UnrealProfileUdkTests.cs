@@ -12,6 +12,24 @@ namespace AslHelp.Engines.Unreal.Tests;
 
 public sealed class UnrealProfileUdkTests
 {
+    // A document of a measure run before the engine builds lists UDK releases, which no game detects as, so it fails with the version form.
+    [Test]
+    public void Parse_VersionThatIsAUdkRelease_FailsWithTheVersionForm()
+    {
+        string json = Set(Document, """["2010-09"]""", "versions");
+
+        Assert.That(SingleDocument.Read(json).UnwrapErr().Message, Is.EqualTo("'2010-09' isn't an Unreal Engine version, like 4.27.2 or 3.8225."));
+    }
+
+    // A document of an older measure run lists the declared class of an object property, which no kind reads, so it still parses.
+    [Test]
+    public void Parse_OlderDocumentWithPropertyClass_Parses()
+    {
+        string json = Set(Document, """{ "PropertyClass": "0x80" }""", "offsets", "UObjectProperty");
+
+        Assert.That(SingleDocument.Read(json).IsOk, Is.True);
+    }
+
     // The 2010-09 document reads its layouts, its name table from GNames and its objects at offset 0 of GObjObjects.
     [Test]
     public void Parse_RealDocument_ReadsLayoutsAndReaders()
@@ -58,7 +76,7 @@ public sealed class UnrealProfileUdkTests
     [Test]
     public void Parse_WithoutUnusedOffsets_Parses()
     {
-        string json = Remove(Remove(Document, "offsets", "UEnum"), "offsets", "UObjectProperty");
+        string json = Remove(Document, "offsets", "UEnum");
         json = Remove(Remove(json, "offsets", "UObject", "ObjectInternalInteger"), "offsets", "UProperty", "PropertyLinkNext");
         json = Remove(json, "offsets", "UStruct", "PropertySize");
 
@@ -169,7 +187,7 @@ public sealed class UnrealProfileUdkTests
     [Test]
     public void Parse_Unreal4DocumentAsUnreal3_ListsTheUnreal3Parts()
     {
-        string json = Set(FakeGame.Document("uproperty", "indirect", "flat"), "\"unreal3\"", "engine");
+        string json = Set(Set(FakeGame.Document("uproperty", "indirect", "flat"), "\"unreal3\"", "engine"), """["3.7258"]""", "versions");
 
         Assert.That(
             SingleDocument.Read(json).UnwrapErr().Message,

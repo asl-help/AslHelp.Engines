@@ -55,7 +55,7 @@
     <value>'{2}' lacks {3} and the install has neither '{0}' nor '{1}'.</value>
   </data>
   <data name="RedistRuntimeMissing" xml:space="preserve">
-    <value>The redist '{0}' did not give {1}.</value>
+    <value>The redist '{0}' does not have {1}.</value>
   </data>
   <data name="ReextractInstall" xml:space="preserve">
     <value>Delete the install folder and build again.</value>

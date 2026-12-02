@@ -468,7 +468,7 @@ public sealed class UnrealGameLiveTests(
     {
         var live = Player;
 
-        Assume.That(live.Configuration, Is.EqualTo(UnrealConfiguration.Shipping), "The name of a development player doesn't say development.");
+        Assume.That(live.Configuration, Is.EqualTo(UnrealConfiguration.Shipping), "The name of a development player doesn't have development in it.");
         Assume.That(live.HasVersionStamp, Is.True, "Players before 4.8 don't stamp their version.");
 
         WithPlayer((memory, module) =>

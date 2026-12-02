@@ -193,6 +193,7 @@ public sealed class SharedRoutesEdgeTests
             Assert.That(routes[0].Forward, Is.EqualTo("8B 0D ????????"));
             Assert.That(routes[0].Versions, Is.EqualTo(_threeVersions));
             Assert.That(routes[1].Forward, Is.EqualTo("A1 ????????"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Strict));
             Assert.That(routes[1].Versions, Is.EqualTo(_d));
             Assert.That(routes[1].Reached.Keys, Is.EqualTo(_d));
             Assert.That(found[Global].Uncovered, Is.Null);
@@ -236,6 +237,7 @@ public sealed class SharedRoutesEdgeTests
             Assert.That(routes[0].Forward, Is.EqualTo("8B 0D ????????"));
             Assert.That(routes[0].Versions, Is.EqualTo(_aAndB));
             Assert.That(routes[1].Forward, Is.EqualTo("8B ?? ????????"));
+            Assert.That(routes[1].Tier, Is.EqualTo(MaskTier.Register));
             Assert.That(routes[1].Versions, Is.EqualTo(_c));
             Assert.That(found[Global].Uncovered, Is.Null);
         }

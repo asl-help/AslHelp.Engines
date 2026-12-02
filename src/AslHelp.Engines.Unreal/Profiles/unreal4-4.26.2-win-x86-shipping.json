@@ -58,9 +58,6 @@
       "AnsiName": "0x2",
       "WideName": "0x2"
     },
-    "FObjectProperty": {
-      "PropertyClass": "0x50"
-    },
     "FProperty": {
       "ArrayDim": "0x20",
       "ElementSize": "0x24",
@@ -147,8 +144,8 @@
     "GUObjectArray": {
       "4.26.2": [
         {
-          "forward": "89 4C 24 0C 03 1D ????????",
-          "offset": 6
+          "forward": "80 7C 24 14 00 C7 07 ????????",
+          "offset": 7
         },
         {
           "read": "global"
@@ -169,8 +166,8 @@
     "GEngine": {
       "4.26.2": [
         {
-          "forward": "66 89 41 08 8B 0D ????????",
-          "offset": 6
+          "forward": "8B 0D ???????? 83 C5 E4 55",
+          "offset": 2
         },
         {
           "read": "global"
@@ -180,8 +177,8 @@
     "NamePoolData": {
       "4.26.2": [
         {
-          "forward": "B8 ???????? 57 8B 4C B0 0C",
-          "offset": 1
+          "forward": "74 ?? B8 ???????? 8B 44 B0 0C",
+          "offset": 3
         },
         {
           "read": "global"

@@ -39,7 +39,7 @@ internal interface IToolchain
 
     /// <summary>
     ///     Adds every input that changes <paramref name="player"/> to <paramref name="builder"/>,
-    ///     so 2 builds with the same inputs give the same player and share 1 key.
+    ///     so 2 builds with the same inputs create the same player and share 1 key.
     /// </summary>
     /// <remarks>
     ///     The inputs are what goes into the build: the version as the toolchain pins it, the pinned download, the

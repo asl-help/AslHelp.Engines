@@ -171,7 +171,7 @@ internal sealed class FakeGame
     public const int PropertyArrayDimOffset = 0x30;
 
     /// <summary>
-    ///     The offset of the declared class in an object property, <c>PropertyClass</c> in the documents of <see cref="Document"/>.
+    ///     The offset of the declared class in an object property of the fake game, which no document lists.
     /// </summary>
     public const int PropertyClassOffset = 0x70;
 
@@ -666,7 +666,6 @@ internal sealed class FakeGame
                 "FMapProperty": { "KeyProp": "0x70", "ValueProp": "0x78", "MapLayout": "0x80" },
                 "FName": { "ComparisonIndex": "0x0", "Number": "0x4" },
                 "FNameEntry": { "Index": "0x0", "AnsiName": "0x10" },
-                "FObjectProperty": { "PropertyClass": "0x70" },
                 "FProperty": { "ArrayDim": "0x30", "ElementSize": "0x34", "Offset_Internal": "0x44" },
                 "FScriptArray": { "Data": "0x0", "ArrayNum": "0x8" },
                 "FScriptBitArray": { "AllocatorInstance": "0x0", "NumBits": "0x18" },
@@ -688,7 +687,6 @@ internal sealed class FakeGame
                 "UField": { "Next": "0x28" },
                 "UMapProperty": { "KeyProp": "0x70", "ValueProp": "0x78", "MapLayout": "0x80" },
                 "UObjectBase": { "ClassPrivate": "0x10", "NamePrivate": "0x18", "OuterPrivate": "0x20" },
-                "UObjectProperty": { "PropertyClass": "0x70" },
                 "UProperty": { "ArrayDim": "0x30", "ElementSize": "0x34", "Offset_Internal": "0x44" },
                 "USetProperty": { "ElementProp": "0x70", "SetLayout": "0x78" },
                 "UStruct": { "SuperStruct": "0x30", "Children": "0x38", "ChildProperties": "0x50" },

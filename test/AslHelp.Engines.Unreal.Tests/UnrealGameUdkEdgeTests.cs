@@ -48,7 +48,7 @@ public sealed class UnrealGameUdkEdgeTests
     [Test]
     public void Attach_VersionWithoutRoutes_ReadsThroughTheOtherVersion()
     {
-        string json = Set(Document, """["2010-09", "2011-01"]""", "versions");
+        string json = Set(Set(Document, """["3.7258", "3.7748"]""", "versions"), """["2010-09", "2011-01-BETA"]""", "releases");
 
         var game = UnrealGame.Attach(_fakeGame.Memory, _fakeGame.Module, SingleDocument.Read(json).Unwrap()).Unwrap();
 

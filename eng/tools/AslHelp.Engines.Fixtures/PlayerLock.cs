@@ -42,7 +42,7 @@ internal sealed class PlayerLock : IDisposable
     /// <summary>
     ///     Takes the lock and keeps it until <see cref="Dispose"/>.
     /// </summary>
-    /// <param name="timeout">How long to wait for another player to give the lock back.</param>
+    /// <param name="timeout">How long to wait for another player to release the lock.</param>
     /// <returns>
     ///     The taken lock.
     /// </returns>
@@ -69,7 +69,7 @@ internal sealed class PlayerLock : IDisposable
     }
 
     /// <summary>
-    ///     Gives the lock back and returns once it is free.
+    ///     Releases the lock and returns once it is free.
     /// </summary>
     public void Dispose()
     {
@@ -110,7 +110,7 @@ internal sealed class PlayerLock : IDisposable
         }
         catch (AbandonedMutexException)
         {
-            // Count an abandoned mutex as taken, because its holder died and the wait gave it to this thread.
+            // Count an abandoned mutex as taken, because its holder died and this thread owns it after the wait.
             return true;
         }
     }

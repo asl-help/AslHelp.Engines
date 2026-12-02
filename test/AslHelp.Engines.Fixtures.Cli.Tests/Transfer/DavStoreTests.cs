@@ -204,7 +204,7 @@ public sealed class DavStoreTests
         Assert.That(exception!.Message, Does.Contain("MOVE").And.Contain("'a/f.tar.zst'").And.Contain("500"));
     }
 
-    // A redirect message gives the URL the server redirects to, so the user can see the host to set.
+    // A redirect message has the URL the server redirects to, so the user can see the host to set.
     [Test]
     public async Task TryDownloadAsync_Status301WithLocation_ThrowsWithTheLocation()
     {

@@ -30,7 +30,8 @@ internal sealed class FakeUdkGame
     public const string Document = $$"""
         {
           "engine": "unreal3",
-          "versions": ["2010-09"],
+          "versions": ["3.7258"],
+          "releases": ["2010-09"],
           "offsets": {
             "FName": { "Index": "0x0", "Number": "0x4" },
             "FNameEntry": { "Index": "0x8", "Name": "0x10" },
@@ -39,7 +40,6 @@ internal sealed class FakeUdkGame
             "UEnum": { "Names": "0x40" },
             "UField": { "Next": "0x3C" },
             "UObject": { "ObjectInternalInteger": "0x4", "Outer": "0x28", "Name": "0x2C", "Class": "0x34" },
-            "UObjectProperty": { "PropertyClass": "0x80" },
             "UProperty": { "ArrayDim": "0x40", "ElementSize": "0x44", "Offset": "0x60", "PropertyLinkNext": "0x64" },
             "UStruct": { "SuperField": "0x48", "Children": "0x4C", "PropertySize": "0x50" },
             "UStructProperty": { "Struct": "0x80" }

@@ -106,7 +106,7 @@ public sealed class EmbeddedReleasesTests
             Throws.TypeOf<InvalidDataException>().With.Message.Contains(FakeRelease.ReleasesPath).And.Message.Contains($"'{sha1}'").And.Message.Contains("'1.0'"));
     }
 
-    // The check of the row type runs at load, so a value only that row type knows fails every build.
+    // The check of the row type runs at load, so a value that only that row type checks fails every build.
     [Test]
     public void Read_RowCheckFails_ThrowsTheRowFailure()
     {

@@ -9,6 +9,7 @@ namespace AslHelp.Engines.Measuring.Cli.Tests.Routes;
 
 public sealed class CodeImageTests
 {
+    private static readonly uint[] _bytes2And3 = [0x1012, 0x1013];
     private static readonly uint[] _headersAndData = [0, 0x3000];
 
     private TestFolder _folder = null!;
@@ -92,6 +93,21 @@ public sealed class CodeImageTests
             Assert.That(image.Data[0].Bytes[..2].ToArray(), Is.EqualTo("MZ"u8.ToArray()));
             Assert.That(image.Data[1].Bytes.ToArray(), Is.EqualTo(data.Bytes.ToArray()));
         }
+    }
+
+    // A file that ASLR moves gets the changing bytes of its relocation table, and the same file without DYNAMIC_BASE gets none,
+    // because Windows loads it at its preferred base.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Read_BuiltFileWithRelocations_ReadsTheChangingBytesOfAMovedImage(bool dynamicBase)
+    {
+        string path = Path.Combine(_folder.Root, "file.bin");
+        CodeSection table = new(0x4000, RelocationTable.Of(RelocationTable.HighLow, 0x1010));
+        CodeBuilder.WritePe(path, new CodeBuilder(false).Ret().Build(table), relocations: table, dynamicBase: dynamicBase);
+
+        using var image = CodeImage.Read(path).Unwrap();
+
+        Assert.That(image.Relocated.Rvas, dynamicBase ? Is.EqualTo(_bytes2And3) : Is.Empty);
     }
 
     // A file at the size that PEReader maps stays open until the image is disposed and then closes, so the file can be deleted.

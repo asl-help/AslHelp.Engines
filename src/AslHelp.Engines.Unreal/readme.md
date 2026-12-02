@@ -29,6 +29,7 @@ var game = UnrealGame.Attach(memory, module, selection.Profile).Unwrap();
 ```
 
 - Every patch of a listed minor takes the document of that minor. A minor that no document lists takes the newest listed minor below it. Then `selection.IsExact` is false and `selection.Warning` has both versions.
+- An Unreal Engine 3 version is 3 and the engine build that the executable stamps, like `3.7258` for UDK 2010-09. Pass that form for the version of an Unreal Engine 3 game too.
 - The executables of 4.0 to 4.7 don't have a version stamp, so pass the version as shown below.
 - A development build doesn't have its configuration in the name of its executable, so pass `UnrealConfiguration.Development` for it as shown below.
 - `Attach` reads name 0, which is `None` in every build, and fails when it isn't, because the document of another build can still find the globals. A game that's still starting fails with an `AttachError` whose `IsNotReady` is true until its names read, so attach again a little later then. A read through `GWorld` or `GEngine` fails until the game sets them.

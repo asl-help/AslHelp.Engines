@@ -26,6 +26,13 @@ public static class UnrealTarget
 
     private const string ReleaseMarker = "Release-";
 
+    // Look up layouts by reference, because MemoryLayouts has 1 instance per entry.
+    private static readonly Dictionary<MemoryLayout, string> _architectures = new(ReferenceEqualityComparer.Instance)
+    {
+        [MemoryLayouts.X64] = "x64",
+        [MemoryLayouts.X86] = "x86",
+    };
+
     /// <summary>
     ///     Reads or takes the engine version of the game and builds its key.
     /// </summary>
@@ -39,20 +46,26 @@ public static class UnrealTarget
     ///         A game can stamp its own numbers in the engine form too, so the check after attach can still fail with the detected version.
     ///     </para>
     ///     <para>
-    ///         The key is <c>win-x64</c> or <c>win-x86</c> from the pointer size, then the configuration.
+    ///         The key is <c>win-x64</c> for <see cref="MemoryLayouts.X64"/> or <c>win-x86</c> for <see cref="MemoryLayouts.X86"/>,
+    ///         then the configuration.
     ///         A name that ends with <c>-Debug</c> or <c>-DebugGame</c> is development and any other name is shipping.
     ///         Only those 2 endings are sure. UBT leaves the configuration out of the name of a development build, like <c>Game.exe</c>,
     ///         so a name without a configuration is a guess. Released games are shipping builds, so the guess is shipping.
     ///         Pass <paramref name="configuration"/> for a development build.
     ///     </para>
+    ///     <para>
+    ///         The shipped documents only cover those 2 layouts, so any other layout fails, even an equal layout that isn't the same instance.
+    ///         For a game with another layout, add its document to the catalog, build the <see cref="ProfileTarget"/> with the key of the document
+    ///         and pass the profile that <see cref="ProfileCatalog{TProfile}.Select"/> picks to <see cref="UnrealGame.Attach"/>.
+    ///     </para>
     /// </remarks>
-    /// <param name="memory">The memory of the game, for its pointer size.</param>
+    /// <param name="memory">The memory of the game, for its layout.</param>
     /// <param name="module">The module whose file has the version resource, usually the executable.</param>
     /// <param name="version">The engine version, like <c>4.27.2</c> or <c>3.8225</c>, to use instead of the stamp.</param>
     /// <param name="configuration">The configuration to use instead of the one of the module name.</param>
     /// <returns>
-    ///     The target or a failure when the file doesn't read or doesn't have an engine version
-    ///     or <paramref name="version"/> isn't an engine version.
+    ///     The target or a failure when the layout of <paramref name="memory"/> doesn't have a built-in profile,
+    ///     the file doesn't read or doesn't have an engine version or <paramref name="version"/> isn't an engine version.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="memory"/> or <paramref name="module"/> is <see langword="null"/>.
@@ -66,6 +79,12 @@ public static class UnrealTarget
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(module);
 
+        // Check the layout before the file read, because the file errors would point the caller to a version that can't help.
+        if (!_architectures.ContainsKey(memory.Layout))
+        {
+            return TargetError.LayoutNotMapped();
+        }
+
         ModuleFileVersion? fileVersion = null;
 
         if (version is null && !ReadVersionResource(module).TryUnwrap(out fileVersion, out var error))
@@ -73,7 +92,7 @@ public static class UnrealTarget
             return error;
         }
 
-        return FromFileVersion(fileVersion, module.Name, memory.Layout.PointerSize, version, configuration);
+        return FromFileVersion(fileVersion, module.Name, memory.Layout, version, configuration);
     }
 
     /// <summary>
@@ -109,7 +128,7 @@ public static class UnrealTarget
     /// </summary>
     /// <param name="fileVersion">The file version of the module or <see langword="null"/> when <paramref name="version"/> is passed.</param>
     /// <param name="moduleName">The name of the module, like <c>Game-Win64-Shipping.exe</c>.</param>
-    /// <param name="pointerSize">The pointer size of the memory, 4 or 8.</param>
+    /// <param name="memoryLayout">The layout of the memory, which picks the architecture of the key.</param>
     /// <param name="version">The engine version to use instead of the stamp.</param>
     /// <param name="configuration">The configuration to use instead of the one of the module name.</param>
     /// <returns>
@@ -118,11 +137,15 @@ public static class UnrealTarget
     internal static Result<ProfileTarget> FromFileVersion(
         ModuleFileVersion? fileVersion,
         string moduleName,
-        int pointerSize,
+        MemoryLayout memoryLayout,
         string? version,
         UnrealConfiguration? configuration)
     {
-        string architecture = pointerSize == sizeof(ulong) ? "x64" : "x86";
+        if (!_architectures.TryGetValue(memoryLayout, out string? architecture))
+        {
+            return TargetError.LayoutNotMapped();
+        }
+
         string configurationName = (configuration ?? ConfigurationOf(moduleName)) == UnrealConfiguration.Development ? "development" : "shipping";
         string key = $"win-{architecture}-{configurationName}";
 

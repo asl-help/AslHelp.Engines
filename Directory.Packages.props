@@ -45,6 +45,7 @@
   <PropertyGroup>
     <MeziantouPolyfill_IncludedPolyfills>
       M:System.ArgumentNullException.ThrowIfNull(System.Object,System.String);
+      T:System.Collections.Generic.ReferenceEqualityComparer;
       T:System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute;
       T:System.Diagnostics.CodeAnalysis.MaybeNullWhenAttribute;
       T:System.Diagnostics.CodeAnalysis.NotNullAttribute;

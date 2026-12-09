@@ -218,6 +218,27 @@ public sealed class UnrealProfileCatalogTests
         Assert.That(catalog.Select(Target("4.19.2", "win-x64-shipping")).Unwrap().Source, Is.EqualTo(path));
     }
 
+    // A game with a layout outside the table of Detect gets its profile from a consumer document with a key of its own.
+    [Test]
+    public void Select_ConsumerDocumentWithAnotherKey_TakesTheDocument()
+    {
+        var catalog = UnrealProfile.CreateCatalog();
+        string json = Set(Set(FakeGame.Document("uproperty", "indirect", "flat"), "\"win-arm64-shipping\"", "key"), """["4.19.2"]""", "versions");
+        string path = Path.Combine(Path.GetTempPath(), $"unreal4-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, json);
+
+        try
+        {
+            catalog.AddFile(path).Unwrap();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        Assert.That(catalog.Select(Target("4.19.2", "win-arm64-shipping")).Unwrap().Source, Is.EqualTo(path));
+    }
+
     // Read engine, key and versions from the text of a document, because a profile doesn't keep them.
     private static (string Engine, string? Key, string[] Versions) HeaderOf(string text)
     {

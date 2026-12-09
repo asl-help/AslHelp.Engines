@@ -6,6 +6,17 @@ namespace AslHelp.Engines.Unreal.Errors;
 internal abstract record TargetError : ResultError
 {
     /// <summary>
+    ///     Creates the error for a memory layout that the shipped documents don't cover.
+    /// </summary>
+    /// <returns>
+    ///     The error.
+    /// </returns>
+    public static TargetError LayoutNotMapped()
+    {
+        return new LayoutNotMappedError();
+    }
+
+    /// <summary>
     ///     Creates the error for a module file that doesn't open or read.
     /// </summary>
     /// <param name="path">The full path of the file.</param>
@@ -53,6 +64,11 @@ internal abstract record TargetError : ResultError
     {
         return new VersionInvalidError(version);
     }
+}
+
+file sealed record LayoutNotMappedError : TargetError
+{
+    public override string Message => SR.TargetLayoutNotMapped;
 }
 
 file sealed record ModuleFileUnreadableError(

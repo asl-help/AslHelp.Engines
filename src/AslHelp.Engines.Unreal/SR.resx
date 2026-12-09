@@ -321,6 +321,9 @@
   <data name="StructSuperUnreadable" xml:space="preserve">
     <value>Can't read the super struct of the struct at {0}: reading {1} failed. {2} Check StructLayout.SuperStruct (0x{3}).</value>
   </data>
+  <data name="TargetLayoutNotMapped" xml:space="preserve">
+    <value>The memory layout doesn't have a built-in profile. Pass a profile to UnrealGame.Attach.</value>
+  </data>
   <data name="TargetModuleFileUnreadable" xml:space="preserve">
     <value>Couldn't read the module file '{0}'. {1}</value>
   </data>

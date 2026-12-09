@@ -2,6 +2,7 @@ using AslHelp.Engines.Profiles;
 using AslHelp.Memory;
 using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
@@ -49,7 +50,7 @@ public sealed class UnrealTargetTests
     [TestCase(8225, "Game.exe")]
     public void FromFileVersion_Unreal3Numbers_ReadsAs3AndTheBuild(int build, string moduleName)
     {
-        var target = FromFileVersion($"1, 0, {build}, 0", new Version(1, 0, build, 0), moduleName, 4);
+        var target = FromFileVersion($"1, 0, {build}, 0", new Version(1, 0, build, 0), moduleName, MemoryLayouts.X86);
 
         using (Assert.EnterMultipleScope())
         {
@@ -65,7 +66,7 @@ public sealed class UnrealTargetTests
     public void FromFileVersion_NoStamp_FailsWithTheModuleAndTheOverrideHint()
     {
         Assert.That(
-            UnrealTarget.FromFileVersion(FileVersion(null, new Version(0, 0, 0, 0)), ShippingName, 8, null, null).UnwrapErr().Message,
+            UnrealTarget.FromFileVersion(FileVersion(null, new Version(0, 0, 0, 0)), ShippingName, MemoryLayouts.X64, null, null).UnwrapErr().Message,
             Is.EqualTo($"{ShippingName} doesn't have an engine version stamp. Pass the version, like 4.27.2."));
     }
 
@@ -74,8 +75,13 @@ public sealed class UnrealTargetTests
     [TestCase("3.8225", UnrealTarget.Unreal3)]
     public void FromFileVersion_VersionOverride_WinsOverTheStamp(string version, string engine)
     {
-        var stamped = UnrealTarget.FromFileVersion(FileVersion("5.8.4", new Version(5, 8, 4, 0)), ShippingName, 8, version, null).Unwrap();
-        var unstamped = UnrealTarget.FromFileVersion(null, ShippingName, 8, version, null).Unwrap();
+        var stamped = UnrealTarget.FromFileVersion(
+            FileVersion("5.8.4", new Version(5, 8, 4, 0)),
+            ShippingName,
+            MemoryLayouts.X64,
+            version,
+            null).Unwrap();
+        var unstamped = UnrealTarget.FromFileVersion(null, ShippingName, MemoryLayouts.X64, version, null).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
@@ -96,29 +102,38 @@ public sealed class UnrealTargetTests
     public void FromFileVersion_VersionOverrideThatIsNotAnEngineVersion_FailsWithTheText(string version)
     {
         Assert.That(
-            UnrealTarget.FromFileVersion(null, ShippingName, 8, version, null).UnwrapErr().Message,
+            UnrealTarget.FromFileVersion(null, ShippingName, MemoryLayouts.X64, version, null).UnwrapErr().Message,
             Is.EqualTo($"'{version}' isn't an Unreal Engine version, like 4.27.2 or 3.8225."));
     }
 
     // A name that ends with -Debug or -DebugGame is development and any other name is shipping unless the caller passes a configuration.
-    [TestCase(8, "Player-Win64-Shipping.exe", "win-x64-shipping")]
-    [TestCase(4, "Player.exe", "win-x86-shipping")]
-    [TestCase(8, "Player-Win64-DebugGame.exe", "win-x64-development")]
-    [TestCase(8, "Player-Win64-Debug.exe", "win-x64-development")]
-    [TestCase(8, "Player-Win64-Test.exe", "win-x64-shipping")]
-    [TestCase(4, "PLAYER-WIN32-SHIPPING.EXE", "win-x86-shipping")]
-    public void FromFileVersion_PointerSizeAndName_BuildsTheKey(byte pointerSize, string moduleName, string key)
+    [TestCaseSource(nameof(KeyCases))]
+    public void FromFileVersion_LayoutAndName_BuildsTheKey(MemoryLayout memoryLayout, string moduleName, string key)
     {
-        var target = UnrealTarget.FromFileVersion(FileVersion(null, new Version(4, 19, 2, 0)), moduleName, pointerSize, null, null).Unwrap();
+        var target = UnrealTarget.FromFileVersion(FileVersion(null, new Version(4, 19, 2, 0)), moduleName, memoryLayout, null, null).Unwrap();
 
         Assert.That(target.Key, Is.EqualTo(key));
+    }
+
+    // FromFileVersion looks up the layout too, so a layout without documents fails there even with a stamp of Unreal Engine 4.
+    [TestCaseSource(nameof(UnknownLayouts))]
+    public void FromFileVersion_LayoutWithoutDocuments_FailsWithoutAKey(MemoryLayout memoryLayout)
+    {
+        Assert.That(
+            UnrealTarget.FromFileVersion(FileVersion(null, new Version(4, 19, 2, 0)), ShippingName, memoryLayout, null, null).UnwrapErr().Message,
+            Is.EqualTo("The memory layout doesn't have a built-in profile. Pass a profile to UnrealGame.Attach."));
     }
 
     // A passed configuration wins over the name.
     [Test]
     public void FromFileVersion_ConfigurationOverride_WinsOverTheName()
     {
-        var target = UnrealTarget.FromFileVersion(FileVersion(null, new Version(4, 19, 2, 0)), ShippingName, 8, null, UnrealConfiguration.Development).Unwrap();
+        var target = UnrealTarget.FromFileVersion(
+            FileVersion(null, new Version(4, 19, 2, 0)),
+            ShippingName,
+            MemoryLayouts.X64,
+            null,
+            UnrealConfiguration.Development).Unwrap();
 
         Assert.That(target.Key, Is.EqualTo("win-x64-development"));
     }
@@ -134,15 +149,37 @@ public sealed class UnrealTargetTests
             Is.EqualTo($"The path of module '{ShippingName}' isn't known, so its file can't be read."));
     }
 
-    // A passed version doesn't need the stamp, so a module without a path still gets a target with the pointer size of the memory.
-    [Test]
-    public void Detect_VersionOverride_SkipsTheStamp()
+    // A passed version doesn't need the stamp, so a module without a path still gets a target with the layout of the memory.
+    [TestCaseSource(nameof(DetectKeyCases))]
+    public void Detect_VersionOverride_SkipsTheStamp(MemoryLayout memoryLayout, string key)
     {
         MemoryModule module = new(ShippingName, null, new MemoryRange(new Address(0x1000), 0x1000));
 
-        var target = UnrealTarget.Detect(new FakeMemory { Layout = MemoryLayouts.X86 }, module, "4.19.2").Unwrap();
+        var target = UnrealTarget.Detect(new FakeMemory { Layout = memoryLayout }, module, "4.19.2").Unwrap();
 
-        Assert.That(target, Is.EqualTo(new ProfileTarget(UnrealTarget.Unreal4, UnrealTarget.ParseVersion("4.19.2")!, "win-x86-shipping")));
+        Assert.That(target, Is.EqualTo(new ProfileTarget(UnrealTarget.Unreal4, UnrealTarget.ParseVersion("4.19.2")!, key)));
+    }
+
+    // The shipped documents only cover the x64 and x86 entries of MemoryLayouts, so any other layout fails, even with the same pointer size.
+    [TestCaseSource(nameof(UnknownLayouts))]
+    public void Detect_LayoutWithoutDocuments_FailsWithoutAKey(MemoryLayout memoryLayout)
+    {
+        MemoryModule module = new(ShippingName, null, new MemoryRange(new Address(0x1000), 0x1000));
+
+        Assert.That(
+            UnrealTarget.Detect(new FakeMemory { Layout = memoryLayout }, module, "4.19.2").UnwrapErr().Message,
+            Is.EqualTo("The memory layout doesn't have a built-in profile. Pass a profile to UnrealGame.Attach."));
+    }
+
+    // Detect checks the layout before it reads the file, so a game without a built-in profile doesn't fail first on a missing stamp.
+    [Test]
+    public void Detect_LayoutWithoutDocumentsAndModuleWithoutAPath_FailsOnTheLayout()
+    {
+        MemoryModule module = new(ShippingName, null, new MemoryRange(new Address(0x1000), 0x1000));
+
+        Assert.That(
+            UnrealTarget.Detect(new FakeMemory { Layout = MemoryLayouts.Arm64 }, module).UnwrapErr().Message,
+            Is.EqualTo("The memory layout doesn't have a built-in profile. Pass a profile to UnrealGame.Attach."));
     }
 
     // Every run of digits is 1 part, so dots and dashes both split and the text stays as written.
@@ -160,13 +197,37 @@ public sealed class UnrealTargetTests
         }
     }
 
-    private static ProfileTarget FromFileVersion(string? text, Version numbers, string moduleName = ShippingName, byte pointerSize = 8)
+    private static IEnumerable<TestCaseData> DetectKeyCases()
     {
-        return UnrealTarget.FromFileVersion(FileVersion(text, numbers), moduleName, pointerSize, null, null).Unwrap();
+        yield return new TestCaseData(MemoryLayouts.X64, "win-x64-shipping").SetArgDisplayNames("X64");
+        yield return new TestCaseData(MemoryLayouts.X86, "win-x86-shipping").SetArgDisplayNames("X86");
     }
 
     private static ModuleFileVersion FileVersion(string? text, Version numbers)
     {
         return new ModuleFileVersion(text, numbers);
+    }
+
+    private static ProfileTarget FromFileVersion(string? text, Version numbers, string moduleName = ShippingName, MemoryLayout? memoryLayout = null)
+    {
+        return UnrealTarget.FromFileVersion(FileVersion(text, numbers), moduleName, memoryLayout ?? MemoryLayouts.X64, null, null).Unwrap();
+    }
+
+    private static IEnumerable<TestCaseData> KeyCases()
+    {
+        yield return new TestCaseData(MemoryLayouts.X64, "Player-Win64-Shipping.exe", "win-x64-shipping");
+        yield return new TestCaseData(MemoryLayouts.X86, "Player.exe", "win-x86-shipping");
+        yield return new TestCaseData(MemoryLayouts.X64, "Player-Win64-DebugGame.exe", "win-x64-development");
+        yield return new TestCaseData(MemoryLayouts.X64, "Player-Win64-Debug.exe", "win-x64-development");
+        yield return new TestCaseData(MemoryLayouts.X64, "Player-Win64-Test.exe", "win-x64-shipping");
+        yield return new TestCaseData(MemoryLayouts.X86, "PLAYER-WIN32-SHIPPING.EXE", "win-x86-shipping");
+    }
+
+    private static IEnumerable<TestCaseData> UnknownLayouts()
+    {
+        yield return new TestCaseData(new MemoryLayout<ulong>(ByteOrder.LittleEndian)).SetArgDisplayNames("Custom8");
+        yield return new TestCaseData(new MemoryLayout<uint>(ByteOrder.LittleEndian)).SetArgDisplayNames("Custom4");
+        yield return new TestCaseData(MemoryLayouts.Arm).SetArgDisplayNames("Arm");
+        yield return new TestCaseData(MemoryLayouts.Arm64).SetArgDisplayNames("Arm64");
     }
 }

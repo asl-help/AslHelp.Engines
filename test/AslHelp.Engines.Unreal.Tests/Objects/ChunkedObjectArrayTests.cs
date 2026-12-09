@@ -19,10 +19,10 @@ internal sealed class ChunkedObjectArrayTests(
     // The 5.8 row has the count at 8, the chunk count at 0x10 and the object pointer 8 bytes into a 0x18-byte item.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000), new ChunkedObjectArrayLayout(0, 0xC, 0x14, 65536), new ObjectItemLayout(0, 0x10)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new ChunkedObjectArrayLayout(0, 0x14, 0x1C, 66560), new ObjectItemLayout(0, 0x18)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new ChunkedObjectArrayLayout(0, 0x14, 0x1C, 65536), new ObjectItemLayout(0, 0x18)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new ChunkedObjectArrayLayout(0, 0x8, 0x10, 65536), new ObjectItemLayout(8, 0x18)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new ChunkedObjectArrayLayout(0, 0xC, 0x14, 65536), new ObjectItemLayout(0, 0x10)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new ChunkedObjectArrayLayout(0, 0x14, 0x1C, 66560), new ObjectItemLayout(0, 0x18)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new ChunkedObjectArrayLayout(0, 0x14, 0x1C, 65536), new ObjectItemLayout(0, 0x18)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new ChunkedObjectArrayLayout(0, 0x8, 0x10, 65536), new ObjectItemLayout(8, 0x18)),
     ];
 
     private readonly Address _array = start;

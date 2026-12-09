@@ -37,7 +37,7 @@ public sealed class UnrealTargetEdgeTests
         var fileVersion = new ModuleFileVersion("1.0", new Version(major, minor, build, revision));
 
         Assert.That(
-            UnrealTarget.FromFileVersion(fileVersion, ShippingName, 8, null, null).UnwrapErr().Message,
+            UnrealTarget.FromFileVersion(fileVersion, ShippingName, MemoryLayouts.X64, null, null).UnwrapErr().Message,
             Is.EqualTo($"{ShippingName} doesn't have an engine version stamp. Pass the version, like 4.27.2."));
     }
 
@@ -46,7 +46,7 @@ public sealed class UnrealTargetEdgeTests
     public void FromFileVersion_EmptyVersionOverride_FailsWithTheText()
     {
         Assert.That(
-            UnrealTarget.FromFileVersion(null, ShippingName, 8, "", null).UnwrapErr().Message,
+            UnrealTarget.FromFileVersion(null, ShippingName, MemoryLayouts.X64, "", null).UnwrapErr().Message,
             Is.EqualTo("'' isn't an Unreal Engine version, like 4.27.2 or 3.8225."));
     }
 
@@ -56,7 +56,12 @@ public sealed class UnrealTargetEdgeTests
     {
         string moduleName = @"C:\Games\Shipping-Win64\Player-Win64-DebugGame.exe";
 
-        var target = UnrealTarget.FromFileVersion(new ModuleFileVersion(null, new Version(4, 19, 2, 0)), moduleName, 8, null, null).Unwrap();
+        var target = UnrealTarget.FromFileVersion(
+            new ModuleFileVersion(null, new Version(4, 19, 2, 0)),
+            moduleName,
+            MemoryLayouts.X64,
+            null,
+            null).Unwrap();
 
         Assert.That(target.Key, Is.EqualTo("win-x64-development"));
     }
@@ -66,7 +71,12 @@ public sealed class UnrealTargetEdgeTests
     [TestCase("Player-Debug.dll.exe")]
     public void FromFileVersion_DebugNotAtTheEnd_IsShipping(string moduleName)
     {
-        var target = UnrealTarget.FromFileVersion(new ModuleFileVersion(null, new Version(4, 19, 2, 0)), moduleName, 8, null, null).Unwrap();
+        var target = UnrealTarget.FromFileVersion(
+            new ModuleFileVersion(null, new Version(4, 19, 2, 0)),
+            moduleName,
+            MemoryLayouts.X64,
+            null,
+            null).Unwrap();
 
         Assert.That(target.Key, Is.EqualTo("win-x64-shipping"));
     }
@@ -78,7 +88,7 @@ public sealed class UnrealTargetEdgeTests
         var target = UnrealTarget.FromFileVersion(
             new ModuleFileVersion(null, new Version(4, 19, 2, 0)),
             "Player-Win64-DebugGame.exe",
-            8,
+            MemoryLayouts.X64,
             null,
             UnrealConfiguration.Shipping).Unwrap();
 
@@ -135,6 +145,6 @@ public sealed class UnrealTargetEdgeTests
 
     private static ProfileTarget FromFileVersion(string? text, Version numbers)
     {
-        return UnrealTarget.FromFileVersion(new ModuleFileVersion(text, numbers), ShippingName, 8, null, null).Unwrap();
+        return UnrealTarget.FromFileVersion(new ModuleFileVersion(text, numbers), ShippingName, MemoryLayouts.X64, null, null).Unwrap();
     }
 }

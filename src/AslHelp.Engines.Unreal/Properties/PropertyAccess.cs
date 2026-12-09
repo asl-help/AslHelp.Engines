@@ -69,7 +69,7 @@ internal abstract class PropertyAccess(
     /// <returns>
     ///     The value or a failure.
     /// </returns>
-    public abstract Result<object?> ReadBoxed(IMemoryReader memory, Address container, object? last);
+    public abstract Result<object?> ReadBoxed(IMemory memory, Address container, object? last);
 
     /// <summary>
     ///     Moves a path from <paramref name="container"/> into the value of this property.
@@ -79,7 +79,7 @@ internal abstract class PropertyAccess(
     /// <returns>
     ///     The object or struct that the value is or a failure when the kind doesn't have members or a read fails.
     /// </returns>
-    public virtual Result<Container> Step(IMemoryReader memory, Address container)
+    public virtual Result<Container> Step(IMemory memory, Address container)
     {
         return _notContainerError ??= ValueError.NotContainer(Property.Name, Property.ClassName);
     }

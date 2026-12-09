@@ -55,14 +55,14 @@ internal abstract class NameTableShape
     /// <returns>
     ///     The name table.
     /// </returns>
-    public abstract INameTable Create(IMemoryReader memory, Address global);
+    public abstract INameTable Create(IMemory memory, Address global);
 }
 
 file sealed class ChunkedNameTableShape : NameTableShape
 {
     public override string Global => "NamePoolData";
 
-    public override INameTable Create(IMemoryReader memory, Address global)
+    public override INameTable Create(IMemory memory, Address global)
     {
         return new ChunkedNameTable(memory, global);
     }
@@ -75,7 +75,7 @@ file sealed class FlatNameTableShape(
 
     public override string Global => "GNames";
 
-    public override INameTable Create(IMemoryReader memory, Address global)
+    public override INameTable Create(IMemory memory, Address global)
     {
         return new FlatNameTable(memory, global, _layout);
     }
@@ -88,7 +88,7 @@ file sealed class IndirectNameTableShape(
 
     public override string Global => "NameTable";
 
-    public override INameTable Create(IMemoryReader memory, Address global)
+    public override INameTable Create(IMemory memory, Address global)
     {
         return new IndirectNameTable(memory, global, _layout);
     }

@@ -18,8 +18,8 @@ internal sealed class IndirectObjectArrayTests(
     // Uses the offsets of the 4.8 profiles.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000), new IndirectObjectArrayLayout(0, 0x800, 0x804)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new IndirectObjectArrayLayout(0, 0x1000, 0x1004)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new IndirectObjectArrayLayout(0, 0x800, 0x804)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new IndirectObjectArrayLayout(0, 0x1000, 0x1004)),
     ];
 
     private readonly Address _array = start;

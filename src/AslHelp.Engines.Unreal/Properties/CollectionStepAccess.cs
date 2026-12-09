@@ -28,13 +28,13 @@ internal sealed class CollectionStepAccess(
     }
 
     /// <inheritdoc/>
-    public override Result<object?> ReadBoxed(IMemoryReader memory, Address container, object? last)
+    public override Result<object?> ReadBoxed(IMemory memory, Address container, object? last)
     {
         return NotValueOf(typeof(object));
     }
 
     /// <inheritdoc/>
-    public override Result<Container> Step(IMemoryReader memory, Address container)
+    public override Result<Container> Step(IMemory memory, Address container)
     {
         return new Container(container, null, _collection);
     }

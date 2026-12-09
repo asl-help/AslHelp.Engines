@@ -17,7 +17,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 /// <param name="moduleName">The name of the module that the slot is searched in, for the error when the slot isn't found.</param>
 /// <param name="logger">The logger for the line of the global or <see langword="null"/> to log nothing.</param>
 internal sealed class SerialNumberBlocks(
-    IMemoryReader memory,
+    IMemory memory,
     GlobalPointer root,
     string moduleName,
     Logger? logger)

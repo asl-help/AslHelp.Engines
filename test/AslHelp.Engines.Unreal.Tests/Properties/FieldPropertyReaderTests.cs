@@ -32,21 +32,21 @@ internal sealed class FieldPropertyReaderTests(
     private static readonly TestFixtureData[] _fixtures =
     [
         new(
-            MemoryLayout.X86,
+            MemoryLayouts.X86,
             new Address(0x8000_0000),
             new FieldStructLayout(0x30),
             new FieldPropertyLayout(0x04, 0x10, 0x14),
             new FieldClassLayout(0x00),
             new PropertyLayout(0x20, 0x24, 0x34)),
         new(
-            MemoryLayout.X64,
+            MemoryLayouts.X64,
             new Address(0x7FF6_0000_0000),
             new FieldStructLayout(0x50),
             new FieldPropertyLayout(0x08, 0x20, 0x28),
             new FieldClassLayout(0x00),
             new PropertyLayout(0x38, 0x3C, 0x4C)),
         new(
-            MemoryLayout.X64,
+            MemoryLayouts.X64,
             new Address(0x7FF6_0000_0000),
             new FieldStructLayout(0x50),
             new FieldPropertyLayout(0x08, 0x18, 0x20),

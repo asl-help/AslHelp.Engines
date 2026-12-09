@@ -52,7 +52,7 @@ internal static class ObjectSlots
     /// <returns>
     ///     The count or a failure with the array and either the failed read or the count outside 0 to 64M.
     /// </returns>
-    public static Result<int> ReadCount(IMemoryReader memory, Address array, Address address)
+    public static Result<int> ReadCount(IMemory memory, Address array, Address address)
     {
         if (!memory.Read<int>(address).TryUnwrap(out int count, out var error))
         {
@@ -75,7 +75,7 @@ internal static class ObjectSlots
     /// <returns>
     ///     The item or a failure when a read fails. The serial number is <see langword="null"/> when <paramref name="item"/> doesn't have one.
     /// </returns>
-    public static Result<ObjectItem> ReadItem(IMemoryReader memory, Address array, int index, Address address, ObjectItemLayout item)
+    public static Result<ObjectItem> ReadItem(IMemory memory, Address array, int index, Address address, ObjectItemLayout item)
     {
         if (!ReadObject(memory, array, index, address, item).TryUnwrap(out var obj, out var error))
         {
@@ -105,7 +105,7 @@ internal static class ObjectSlots
     /// <returns>
     ///     The object pointer or a failure when the read fails.
     /// </returns>
-    public static Result<Address> ReadObject(IMemoryReader memory, Address array, int index, Address address, ObjectItemLayout item)
+    public static Result<Address> ReadObject(IMemory memory, Address array, int index, Address address, ObjectItemLayout item)
     {
         var objectAddress = address + item.ObjectPointer;
 
@@ -133,7 +133,7 @@ internal static class ObjectSlots
     ///     The pointers, with a failure in place of each pointer that doesn't read.
     /// </returns>
     public static IEnumerable<Result<Address>> ReadChunks(
-        IMemoryReader memory,
+        IMemory memory,
         Address array,
         Address table,
         int count,
@@ -162,7 +162,7 @@ internal static class ObjectSlots
     ///     The pointers, with a failure in place of each pointer that doesn't read, then a failure if a block didn't read at all.
     /// </returns>
     public static IEnumerable<Result<Address>> ReadGrowing(
-        IMemoryReader memory,
+        IMemory memory,
         Address array,
         Address data,
         int count,
@@ -186,7 +186,7 @@ internal static class ObjectSlots
     ///     The pointers, with a failure in place of each pointer that doesn't read, then a failure if a block didn't read at all.
     /// </returns>
     public static IEnumerable<Result<Address>> Read(
-        IMemoryReader memory,
+        IMemory memory,
         Address array,
         Address start,
         int count,
@@ -230,21 +230,6 @@ internal static class ObjectSlots
     }
 
     /// <summary>
-    ///     Decodes the pointer in <paramref name="bytes"/>.
-    /// </summary>
-    /// <param name="bytes">The 4 or 8 bytes of the pointer.</param>
-    /// <param name="order">The byte order of the game.</param>
-    /// <returns>
-    ///     The pointer.
-    /// </returns>
-    public static Address PointerAt(ReadOnlySpan<byte> bytes, ByteOrder order)
-    {
-        return bytes.Length == sizeof(ulong)
-            ? new Address(LayoutBytes.Read<ulong>(bytes, order))
-            : new Address(LayoutBytes.Read<uint>(bytes, order));
-    }
-
-    /// <summary>
     ///     Enumerates the object pointers of runs of consecutive items, in position order.
     /// </summary>
     /// <remarks>
@@ -270,7 +255,7 @@ internal static class ObjectSlots
     ///     The pointers, with a failure in place of each pointer that doesn't read.
     /// </returns>
     private static IEnumerable<Result<Address>> Enumerate(
-        IMemoryReader memory,
+        IMemory memory,
         Address array,
         Address? table,
         Address start,
@@ -366,7 +351,7 @@ internal static class ObjectSlots
                     {
                         for (int slot = 0; slot < blockLength; slot++)
                         {
-                            yield return PointerAt(buffer.AsSpan((slot * item.Size) + item.ObjectPointer, layout.PointerSize), layout.ByteOrder);
+                            yield return layout.ReadPointer(buffer.AsSpan((slot * item.Size) + item.ObjectPointer, layout.PointerSize));
                         }
 
                         continue;
@@ -380,7 +365,7 @@ internal static class ObjectSlots
                         {
                             yield return failures[slot] is { } failure
                                 ? failure
-                                : PointerAt(buffer.AsSpan((slot * item.Size) + item.ObjectPointer, layout.PointerSize), layout.ByteOrder);
+                                : layout.ReadPointer(buffer.AsSpan((slot * item.Size) + item.ObjectPointer, layout.PointerSize));
                         }
 
                         continue;
@@ -424,7 +409,7 @@ internal static class ObjectSlots
     // Read the pointer of each item of a block into its place in the buffer and the failure of each item that doesn't read into failures.
     // Return false when no item reads, so the caller can treat the block as gone.
     private static bool ReadOneByOne(
-        IMemoryReader memory,
+        IMemory memory,
         Address array,
         int position,
         Address block,
@@ -456,7 +441,7 @@ internal static class ObjectSlots
 
     // Read the data pointer and the count of a flat array in 1 read and return them when the data pointer isn't data anymore.
     // Return null when it's still data, the header doesn't read or the count is out of range, so the read of the old data stands.
-    private static (Address Data, int Count)? FindMove(IMemoryReader memory, Address array, Address data)
+    private static (Address Data, int Count)? FindMove(IMemory memory, Address array, Address data)
     {
         var layout = memory.Layout;
         Span<byte> header = stackalloc byte[layout.PointerSize + sizeof(int)];
@@ -466,8 +451,8 @@ internal static class ObjectSlots
             return null;
         }
 
-        var moved = PointerAt(header.Slice(0, layout.PointerSize), layout.ByteOrder);
-        int count = LayoutBytes.Read<int>(header.Slice(layout.PointerSize), layout.ByteOrder);
+        var moved = layout.ReadPointer(header.Slice(0, layout.PointerSize));
+        int count = layout.Read<int>(header.Slice(layout.PointerSize));
 
         return moved == data || count is < 0 or > MaxObjects ? null : (moved, count);
     }

@@ -27,7 +27,7 @@ internal sealed class ElementBuffer<T>
     /// <returns>
     ///     <paramref name="last"/> when every element equals it, otherwise a new array or the failure of an element.
     /// </returns>
-    public Result<T[]> Read(IMemoryReader memory, ValueAccess<T> element, Address data, int count, int stride, T[]? last)
+    public Result<T[]> Read(IMemory memory, ValueAccess<T> element, Address data, int count, int stride, T[]? last)
     {
         if (_values.Length < count)
         {

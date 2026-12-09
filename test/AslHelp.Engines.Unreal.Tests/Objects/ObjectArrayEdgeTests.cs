@@ -23,8 +23,8 @@ public sealed class ObjectArrayEdgeTests(
     // Starts every address above the signed 4-byte range on x86 and above 4 GB on x64, so a 4-byte or sign-extended pointer read fails.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000)),
     ];
 
     private static readonly ItemObjectArrayLayout _itemLayout = new(0x10, 0x18);
@@ -771,7 +771,7 @@ public sealed class ObjectArrayEdgeTests(
 /// <param name="grow">The action to run after the first read.</param>
 file sealed class GrowingMemory(
     FakeMemory memory,
-    Action grow) : IMemoryReader
+    Action grow) : IMemory
 {
     private bool _grown;
 

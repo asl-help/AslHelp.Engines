@@ -25,7 +25,7 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <param name="objectArray">The object array to search for classes, which weak pointers also read.</param>
 /// <param name="kindLayouts">The offsets that the value kinds read.</param>
 internal sealed class ClassReader(
-    IMemoryReader memory,
+    IMemory memory,
     INameTable nameTable,
     ObjectReader objectReader,
     StructReader structReader,
@@ -62,7 +62,7 @@ internal sealed class ClassReader(
     /// <summary>
     ///     Gets the memory of the game.
     /// </summary>
-    public IMemoryReader Memory { get; } = memory;
+    public IMemory Memory { get; } = memory;
 
     /// <summary>
     ///     Gets the name table of the game.

@@ -60,7 +60,7 @@ internal static class UdkArrays
     ///     or the array does not read or has another name at a position of <paramref name="firstNames"/>.
     /// </returns>
     public static Result<UdkNameArray> FindNames(
-        IMemoryReader memory,
+        IMemory memory,
         Address moduleBase,
         IReadOnlyList<UdkSection> sections,
         IReadOnlyList<string> firstNames)
@@ -110,7 +110,7 @@ internal static class UdkArrays
     ///     or the array does not read to its end.
     /// </returns>
     public static Result<UdkObjectArray> FindObjects(
-        IMemoryReader memory,
+        IMemory memory,
         Address moduleBase,
         IReadOnlyList<UdkSection> sections,
         IReadOnlyList<uint> nameRvas)
@@ -172,7 +172,7 @@ internal static class UdkArrays
     ///     The RVA of each array, its data pointer and the offsets inside its entries.
     /// </returns>
     private static IEnumerable<(uint Rva, Address Data, NameEntryLayout Layout)> FindNameCandidates(
-        IMemoryReader memory,
+        IMemory memory,
         IReadOnlyList<UdkSection> sections,
         IReadOnlyList<string> firstNames)
     {
@@ -197,7 +197,7 @@ internal static class UdkArrays
     /// <returns>
     ///     The offsets or <see langword="null"/> if the array does not fit.
     /// </returns>
-    private static NameEntryLayout? FindEntryLayout(IMemoryReader memory, Address data, string first, string second)
+    private static NameEntryLayout? FindEntryLayout(IMemory memory, Address data, string first, string second)
     {
         if (!memory.ReadPointer(data).TryUnwrap(out var firstEntry)
             || !memory.ReadPointer(data + memory.Layout.PointerSize).TryUnwrap(out var secondEntry)
@@ -237,7 +237,7 @@ internal static class UdkArrays
     /// <returns>
     ///     The offset or -1 if the array does not fit.
     /// </returns>
-    private static int FindIndexOffset(IMemoryReader memory, PointerObjectArray array)
+    private static int FindIndexOffset(IMemory memory, PointerObjectArray array)
     {
         // Stop at a failed read, because a miss is normal here and most arrays in the sections are false matches.
         var sample = array

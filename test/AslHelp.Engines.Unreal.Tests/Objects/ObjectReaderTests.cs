@@ -22,9 +22,9 @@ public sealed class ObjectReaderTests(
     // Starts every address above the signed 4-byte range on x86 and above 4 GB on x64, so a 4-byte or sign-extended pointer read fails.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000), new ObjectLayout(0x10, 0x18, 0x24)),
-        new(MemoryLayout.X86, new Address(0x8000_0000), new ObjectLayout(0x2C, 0x34, 0x14)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new ObjectLayout(0x10, 0x18, 0x28)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new ObjectLayout(0x10, 0x18, 0x24)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new ObjectLayout(0x2C, 0x34, 0x14)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new ObjectLayout(0x10, 0x18, 0x28)),
     ];
 
     private readonly Address _block = start + 0x9000;

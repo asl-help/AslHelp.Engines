@@ -89,7 +89,7 @@ file sealed class SetElements<T>(
 
     public override PropertyAccess Element { get; } = new ContainsAccess(property);
 
-    public override Result<Address> FindElement(IMemoryReader memory, Address container, ElementKey key)
+    public override Result<Address> FindElement(IMemory memory, Address container, ElementKey key)
     {
         if (key.As<T>(this, Property.Name).TryUnwrap(out var value, out var error))
         {
@@ -105,7 +105,7 @@ file sealed class SetElements<T>(
 file sealed class ContainsAccess(
     UnrealProperty property) : ValueAccess<bool>(property)
 {
-    public override Result<bool> Read(IMemoryReader memory, Address container, bool last)
+    public override Result<bool> Read(IMemory memory, Address container, bool last)
     {
         return container != Address.Zero;
     }
@@ -125,7 +125,7 @@ file sealed class SetValueAccess<T>(
     private readonly HashSet<T> _items = [];
     private T[] _slots = [];
 
-    public override Result<HashSet<T>> Read(IMemoryReader memory, Address container, HashSet<T>? last)
+    public override Result<HashSet<T>> Read(IMemory memory, Address container, HashSet<T>? last)
     {
         if (!sparseArray.ReadSlots(memory, container).TryUnwrap(out var slots, out var error))
         {
@@ -165,7 +165,7 @@ file sealed class SetValueAccess<T>(
         return items;
     }
 
-    public override Result<Container> Step(IMemoryReader memory, Address container)
+    public override Result<Container> Step(IMemory memory, Address container)
     {
         return new Container(container, null, _elements);
     }

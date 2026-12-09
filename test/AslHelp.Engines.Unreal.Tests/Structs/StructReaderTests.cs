@@ -27,9 +27,9 @@ public sealed class StructReaderTests(
     // Starts every address above the signed 4-byte range on x86 and above 4 GB on x64, so a 4-byte or sign-extended pointer read fails.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000), new ObjectLayout(0x10, 0x18, 0x24), new StructLayout(0x40, 0x48), 0x2C),
-        new(MemoryLayout.X86, new Address(0x8000_0000), new ObjectLayout(0x10, 0x18, 0x24), new StructLayout(0x64, 0x5C), 0x38),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new ObjectLayout(0x10, 0x18, 0x28), new StructLayout(0x60, 0x68), 0x48),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new ObjectLayout(0x10, 0x18, 0x24), new StructLayout(0x40, 0x48), 0x2C),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new ObjectLayout(0x10, 0x18, 0x24), new StructLayout(0x64, 0x5C), 0x38),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new ObjectLayout(0x10, 0x18, 0x28), new StructLayout(0x60, 0x68), 0x48),
     ];
 
     private readonly Address _actor = start + 0x6000;

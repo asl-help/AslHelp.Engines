@@ -24,8 +24,8 @@ public sealed class NameTableEdgeTests(
     // Uses block offset 0x10 of the profile readme on x64. The lock is 4 bytes on x86, so it's 0xC there.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000), 0xC),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), 0x10),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), 0xC),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), 0x10),
     ];
 
     private static readonly ObjectLayout _objectLayout = new(0x10, 0x18, 0x28);

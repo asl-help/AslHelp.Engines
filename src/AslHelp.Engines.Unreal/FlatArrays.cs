@@ -23,7 +23,7 @@ internal static class FlatArrays
     /// <returns>
     ///     The pointer or the failure of the read.
     /// </returns>
-    public static Result<Address> ReadPointer(IMemoryReader memory, Address array, Address data, int index, out Address slot)
+    public static Result<Address> ReadPointer(IMemory memory, Address array, Address data, int index, out Address slot)
     {
         int pointerSize = memory.Layout.PointerSize;
         slot = data + ((long)index * pointerSize);

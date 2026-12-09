@@ -457,7 +457,7 @@ public sealed class UnrealProfileTests
     // Creates the readers of each shape, so a test checks which reader a shape value maps to.
     private static Type[] ReaderTypes(UnrealProfile profile)
     {
-        FakeMemory memory = new() { Layout = MemoryLayout.X64 };
+        FakeMemory memory = new() { Layout = MemoryLayouts.X64 };
         var names = profile.NameTableShape.Create(memory, Address.Zero);
         ObjectReader objectReader = new(memory, names, profile.ObjectLayout);
         StructReader structReader = new(memory, objectReader, profile.StructLayout, profile.ChildLayout);

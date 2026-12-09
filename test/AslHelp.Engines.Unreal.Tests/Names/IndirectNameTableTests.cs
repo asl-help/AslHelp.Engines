@@ -19,10 +19,10 @@ public sealed class IndirectNameTableTests(
     // Uses the entry offsets of the 4.0 to 4.21 and 4.22 profiles.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000), new NameEntryLayout(0, 8)),
-        new(MemoryLayout.X86, new Address(0x8000_0000), new NameEntryLayout(4, 8)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new NameEntryLayout(0, 16)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new NameEntryLayout(8, 12)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new NameEntryLayout(0, 8)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new NameEntryLayout(4, 8)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new NameEntryLayout(0, 16)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new NameEntryLayout(8, 12)),
     ];
 
     private readonly Address _chunk = start + 0x10_0000;

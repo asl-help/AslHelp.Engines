@@ -80,7 +80,7 @@ file sealed class StructAccess(
     // A member that fails every read fails every read of the whole struct too.
     public override bool AlwaysFails => _members is { AlwaysFails: true };
 
-    public override Result<StructValue> Read(IMemoryReader memory, Address container, StructValue? last)
+    public override Result<StructValue> Read(IMemory memory, Address container, StructValue? last)
     {
         if (_members is null)
         {
@@ -105,7 +105,7 @@ file sealed class StructAccess(
         return _members.Read(memory, container + Property.Offset, last);
     }
 
-    public override Result<Container> Step(IMemoryReader memory, Address container)
+    public override Result<Container> Step(IMemory memory, Address container)
     {
         return new Container(container + Property.Offset, _structType);
     }
@@ -147,7 +147,7 @@ file sealed class StructMembers
         return new StructMembers(typeName, [.. ordered.Select(static member => member.Name)], accesses);
     }
 
-    public Result<StructValue> Read(IMemoryReader memory, Address structAddress, StructValue? last)
+    public Result<StructValue> Read(IMemory memory, Address structAddress, StructValue? last)
     {
         // Pass on the boxes of last only when it comes from this struct type, because a class change can bring another struct.
         var lastValues = last is not null && ReferenceEquals(last.Names, _names) ? last.Values : null;

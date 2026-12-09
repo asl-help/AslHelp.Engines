@@ -21,7 +21,7 @@ namespace AslHelp.Engines.Unreal.Structs;
 ///     is <see langword="null"/>.
 /// </exception>
 public sealed class StructReader(
-    IMemoryReader memory,
+    IMemory memory,
     ObjectReader objectReader,
     StructLayout structLayout,
     ChildLayout childLayout)
@@ -30,7 +30,7 @@ public sealed class StructReader(
     private const int MaxDepth = 64;
 
     private readonly ChildLayout _childLayout = childLayout ?? throw new ArgumentNullException(nameof(childLayout));
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
     private readonly ObjectReader _objectReader = objectReader ?? throw new ArgumentNullException(nameof(objectReader));
     private readonly StructLayout _structLayout = structLayout ?? throw new ArgumentNullException(nameof(structLayout));
 

@@ -42,5 +42,5 @@ internal abstract class CollectionAccess(
     /// <returns>
     ///     The address of the element, <see cref="Address.Zero"/> for a key that a set doesn't have or a failure.
     /// </returns>
-    public abstract Result<Address> FindElement(IMemoryReader memory, Address container, ElementKey key);
+    public abstract Result<Address> FindElement(IMemory memory, Address container, ElementKey key);
 }

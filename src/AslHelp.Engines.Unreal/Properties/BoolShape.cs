@@ -58,7 +58,7 @@ internal sealed class BoolShape
     /// <returns>
     ///     The access or a failure when the mask doesn't read or a 4-byte mask doesn't have a bit or has bits in more than 1 byte.
     /// </returns>
-    public Result<PropertyAccess> Bind(IMemoryReader memory, UnrealProperty property)
+    public Result<PropertyAccess> Bind(IMemory memory, UnrealProperty property)
     {
         return _bitMaskOffset is { } bitMaskOffset
             ? BindBitMask(memory, property, bitMaskOffset)
@@ -67,7 +67,7 @@ internal sealed class BoolShape
 
     // Test the byte of the 4-byte mask that has the bit, because a bool owns 1 bit of the word.
     // Read the mask as raw bytes, so the byte with the bit sits at the same offset as in the value in either byte order.
-    private static Result<PropertyAccess> BindBitMask(IMemoryReader memory, UnrealProperty property, int bitMaskOffset)
+    private static Result<PropertyAccess> BindBitMask(IMemory memory, UnrealProperty property, int bitMaskOffset)
     {
         var address = property.Address + bitMaskOffset;
         Span<byte> mask = stackalloc byte[sizeof(uint)];
@@ -92,13 +92,13 @@ internal sealed class BoolShape
         // Fail a mask without a bit or with bits in 2 bytes, because the bit of a real bool is in 1 byte and the offset of the mask is wrong then.
         if (bytesWithBits != 1)
         {
-            return ValueError.BoolMaskInvalid(property.Name, address, LayoutBytes.Read<uint>(mask, memory.Layout.ByteOrder), bitMaskOffset);
+            return ValueError.BoolMaskInvalid(property.Name, address, memory.Layout.Read<uint>(mask), bitMaskOffset);
         }
 
         return new BoolAccess(property, byteOffset, mask[byteOffset]);
     }
 
-    private Result<PropertyAccess> BindByteMask(IMemoryReader memory, UnrealProperty property)
+    private Result<PropertyAccess> BindByteMask(IMemory memory, UnrealProperty property)
     {
         var byteOffsetAddress = property.Address + _byteOffsetOffset;
 
@@ -129,7 +129,7 @@ file sealed class BoolAccess(
     private readonly int _byteOffset = byteOffset;
     private readonly byte _fieldMask = fieldMask;
 
-    public override Result<bool> Read(IMemoryReader memory, Address container, bool last)
+    public override Result<bool> Read(IMemory memory, Address container, bool last)
     {
         var address = container + Property.Offset + _byteOffset;
 

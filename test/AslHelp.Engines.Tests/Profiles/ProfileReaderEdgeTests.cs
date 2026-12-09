@@ -222,9 +222,10 @@ public sealed class ProfileReaderEdgeTests
         Assert.That(SingleDocument.Read(json, Map).UnwrapErr().Message, Is.EqualTo("The profile has the unknown keys Key."));
     }
 
-    // An offset reads from a JSON integer or from a 0x hex string with digits in either case, also with leading zeros.
+    // An offset reads from a JSON integer or from a 0x hex string with the prefix and the digits in either case, also with leading zeros.
     [TestCase("16", 16)]
     [TestCase("\"0x10\"", 16)]
+    [TestCase("\"0X10\"", 16)]
     [TestCase("\"0xaBc\"", 0xABC)]
     [TestCase("\"0x0000000000000010\"", 16)]
     [TestCase("\"0x7FFFFFFF\"", int.MaxValue)]
@@ -246,7 +247,6 @@ public sealed class ProfileReaderEdgeTests
     [TestCase("\"0x80000000\"")]
     [TestCase("\"0xZZ\"")]
     [TestCase("\"0x\"")]
-    [TestCase("\"0X10\"")]
     [TestCase("\" 0x10\"")]
     [TestCase("\"16\"")]
     [TestCase("\"-0x10\"")]

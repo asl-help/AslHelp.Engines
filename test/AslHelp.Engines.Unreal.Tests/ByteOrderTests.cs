@@ -27,7 +27,7 @@ public sealed class ByteOrderTests(
     [SetUp]
     public void SetUp()
     {
-        _memory = new FakeMemory { Layout = new MemoryLayout(sizeof(uint), order) };
+        _memory = new FakeMemory { Layout = new MemoryLayout<uint>(order) };
     }
 
     // 3 ints right after each other read in 1 read, with each int in the byte order of the game.

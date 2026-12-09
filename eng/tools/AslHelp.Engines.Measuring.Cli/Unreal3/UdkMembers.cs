@@ -110,7 +110,7 @@ internal sealed class UdkMembers
     private const int UnknownOffset = -1;
 
     private readonly int _indexOffset;
-    private readonly IMemoryReader _memory;
+    private readonly IMemory _memory;
     private readonly INameTable _names;
     private readonly ILookup<string?, Address> _objectsByBaseName;
     private readonly Dictionary<string, int> _offsets;
@@ -130,7 +130,7 @@ internal sealed class UdkMembers
     /// <param name="offsets">The offsets found so far.</param>
     /// <param name="unmeasured">The reasons for the members that were not found.</param>
     private UdkMembers(
-        IMemoryReader memory,
+        IMemory memory,
         UdkNameArray names,
         UdkObjectArray objects,
         int nameOffset,
@@ -163,7 +163,7 @@ internal sealed class UdkMembers
     ///     or a failure when the name, class or outer offset was not found or a class of the super chain does not exist.
     /// </returns>
     public static Result<UdkMeasuredObjects> Measure(
-        IMemoryReader memory,
+        IMemory memory,
         UdkNameArray names,
         UdkObjectArray objects,
         Dictionary<string, int> offsets,
@@ -206,7 +206,7 @@ internal sealed class UdkMembers
         return [.. items.TakeWhile(static item => item.IsOk).Select(static item => item.Value)];
     }
 
-    private static Result<int> FindNameOffset(IMemoryReader memory, UdkNameArray names, UdkObjectArray objects)
+    private static Result<int> FindNameOffset(IMemory memory, UdkNameArray names, UdkObjectArray objects)
     {
         var sample = ReadableItems(objects.Array.Read(SampleLength)).FindAll(static obj => obj != Address.Zero);
         int best = UnknownOffset;

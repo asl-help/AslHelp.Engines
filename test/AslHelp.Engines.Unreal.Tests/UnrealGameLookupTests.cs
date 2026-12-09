@@ -14,10 +14,10 @@ public sealed class UnrealGameLookupTests(
     // Starts every address above the signed 4-byte range on x86 and above 4 GB on x64, so a 4-byte or sign-extended pointer read fails.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000), "uproperty"),
-        new(MemoryLayout.X86, new Address(0x8000_0000), "ffield"),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), "uproperty"),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), "ffield"),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), "uproperty"),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), "ffield"),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), "uproperty"),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), "ffield"),
     ];
 
     private FakeGame _fakeGame = null!;

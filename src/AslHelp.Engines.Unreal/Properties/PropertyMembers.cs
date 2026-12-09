@@ -17,7 +17,7 @@ internal static class PropertyMembers
     /// <returns>
     ///     The number of elements or a failure with the property and the failed read.
     /// </returns>
-    public static Result<int> ReadArrayDim(IMemoryReader memory, Address prop, PropertyLayout layout)
+    public static Result<int> ReadArrayDim(IMemory memory, Address prop, PropertyLayout layout)
     {
         var address = prop + layout.ArrayDim;
 
@@ -35,7 +35,7 @@ internal static class PropertyMembers
     /// <returns>
     ///     The size or a failure with the property and the failed read.
     /// </returns>
-    public static Result<int> ReadElementSize(IMemoryReader memory, Address prop, PropertyLayout layout)
+    public static Result<int> ReadElementSize(IMemory memory, Address prop, PropertyLayout layout)
     {
         var address = prop + layout.ElementSize;
 
@@ -53,7 +53,7 @@ internal static class PropertyMembers
     /// <returns>
     ///     The position or a failure with the property and the failed read.
     /// </returns>
-    public static Result<int> ReadOffset(IMemoryReader memory, Address prop, PropertyLayout layout)
+    public static Result<int> ReadOffset(IMemory memory, Address prop, PropertyLayout layout)
     {
         var address = prop + layout.Offset;
 

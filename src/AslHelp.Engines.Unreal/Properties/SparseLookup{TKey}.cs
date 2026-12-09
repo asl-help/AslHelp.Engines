@@ -36,7 +36,7 @@ internal sealed class SparseLookup<TKey>(
     /// <returns>
     ///     The address of the slot, <see cref="Address.Zero"/> when the key isn't in a used slot or a failure when a read fails.
     /// </returns>
-    public Result<Address> Find(IMemoryReader memory, Address container, TKey key)
+    public Result<Address> Find(IMemory memory, Address container, TKey key)
     {
         if (!_sparseArray.ReadSlots(memory, container).TryUnwrap(out var slots, out var error)
             || !_keyAccess.FindUsed(memory, _sparseArray, slots.Data, slots.SlotCount, SlotSize, key).TryUnwrap(out int slot, out error))

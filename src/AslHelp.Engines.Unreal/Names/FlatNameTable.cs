@@ -22,7 +22,7 @@ namespace AslHelp.Engines.Unreal.Names;
 ///     <paramref name="memory"/> or <paramref name="layout"/> is <see langword="null"/>.
 /// </exception>
 public sealed class FlatNameTable(
-    IMemoryReader memory,
+    IMemory memory,
     Address array,
     NameEntryLayout layout) : INameTable
 {
@@ -32,7 +32,7 @@ public sealed class FlatNameTable(
     private readonly Address _array = array;
     private readonly Dictionary<int, string> _cache = [];
     private readonly NameEntryLayout _layout = layout ?? throw new ArgumentNullException(nameof(layout));
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
 
     /// <summary>
     ///     Reads the name with <paramref name="id"/>.

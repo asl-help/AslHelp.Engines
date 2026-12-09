@@ -29,7 +29,7 @@ public sealed class UnrealGame
     private readonly Dictionary<string, IMemberPath> _subsystems = [];
 
     private UnrealGame(
-        IMemoryReader memory,
+        IMemory memory,
         ObjectReader objectReader,
         IPropertyReader propertyReader,
         IObjectItemArray objectArray,
@@ -69,7 +69,7 @@ public sealed class UnrealGame
     /// <summary>
     ///     Gets the memory of the game.
     /// </summary>
-    internal IMemoryReader Memory { get; }
+    internal IMemory Memory { get; }
 
     /// <summary>
     ///     Gets the object array.
@@ -115,7 +115,7 @@ public sealed class UnrealGame
     ///     <paramref name="memory"/>, <paramref name="module"/> or <paramref name="profile"/> is <see langword="null"/>.
     /// </exception>
     public static Result<UnrealGame> Attach(
-        IMemoryReader memory,
+        IMemory memory,
         MemoryModule module,
         UnrealProfile profile,
         Logger? logger = null)

@@ -97,7 +97,7 @@ file sealed class ArrayElements(
 
     public int Stride { get; } = stride;
 
-    public override Result<Address> FindElement(IMemoryReader memory, Address container, ElementKey key)
+    public override Result<Address> FindElement(IMemory memory, Address container, ElementKey key)
     {
         if (!key.As<int>(this, Property.Name).TryUnwrap(out int index, out var error)
             || !ReadCount(memory, container).TryUnwrap(out int count, out error))
@@ -116,13 +116,13 @@ file sealed class ArrayElements(
     }
 
     // Read the number of elements and fail a count below 0.
-    public Result<int> ReadCount(IMemoryReader memory, Address container)
+    public Result<int> ReadCount(IMemory memory, Address container)
     {
         return Count.Read(memory, container, 0);
     }
 
     // Read the pointer to the elements and fail a pointer of 0 when the array has elements.
-    public Result<Address> ReadData(IMemoryReader memory, Address container, int count)
+    public Result<Address> ReadData(IMemory memory, Address container, int count)
     {
         var address = container + Property.Offset + _layout.Data;
 
@@ -141,7 +141,7 @@ file sealed class ArrayCount(
 {
     private readonly ArrayPropertyLayout _layout = layout;
 
-    public override Result<int> Read(IMemoryReader memory, Address container, int last)
+    public override Result<int> Read(IMemory memory, Address container, int last)
     {
         var address = container + Property.Offset + _layout.Count;
 
@@ -163,7 +163,7 @@ file sealed class ArrayValueAccess<T>(
     private readonly ValueAccess<T> _element = element;
     private readonly ArrayElements _elements = elements;
 
-    public override Result<T[]> Read(IMemoryReader memory, Address container, T[]? last)
+    public override Result<T[]> Read(IMemory memory, Address container, T[]? last)
     {
         if (!_elements.ReadCount(memory, container).TryUnwrap(out int count, out var error))
         {
@@ -187,7 +187,7 @@ file sealed class ArrayValueAccess<T>(
             : error;
     }
 
-    public override Result<Container> Step(IMemoryReader memory, Address container)
+    public override Result<Container> Step(IMemory memory, Address container)
     {
         return new Container(container, null, _elements);
     }

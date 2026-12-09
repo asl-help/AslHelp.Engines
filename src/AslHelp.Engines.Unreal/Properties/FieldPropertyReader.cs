@@ -24,7 +24,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     <paramref name="classLayout"/> or <paramref name="propertyLayout"/> is <see langword="null"/>.
 /// </exception>
 internal sealed class FieldPropertyReader(
-    IMemoryReader memory,
+    IMemory memory,
     INameTable nameTable,
     FieldStructLayout structLayout,
     FieldPropertyLayout fieldLayout,
@@ -35,7 +35,7 @@ internal sealed class FieldPropertyReader(
 
     private readonly FieldClassLayout _classLayout = classLayout ?? throw new ArgumentNullException(nameof(classLayout));
     private readonly FieldPropertyLayout _fieldLayout = fieldLayout ?? throw new ArgumentNullException(nameof(fieldLayout));
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
     private readonly INameTable _nameTable = nameTable ?? throw new ArgumentNullException(nameof(nameTable));
     private readonly PropertyLayout _propertyLayout = propertyLayout ?? throw new ArgumentNullException(nameof(propertyLayout));
     private readonly FieldStructLayout _structLayout = structLayout ?? throw new ArgumentNullException(nameof(structLayout));

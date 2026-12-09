@@ -711,7 +711,7 @@ internal sealed class FakeGame
     /// </returns>
     public static string RouteFailures(MemoryLocator locator)
     {
-        BufferMemory memory = new(new Address(0x1_0000), new byte[0x100], MemoryLayout.X64);
+        BufferMemory memory = new(new Address(0x1_0000), new byte[0x100], MemoryLayouts.X64);
 
         return locator.Locate(memory, new MemoryModule(ModuleName, null, memory.Range)).UnwrapErr().Message;
     }

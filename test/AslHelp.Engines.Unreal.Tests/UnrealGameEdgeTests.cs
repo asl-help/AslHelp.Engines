@@ -16,8 +16,8 @@ public sealed class UnrealGameEdgeTests(
     // Starts every address above the signed 4-byte range on x86 and above 4 GB on x64, so an operand read as signed misses.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000)),
     ];
 
     private static readonly byte[] _gEngineCode = [0xE1, 0xE2, 0xE3];

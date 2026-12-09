@@ -85,7 +85,7 @@ internal sealed class FakeProfile(
     /// </returns>
     public static string RouteFailures(MemoryLocator locator)
     {
-        BufferMemory memory = new(new Address(0x1000), new byte[0x100], MemoryLayout.X86);
+        BufferMemory memory = new(new Address(0x1000), new byte[0x100], MemoryLayouts.X86);
 
         return locator.Locate(memory, new MemoryModule("fake.exe", null, memory.Range)).UnwrapErr().Message;
     }

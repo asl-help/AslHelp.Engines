@@ -17,7 +17,7 @@ internal sealed class ChunkedObjectArray : IObjectItemArray
     private readonly Address _array;
     private readonly ObjectItemLayout _item;
     private readonly ChunkedObjectArrayLayout _layout;
-    private readonly IMemoryReader _memory;
+    private readonly IMemory _memory;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ChunkedObjectArray"/> class.
@@ -34,7 +34,7 @@ internal sealed class ChunkedObjectArray : IObjectItemArray
     ///     A pointer at the object offset of <paramref name="item"/> doesn't fit in the item.
     ///     The item is larger than 1024 bytes.
     /// </exception>
-    public ChunkedObjectArray(IMemoryReader memory, Address array, ChunkedObjectArrayLayout layout, ObjectItemLayout item)
+    public ChunkedObjectArray(IMemory memory, Address array, ChunkedObjectArrayLayout layout, ObjectItemLayout item)
     {
         _memory = memory ?? throw new ArgumentNullException(nameof(memory));
         _layout = layout ?? throw new ArgumentNullException(nameof(layout));

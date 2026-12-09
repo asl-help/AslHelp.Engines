@@ -135,7 +135,7 @@ public sealed class UdkSectionsTests
     {
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(UdkSections.Arrays([], MemoryLayout.X86, Least, Most), Is.Empty);
+            Assert.That(UdkSections.Arrays([], MemoryLayouts.X86, Least, Most), Is.Empty);
             Assert.That(Arrays([]), Is.Empty);
         }
     }
@@ -159,9 +159,9 @@ public sealed class UdkSectionsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(UdkSections.Pointers([new UdkSection(Rva, bytes)], MemoryLayout.X86).Count(), Is.EqualTo(1));
-            Assert.That(UdkSections.Pointers([new UdkSection(Rva, bytes)], MemoryLayout.X64), Is.Empty);
-            Assert.That(UdkSections.Pointers([new UdkSection(Rva, new byte[3])], MemoryLayout.X86), Is.Empty);
+            Assert.That(UdkSections.Pointers([new UdkSection(Rva, bytes)], MemoryLayouts.X86).Count(), Is.EqualTo(1));
+            Assert.That(UdkSections.Pointers([new UdkSection(Rva, bytes)], MemoryLayouts.X64), Is.Empty);
+            Assert.That(UdkSections.Pointers([new UdkSection(Rva, new byte[3])], MemoryLayouts.X86), Is.Empty);
         }
     }
 
@@ -174,7 +174,7 @@ public sealed class UdkSectionsTests
 
         (uint, Address)[] expected = [(Rva, new Address(0xF000_0000))];
 
-        Assert.That(UdkSections.Pointers([new UdkSection(Rva, bytes)], MemoryLayout.X86), Is.EqualTo(expected));
+        Assert.That(UdkSections.Pointers([new UdkSection(Rva, bytes)], MemoryLayouts.X86), Is.EqualTo(expected));
     }
 
     // The sections of a real PE file come back without its code, each at the RVA of the section table.
@@ -295,7 +295,7 @@ public sealed class UdkSectionsTests
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(16), Least);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(20), Least);
 
-        var found = UdkSections.Arrays([new UdkSection(Rva, bytes)], MemoryLayout.X64, Least, Most).ToList();
+        var found = UdkSections.Arrays([new UdkSection(Rva, bytes)], MemoryLayouts.X64, Least, Most).ToList();
 
         (uint, Address, int)[] expected = [(Rva + 8, data, Least)];
 
@@ -311,7 +311,7 @@ public sealed class UdkSectionsTests
         byte[] second = new byte[4];
         BinaryPrimitives.WriteUInt32LittleEndian(second, 0x5678);
 
-        var pointers = UdkSections.Pointers([new UdkSection(Rva, first), new UdkSection(0x2000, second)], MemoryLayout.X86);
+        var pointers = UdkSections.Pointers([new UdkSection(Rva, first), new UdkSection(0x2000, second)], MemoryLayouts.X86);
 
         (uint, Address)[] expected = [(Rva + 4, new Address(0x1234)), (0x2000u, new Address(0x5678))];
 
@@ -320,7 +320,7 @@ public sealed class UdkSectionsTests
 
     private static IEnumerable<(uint Rva, Address Data, int Count)> Arrays(byte[] bytes)
     {
-        return UdkSections.Arrays([new UdkSection(Rva, bytes)], MemoryLayout.X86, Least, Most);
+        return UdkSections.Arrays([new UdkSection(Rva, bytes)], MemoryLayouts.X86, Least, Most);
     }
 
     private static byte[] Filled(int length)

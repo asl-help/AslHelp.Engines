@@ -16,7 +16,7 @@ internal sealed class ItemObjectArray : IObjectItemArray
     private readonly Address _array;
     private readonly ObjectItemLayout _item;
     private readonly ItemObjectArrayLayout _layout;
-    private readonly IMemoryReader _memory;
+    private readonly IMemory _memory;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="ItemObjectArray"/> class.
@@ -32,7 +32,7 @@ internal sealed class ItemObjectArray : IObjectItemArray
     ///     A pointer at the object offset of <paramref name="item"/> doesn't fit in the item.
     ///     The item is larger than 1024 bytes.
     /// </exception>
-    public ItemObjectArray(IMemoryReader memory, Address array, ItemObjectArrayLayout layout, ObjectItemLayout item)
+    public ItemObjectArray(IMemory memory, Address array, ItemObjectArrayLayout layout, ObjectItemLayout item)
     {
         _memory = memory ?? throw new ArgumentNullException(nameof(memory));
         _layout = layout ?? throw new ArgumentNullException(nameof(layout));

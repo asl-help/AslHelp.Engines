@@ -153,7 +153,7 @@ public sealed class CommandLineProfilesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(await LocateAsync("engine-1.0.json", builder, MemoryLayout.X64), Is.EqualTo(_globalAddress));
+            Assert.That(await LocateAsync("engine-1.0.json", builder, MemoryLayouts.X64), Is.EqualTo(_globalAddress));
         }
     }
 
@@ -168,7 +168,7 @@ public sealed class CommandLineProfilesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(code, Is.Zero, _error.ToString());
-            Assert.That(await LocateAsync("engine-1.0.json", builder, MemoryLayout.X86), Is.EqualTo(_globalAddress));
+            Assert.That(await LocateAsync("engine-1.0.json", builder, MemoryLayouts.X86), Is.EqualTo(_globalAddress));
         }
     }
 
@@ -189,7 +189,7 @@ public sealed class CommandLineProfilesTests
         {
             Assert.That(code, Is.Zero, _error.ToString());
             Assert.That(profile, Does.Contain("\"forward\": \"8B ?? ???????? FC FC FC FC C3\""));
-            Assert.That(await LocateAsync("engine-1.0.json", builder, MemoryLayout.X86), Is.EqualTo(_globalAddress));
+            Assert.That(await LocateAsync("engine-1.0.json", builder, MemoryLayouts.X86), Is.EqualTo(_globalAddress));
         }
     }
 
@@ -325,7 +325,7 @@ public sealed class CommandLineProfilesTests
         {
             Assert.That(code, Is.Zero, _error.ToString());
             Assert.That(
-                await LocateAsync("engine-1.0.json", builder, MemoryLayout.X64, CodeRva),
+                await LocateAsync("engine-1.0.json", builder, MemoryLayouts.X64, CodeRva),
                 Is.EqualTo(new Address(CodeBuilder.DefaultBase + await ReachedAsync())));
         }
     }
@@ -342,7 +342,7 @@ public sealed class CommandLineProfilesTests
         {
             Assert.That(code, Is.Zero, _error.ToString());
             Assert.That(
-                await LocateAsync("engine-1.0.json", builder, MemoryLayout.X86),
+                await LocateAsync("engine-1.0.json", builder, MemoryLayouts.X86),
                 Is.EqualTo(new Address(CodeBuilder.DefaultBase + await ReachedAsync())));
         }
     }

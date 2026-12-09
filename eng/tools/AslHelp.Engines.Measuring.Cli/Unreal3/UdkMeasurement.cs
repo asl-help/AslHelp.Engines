@@ -31,7 +31,7 @@ internal static class UdkMeasurement
     ///     2 arrays with different data fit or the fixture value does not read as 1337 through the offsets found.
     /// </returns>
     public static Result<PlayerMeasurement> Measure(
-        IMemoryReader memory,
+        IMemory memory,
         Address moduleBase,
         IReadOnlyList<UdkSection> sections,
         IReadOnlyDictionary<string, UdkTarget> targets,
@@ -146,7 +146,7 @@ internal static class UdkMeasurement
     ///     The RVAs in the order of <paramref name="sections"/>.
     /// </returns>
     private static List<uint> FindSlots(
-        IMemoryReader memory,
+        IMemory memory,
         IReadOnlyList<UdkSection> sections,
         ObjectReader reader,
         HashSet<Address> known,

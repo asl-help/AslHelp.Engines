@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Added
+- Added `UnrealTarget.Unreal3` and `UnrealTarget.Unreal4`, the engine values of the profile documents, for a `ProfileTarget` that isn't built by `Detect`.
+
 ### Changed
 - Bumped AslHelp.Logging, AslHelp.Options and AslHelp.Results to 1.0.0-preview.1.
 - Bumped AslHelp.Memory to 1.0.0-preview.2.

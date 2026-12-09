@@ -17,12 +17,12 @@ public static class UnrealTarget
     /// <summary>
     ///     The value of <c>engine</c> in the documents of Unreal Engine 3.
     /// </summary>
-    internal const string Unreal3 = "unreal3";
+    public const string Unreal3 = "unreal3";
 
     /// <summary>
     ///     The value of <c>engine</c> in the documents of Unreal Engine 4 and 5.
     /// </summary>
-    internal const string Unreal4 = "unreal4";
+    public const string Unreal4 = "unreal4";
 
     private const string ReleaseMarker = "Release-";
 
@@ -55,8 +55,8 @@ public static class UnrealTarget
     ///     </para>
     ///     <para>
     ///         The shipped documents only cover those 2 layouts, so any other layout fails, even an equal layout that isn't the same instance.
-    ///         For a game with another layout, add its document to the catalog, build the <see cref="ProfileTarget"/> with the key of the document
-    ///         and pass the profile that <see cref="ProfileCatalog{TProfile}.Select"/> picks to <see cref="UnrealGame.Attach"/>.
+    ///         For a game with another layout, add its document to the catalog, build the <see cref="ProfileTarget"/>
+    ///         with <see cref="Unreal3"/> or <see cref="Unreal4"/> and the key of the document and pass the profile that <see cref="ProfileCatalog{TProfile}.Select"/> picks to <see cref="UnrealGame.Attach"/>.
     ///     </para>
     /// </remarks>
     /// <param name="memory">The memory of the game, for its layout.</param>

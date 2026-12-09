@@ -20,7 +20,7 @@ namespace AslHelp.Engines.Unreal.Names;
 ///     <paramref name="memory"/> or <paramref name="layout"/> is <see langword="null"/>.
 /// </exception>
 internal sealed class IndirectNameTable(
-    IMemoryReader memory,
+    IMemory memory,
     Address table,
     NameEntryLayout layout) : INameTable
 {
@@ -35,7 +35,7 @@ internal sealed class IndirectNameTable(
 
     private readonly Dictionary<int, string> _cache = [];
     private readonly NameEntryLayout _layout = layout ?? throw new ArgumentNullException(nameof(layout));
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
     private readonly Address _table = table;
 
     /// <summary>

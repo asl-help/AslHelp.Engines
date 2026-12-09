@@ -52,7 +52,7 @@ internal static class UdkFixtureCheck
     ///     or a failure when Children, Next or Offset was not found, the class, the spawned object or the field does not exist,
     ///     the fields, the offset of the field or the value do not read or the value is not <see cref="ExpectedValue"/>.
     /// </returns>
-    public static Result<UdkFixture> Run(IMemoryReader memory, UdkMeasuredObjects measured, IReadOnlyDictionary<string, int> offsets, ILogger logger)
+    public static Result<UdkFixture> Run(IMemory memory, UdkMeasuredObjects measured, IReadOnlyDictionary<string, int> offsets, ILogger logger)
     {
         foreach (string member in (string[])[UdkMembers.Children, UdkMembers.Next, UdkMembers.Offset])
         {

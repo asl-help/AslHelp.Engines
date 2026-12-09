@@ -123,7 +123,7 @@ file sealed class MapElements<TKey>(
 
     public SparseArray SparseArray { get; } = sparseArray;
 
-    public override Result<Address> FindElement(IMemoryReader memory, Address container, ElementKey key)
+    public override Result<Address> FindElement(IMemory memory, Address container, ElementKey key)
     {
         if (!key.As<TKey>(this, Property.Name).TryUnwrap(out var value, out var error)
             || !Lookup.Find(memory, container, value).TryUnwrap(out var slot, out error))
@@ -147,7 +147,7 @@ file sealed class MapValueAccess<TKey, TValue>(
     private readonly Dictionary<TKey, TValue> _pairs = [];
     private TKey[] _keys = [];
 
-    public override Result<Dictionary<TKey, TValue>> Read(IMemoryReader memory, Address container, Dictionary<TKey, TValue>? last)
+    public override Result<Dictionary<TKey, TValue>> Read(IMemory memory, Address container, Dictionary<TKey, TValue>? last)
     {
         var sparseArray = elements.SparseArray;
 
@@ -193,7 +193,7 @@ file sealed class MapValueAccess<TKey, TValue>(
         return last is not null && SamePairs(last) ? last : [with(_pairs)];
     }
 
-    public override Result<Container> Step(IMemoryReader memory, Address container)
+    public override Result<Container> Step(IMemory memory, Address container)
     {
         return new Container(container, null, elements);
     }

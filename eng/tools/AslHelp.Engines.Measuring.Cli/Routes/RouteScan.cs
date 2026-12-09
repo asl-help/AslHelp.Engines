@@ -123,7 +123,7 @@ internal static class RouteScan
             }
         }
 
-        return MemoryScan.ScanBuffer(bytes, pattern).Any();
+        return AobScan.Buffer(bytes, [ScanStep.Forward(pattern)]).Any();
     }
 
     /// <summary>
@@ -260,7 +260,7 @@ internal static class RouteScan
 
         try
         {
-            foreach (int match in MemoryScan.ScanBuffer(part.Bytes, pattern))
+            foreach (int match in AobScan.Buffer(part.Bytes, [ScanStep.Forward(pattern)]))
             {
                 // Create the decoder at the 1st match, because most parts don't have one.
                 reader ??= new MemoryCodeReader(part.Bytes);

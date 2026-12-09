@@ -52,7 +52,7 @@ internal abstract class PropertyShape
     ///     The property reader.
     /// </returns>
     public abstract IPropertyReader Create(
-        IMemoryReader memory,
+        IMemory memory,
         INameTable nameTable,
         ObjectReader objectReader,
         StructReader structReader);
@@ -70,7 +70,7 @@ file sealed class FieldPropertyShape(
     private readonly FieldStructLayout _structLayout = structLayout;
 
     public override IPropertyReader Create(
-        IMemoryReader memory,
+        IMemory memory,
         INameTable nameTable,
         ObjectReader objectReader,
         StructReader structReader)
@@ -85,7 +85,7 @@ file sealed class ObjectPropertyShape(
     private readonly PropertyLayout _propertyLayout = propertyLayout;
 
     public override IPropertyReader Create(
-        IMemoryReader memory,
+        IMemory memory,
         INameTable nameTable,
         ObjectReader objectReader,
         StructReader structReader)

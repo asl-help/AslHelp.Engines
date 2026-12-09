@@ -19,7 +19,7 @@ namespace AslHelp.Engines.Unreal.Objects;
 ///     <paramref name="memory"/> or <paramref name="layout"/> is <see langword="null"/>.
 /// </exception>
 internal sealed class IndirectObjectArray(
-    IMemoryReader memory,
+    IMemory memory,
     Address array,
     IndirectObjectArrayLayout layout) : IObjectItemArray
 {
@@ -31,7 +31,7 @@ internal sealed class IndirectObjectArray(
 
     private readonly Address _array = array;
     private readonly IndirectObjectArrayLayout _layout = layout ?? throw new ArgumentNullException(nameof(layout));
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
 
     // Create the item of 1 pointer once, because a search reads the array on every tick.
     private readonly ObjectItemLayout _pointerItem = new(0, memory.Layout.PointerSize);

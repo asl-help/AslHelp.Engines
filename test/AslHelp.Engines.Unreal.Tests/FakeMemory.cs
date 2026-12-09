@@ -17,7 +17,7 @@ namespace AslHelp.Engines.Unreal.Tests;
 /// <remarks>
 ///     A read succeeds only when all its bytes sit in 1 block, because a real read fails past the end of committed memory.
 /// </remarks>
-internal sealed class FakeMemory : IMemoryReader
+internal sealed class FakeMemory : IMemory
 {
     private const int EntriesOffset = 0x1000;
     private const int EntrySpacing = 0x100;
@@ -30,7 +30,7 @@ internal sealed class FakeMemory : IMemoryReader
     private readonly Dictionary<Address, int> _readsAt = [];
 
     /// <inheritdoc/>
-    public MemoryLayout Layout { get; init; } = MemoryLayout.X86;
+    public MemoryLayout Layout { get; init; } = MemoryLayouts.X86;
 
     /// <summary>
     ///     Gets the number of reads so far.

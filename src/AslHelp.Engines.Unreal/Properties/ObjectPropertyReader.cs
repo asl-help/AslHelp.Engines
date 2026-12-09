@@ -22,7 +22,7 @@ namespace AslHelp.Engines.Unreal.Properties;
 ///     is <see langword="null"/>.
 /// </exception>
 internal sealed class ObjectPropertyReader(
-    IMemoryReader memory,
+    IMemory memory,
     ObjectReader objectReader,
     StructReader structReader,
     PropertyLayout propertyLayout) : IPropertyReader
@@ -30,7 +30,7 @@ internal sealed class ObjectPropertyReader(
     // Use the name of UProperty, which every property class derives from.
     private const string PropertyClass = "Property";
 
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
     private readonly ObjectReader _objectReader = objectReader ?? throw new ArgumentNullException(nameof(objectReader));
     private readonly PropertyLayout _propertyLayout = propertyLayout ?? throw new ArgumentNullException(nameof(propertyLayout));
     private readonly StructReader _structReader = structReader ?? throw new ArgumentNullException(nameof(structReader));

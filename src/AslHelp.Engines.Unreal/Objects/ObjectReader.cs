@@ -19,12 +19,12 @@ namespace AslHelp.Engines.Unreal.Objects;
 ///     <paramref name="memory"/>, <paramref name="nameTable"/> or <paramref name="layout"/> is <see langword="null"/>.
 /// </exception>
 public sealed class ObjectReader(
-    IMemoryReader memory,
+    IMemory memory,
     INameTable nameTable,
     ObjectLayout layout)
 {
     private readonly ObjectLayout _layout = layout ?? throw new ArgumentNullException(nameof(layout));
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
     private readonly INameTable _nameTable = nameTable ?? throw new ArgumentNullException(nameof(nameTable));
 
     /// <summary>

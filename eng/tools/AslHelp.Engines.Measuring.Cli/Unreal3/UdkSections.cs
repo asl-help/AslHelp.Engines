@@ -23,7 +23,7 @@ internal static class UdkSections
     /// <returns>
     ///     The sections in file order or a failure when the file does not open or is not a PE file.
     /// </returns>
-    public static Result<IReadOnlyList<UdkSection>> Read(string executablePath, IMemoryReader memory, Address moduleBase)
+    public static Result<IReadOnlyList<UdkSection>> Read(string executablePath, IMemory memory, Address moduleBase)
     {
         if (!PeFile.Open(executablePath).TryUnwrap(out var reader, out var error))
         {
@@ -124,7 +124,7 @@ internal static class UdkSections
     /// <param name="memory">The memory of the process.</param>
     /// <param name="start">The address of the 1st byte.</param>
     /// <param name="bytes">The buffer, whose bytes stay 0 for a page that does not read.</param>
-    private static void ReadPages(IMemoryReader memory, Address start, byte[] bytes)
+    private static void ReadPages(IMemory memory, Address start, byte[] bytes)
     {
         for (int at = 0; at < bytes.Length; at += PageSize)
         {

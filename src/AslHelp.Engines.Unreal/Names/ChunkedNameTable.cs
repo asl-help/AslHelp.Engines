@@ -22,7 +22,7 @@ namespace AslHelp.Engines.Unreal.Names;
 ///     <paramref name="memory"/> is <see langword="null"/>.
 /// </exception>
 internal sealed class ChunkedNameTable(
-    IMemoryReader memory,
+    IMemory memory,
     Address pool) : INameTable
 {
     // Use the block index in the high 16 bits of an id, as FNameEntryHandle in the engine source does.
@@ -53,7 +53,7 @@ internal sealed class ChunkedNameTable(
     private const int WideBit = 1;
 
     private readonly Dictionary<int, string> _cache = [];
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
     private readonly Address _pool = pool;
 
     /// <summary>
@@ -169,8 +169,8 @@ internal sealed class ChunkedNameTable(
             return NameTableError.Unreadable(NameTableError.Member.Cursors, id, address, error);
         }
 
-        int current = LayoutBytes.Read<int>(cursors, _memory.Layout.ByteOrder);
-        int cursor = LayoutBytes.Read<int>(cursors.Slice(sizeof(int)), _memory.Layout.ByteOrder);
+        int current = _memory.Layout.Read<int>(cursors);
+        int cursor = _memory.Layout.Read<int>(cursors.Slice(sizeof(int)));
 
         if (block > current)
         {

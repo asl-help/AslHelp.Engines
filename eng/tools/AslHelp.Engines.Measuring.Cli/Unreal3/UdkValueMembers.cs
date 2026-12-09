@@ -70,14 +70,14 @@ internal sealed class UdkValueMembers
     private readonly Dictionary<string, Address> _fields;
     private readonly UdkFixture _fixture;
     private readonly UdkMeasuredObjects _measured;
-    private readonly IMemoryReader _memory;
+    private readonly IMemory _memory;
     private readonly UdkNameArray _names;
     private readonly Dictionary<string, int> _offsets;
     private readonly int _pointerSize;
     private readonly Dictionary<string, string> _unmeasured;
 
     private UdkValueMembers(
-        IMemoryReader memory,
+        IMemory memory,
         UdkNameArray names,
         UdkMeasuredObjects measured,
         UdkFixture fixture,
@@ -104,7 +104,7 @@ internal sealed class UdkValueMembers
     /// <param name="offsets">The offset of each member, by member, with Children, Next, Offset and ElementSize.</param>
     /// <param name="unmeasured">The reason for each member that was not found, by member.</param>
     public static void Measure(
-        IMemoryReader memory,
+        IMemory memory,
         UdkNameArray names,
         UdkMeasuredObjects measured,
         UdkFixture fixture,

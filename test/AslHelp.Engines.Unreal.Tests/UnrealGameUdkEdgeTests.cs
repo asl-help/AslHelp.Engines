@@ -21,7 +21,7 @@ public sealed class UnrealGameUdkEdgeTests
     [Test]
     public void Attach_EveryGlobalWithoutMatch_FailsWithGNames()
     {
-        FakeMemory memory = new() { Layout = MemoryLayout.X86 };
+        FakeMemory memory = new() { Layout = MemoryLayouts.X86 };
         memory.Add(_fakeGame.Module.Range.Start, new byte[0x1000]);
 
         Assert.That(

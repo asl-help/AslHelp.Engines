@@ -22,11 +22,11 @@ namespace AslHelp.Engines.Unreal.Objects;
 ///     <paramref name="memory"/> is <see langword="null"/>.
 /// </exception>
 public sealed class PointerObjectArray(
-    IMemoryReader memory,
+    IMemory memory,
     Address array) : IObjectArray, IObjectItemArray
 {
     private readonly Address _array = array;
-    private readonly IMemoryReader _memory = memory ?? throw new ArgumentNullException(nameof(memory));
+    private readonly IMemory _memory = memory ?? throw new ArgumentNullException(nameof(memory));
 
     // Create the item of 1 pointer once, because a search reads the array on every tick.
     private readonly ObjectItemLayout _pointerItem = new(0, memory.Layout.PointerSize);

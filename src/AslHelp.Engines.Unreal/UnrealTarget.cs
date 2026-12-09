@@ -58,7 +58,7 @@ public static class UnrealTarget
     ///     <paramref name="memory"/> or <paramref name="module"/> is <see langword="null"/>.
     /// </exception>
     public static Result<ProfileTarget> Detect(
-        IMemoryReader memory,
+        IMemory memory,
         MemoryModule module,
         string? version = null,
         UnrealConfiguration? configuration = null)
@@ -118,7 +118,7 @@ public static class UnrealTarget
     internal static Result<ProfileTarget> FromFileVersion(
         ModuleFileVersion? fileVersion,
         string moduleName,
-        byte pointerSize,
+        int pointerSize,
         string? version,
         UnrealConfiguration? configuration)
     {

@@ -100,7 +100,7 @@ internal sealed class MemberPath : IMemberPath
     /// <summary>
     ///     Gets the memory of the game.
     /// </summary>
-    public IMemoryReader Memory => _classReader.Memory;
+    public IMemory Memory => _classReader.Memory;
 
     /// <summary>
     ///     Gets the number of segments, the root and 1 per member, index or count hop.

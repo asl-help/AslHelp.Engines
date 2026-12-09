@@ -26,7 +26,7 @@ internal static class NameEntry
     ///     The text or a failure with the id, the entry and the failed read when <paramref name="entry"/> is <see cref="Address.Zero"/>,
     ///     a read fails, the entry has another id or the text goes past <paramref name="maxLength"/> chars without a terminator.
     /// </returns>
-    public static Result<string> Read(IMemoryReader memory, int id, Address entry, NameEntryLayout layout, int maxLength)
+    public static Result<string> Read(IMemory memory, int id, Address entry, NameEntryLayout layout, int maxLength)
     {
         if (entry == Address.Zero)
         {

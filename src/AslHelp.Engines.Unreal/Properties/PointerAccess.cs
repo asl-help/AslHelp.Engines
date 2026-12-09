@@ -21,7 +21,7 @@ internal abstract class PointerAccess(
     protected ClassReader ClassReader { get; } = classReader;
 
     /// <inheritdoc/>
-    public sealed override Result<Container> Step(IMemoryReader memory, Address container)
+    public sealed override Result<Container> Step(IMemory memory, Address container)
     {
         return Read(memory, container, Address.Zero).TryUnwrap(out var target, out var error)
             ? new Container(target, null)

@@ -25,13 +25,13 @@ internal sealed class FailedAccess(
     }
 
     /// <inheritdoc/>
-    public override Result<object?> ReadBoxed(IMemoryReader memory, Address container, object? last)
+    public override Result<object?> ReadBoxed(IMemory memory, Address container, object? last)
     {
         return _error;
     }
 
     /// <inheritdoc/>
-    public override Result<Container> Step(IMemoryReader memory, Address container)
+    public override Result<Container> Step(IMemory memory, Address container)
     {
         return _error;
     }

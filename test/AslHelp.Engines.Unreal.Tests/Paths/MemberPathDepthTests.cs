@@ -14,7 +14,7 @@ public sealed class MemberPathDepthTests
     [SetUp]
     public void SetUp()
     {
-        _fakeGame = new FakeGame(MemoryLayout.X64, new Address(0x7FF6_0000_0000), "ffield");
+        _fakeGame = new FakeGame(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), "ffield");
         _game = _fakeGame.Attach();
     }
 

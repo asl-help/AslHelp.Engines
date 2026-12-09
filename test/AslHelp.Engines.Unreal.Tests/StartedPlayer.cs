@@ -69,7 +69,7 @@ internal sealed class StartedPlayer : IDisposable
     ///     Warns about the new start, because the exit can hide a crash in that earlier test.
     /// </remarks>
     /// <param name="test">The test.</param>
-    public void Run(Action<IMemoryReader, MemoryModule> test)
+    public void Run(Action<IMemory, MemoryModule> test)
     {
         // Start again after a start that failed too, because that start left the player stopped.
         if (_stopped || _process.HasExited)

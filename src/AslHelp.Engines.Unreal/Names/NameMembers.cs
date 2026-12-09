@@ -36,7 +36,7 @@ internal static class NameMembers
     /// <returns>
     ///     The id and the number or the failed read.
     /// </returns>
-    public static Result<(int Id, int Number)> Read(IMemoryReader memory, Address address)
+    public static Result<(int Id, int Number)> Read(IMemory memory, Address address)
     {
         Span<byte> bytes = stackalloc byte[2 * sizeof(int)];
 
@@ -45,8 +45,8 @@ internal static class NameMembers
             return error;
         }
 
-        var order = memory.Layout.ByteOrder;
+        var layout = memory.Layout;
 
-        return (LayoutBytes.Read<int>(bytes, order), LayoutBytes.Read<int>(bytes.Slice(sizeof(int)), order));
+        return (layout.Read<int>(bytes), layout.Read<int>(bytes.Slice(sizeof(int))));
     }
 }

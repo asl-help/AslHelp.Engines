@@ -278,9 +278,9 @@ file sealed class SubsystemRoot(
 
             var pair = pairs.Slice(slot * stride, stride);
 
-            if (ObjectSlots.PointerAt(pair.Slice(0, pointerSize), memory.Layout.ByteOrder) == subsystemClass)
+            if (memory.Layout.ReadPointer(pair.Slice(0, pointerSize)) == subsystemClass)
             {
-                return ObjectSlots.PointerAt(pair.Slice(pointerSize, pointerSize), memory.Layout.ByteOrder);
+                return memory.Layout.ReadPointer(pair.Slice(pointerSize, pointerSize));
             }
         }
 

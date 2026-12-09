@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Changed
+- Bumped AslHelp.Logging, AslHelp.Options and AslHelp.Results to 1.0.0-preview.1.
+- Bumped AslHelp.Memory to 1.0.0-preview.2.
+- Changed the offsets of a profile document to take a hex string with an uppercase prefix, such as `"0X10"`, as AslHelp.Options 1.0.0-preview.1 reads it.
+- **Breaking:** Changed `UnrealGame.Attach`, `UnrealTarget.Detect` and the constructors of `ObjectReader`, `StructReader`, `FlatNameTable` and `PointerObjectArray` to take an `IMemory` instead of an `IMemoryReader`, because AslHelp.Memory renamed it.
+
 ## [1.0.0-preview.1] - 2026-12-02
 
 ### Added

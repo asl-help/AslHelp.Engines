@@ -43,7 +43,7 @@ internal abstract class ValueAccess<T>(
     /// <returns>
     ///     The index of the slot, -1 when no used slot has the value or a failure when a read fails.
     /// </returns>
-    public virtual Result<int> FindUsed(IMemoryReader memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, T value)
+    public virtual Result<int> FindUsed(IMemory memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, T value)
     {
         for (int slot = 0; slot < slotCount; slot++)
         {
@@ -78,7 +78,7 @@ internal abstract class ValueAccess<T>(
     /// <returns>
     ///     <see langword="true"/> when the value equals <paramref name="value"/> or a failure when the read fails.
     /// </returns>
-    public virtual Result<bool> Matches(IMemoryReader memory, Address container, T value)
+    public virtual Result<bool> Matches(IMemory memory, Address container, T value)
     {
         return Read(memory, container, value).TryUnwrap(out var read, out var error)
             ? EqualityComparer<T>.Default.Equals(read, value)
@@ -108,10 +108,10 @@ internal abstract class ValueAccess<T>(
     /// <returns>
     ///     The value or a failure.
     /// </returns>
-    public abstract Result<T> Read(IMemoryReader memory, Address container, T? last);
+    public abstract Result<T> Read(IMemory memory, Address container, T? last);
 
     /// <inheritdoc/>
-    public override Result<object?> ReadBoxed(IMemoryReader memory, Address container, object? last)
+    public override Result<object?> ReadBoxed(IMemory memory, Address container, object? last)
     {
         var lastValue = last is T kept ? kept : default;
 
@@ -137,7 +137,7 @@ internal abstract class ValueAccess<T>(
     /// <returns>
     ///     A success or the failure of the first element that doesn't read.
     /// </returns>
-    public virtual Result ReadMany(IMemoryReader memory, Address data, int stride, Span<T> values, ReadOnlySpan<T> last)
+    public virtual Result ReadMany(IMemory memory, Address data, int stride, Span<T> values, ReadOnlySpan<T> last)
     {
         for (int i = 0; i < values.Length; i++)
         {

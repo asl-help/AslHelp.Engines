@@ -11,13 +11,13 @@ namespace AslHelp.Engines.Measuring.Cli.Tests.Unreal3;
 /// <remarks>
 ///     A read succeeds only when all its bytes sit in 1 block, because a real read fails past the end of committed memory.
 /// </remarks>
-internal sealed class FakeMemory : IMemoryReader
+internal sealed class FakeMemory : IMemory
 {
     private readonly List<(Address Start, byte[] Bytes)> _blocks = [];
     private readonly Dictionary<Address, int> _reads = [];
 
     /// <inheritdoc/>
-    public MemoryLayout Layout => MemoryLayout.X86;
+    public MemoryLayout Layout => MemoryLayouts.X86;
 
     /// <summary>
     ///     Adds a block of readable bytes.

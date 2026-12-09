@@ -47,8 +47,8 @@ public sealed class UnrealGameTests(
     // so an operand read as signed or a pointer read as 4 bytes misses.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000)),
     ];
 
     private static readonly IndirectObjectArrayLayout _indirectLayout = new(0x0, 0x1000, 0x1004);

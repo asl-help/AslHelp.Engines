@@ -7,11 +7,11 @@
 
   <!-- AslHelp packages. -->
   <ItemGroup>
-    <PackageVersion Include="AslHelp.Logging" Version="0.1.0-preview.1" />
-    <PackageVersion Include="AslHelp.Memory" Version="1.0.0-preview.1" />
-    <PackageVersion Include="AslHelp.Memory.Remote" Version="1.0.0-preview.1" />
-    <PackageVersion Include="AslHelp.Options" Version="0.1.0-preview.1" />
-    <PackageVersion Include="AslHelp.Results" Version="0.1.0-preview.1" />
+    <PackageVersion Include="AslHelp.Logging" Version="1.0.0-preview.1" />
+    <PackageVersion Include="AslHelp.Memory" Version="1.0.0-preview.2" />
+    <PackageVersion Include="AslHelp.Memory.Remote" Version="1.0.0-preview.2" />
+    <PackageVersion Include="AslHelp.Options" Version="1.0.0-preview.1" />
+    <PackageVersion Include="AslHelp.Results" Version="1.0.0-preview.1" />
   </ItemGroup>
 
   <!-- Shared package versions. -->

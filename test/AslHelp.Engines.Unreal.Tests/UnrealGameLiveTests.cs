@@ -610,7 +610,7 @@ public sealed class UnrealGameLiveTests(
         WithPlayer((memory, module) => test(UnrealGame.Attach(memory, module, profile).Unwrap()));
     }
 
-    private void WithPlayer(Action<IMemoryReader, MemoryModule> test)
+    private void WithPlayer(Action<IMemory, MemoryModule> test)
     {
         Assert.That(_started, Is.Not.Null, "The player didn't start.");
         _started!.Run(test);

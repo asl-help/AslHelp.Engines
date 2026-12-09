@@ -242,7 +242,7 @@ internal sealed class FakeUdkGame
         Engine = start + 0x40_4000;
         SecondData = start + 0x40_5000;
 
-        Memory = new FakeMemory { Layout = MemoryLayout.X86 };
+        Memory = new FakeMemory { Layout = MemoryLayouts.X86 };
         AddModule(NameTableGlobal, start + 0x11_0000);
         AddNames(NameTableGlobal, start + 0x10_1000, start + 0x30_0000);
         AddObjectArray(start + 0x11_0000, start + 0x11_1000);

@@ -40,7 +40,7 @@ file sealed class NumberAccess<T>(
 
     // Read the keys in runs of slots that fit in 1 read and compare them in the process, because a set or a map can have 1024 slots.
     // Skip a run without a used slot and stop at the run with the match, so large slots don't read the whole column.
-    public override Result<int> FindUsed(IMemoryReader memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, T value)
+    public override Result<int> FindUsed(IMemory memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, T value)
     {
         int size = Unsafe.SizeOf<T>();
 
@@ -91,7 +91,7 @@ file sealed class NumberAccess<T>(
         return -1;
     }
 
-    public override Result<T> Read(IMemoryReader memory, Address container, T last)
+    public override Result<T> Read(IMemory memory, Address container, T last)
     {
         var address = container + Property.Offset;
 
@@ -102,7 +102,7 @@ file sealed class NumberAccess<T>(
 
     // Read every element in 1 read, like the elements of an int array, and also when the numbers sit apart, like the keys of the pairs
     // of a map, because a read is a system call.
-    public override Result ReadMany(IMemoryReader memory, Address data, int stride, Span<T> values, ReadOnlySpan<T> last)
+    public override Result ReadMany(IMemory memory, Address data, int stride, Span<T> values, ReadOnlySpan<T> last)
     {
         int size = Unsafe.SizeOf<T>();
 
@@ -123,7 +123,7 @@ file sealed class NumberAccess<T>(
                 return ValueError.Unreadable(data, Property.Name, data, error);
             }
 
-            LayoutBytes.ToProcessOrder(values, memory.Layout.ByteOrder);
+            memory.Layout.ToHostOrder(values);
 
             return Result.Ok();
         }
@@ -136,7 +136,7 @@ file sealed class NumberAccess<T>(
     }
 
     // Read the bytes from the first element to the end of the last one and take each number at its offset.
-    private Result ReadApart(IMemoryReader memory, Address data, int stride, Span<T> values, int span)
+    private Result ReadApart(IMemory memory, Address data, int stride, Span<T> values, int span)
     {
         if (_bytes.Length < span)
         {
@@ -150,11 +150,11 @@ file sealed class NumberAccess<T>(
             return ValueError.Unreadable(data, Property.Name, data, error);
         }
 
-        var order = memory.Layout.ByteOrder;
+        var layout = memory.Layout;
 
         for (int i = 0; i < values.Length; i++)
         {
-            values[i] = LayoutBytes.Read<T>(bytes.Slice((i * stride) + Property.Offset), order);
+            values[i] = layout.Read<T>(bytes.Slice((i * stride) + Property.Offset));
         }
 
         return Result.Ok();

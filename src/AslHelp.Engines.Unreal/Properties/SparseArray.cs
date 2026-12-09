@@ -90,7 +90,7 @@ internal sealed class SparseArray
     /// <returns>
     ///     The number or a failure when a read fails, a number is below 0 or there are more free slots than slots.
     /// </returns>
-    public Result<int> ReadCount(IMemoryReader memory, Address container)
+    public Result<int> ReadCount(IMemory memory, Address container)
     {
         var start = container + _start;
 
@@ -124,7 +124,7 @@ internal sealed class SparseArray
     /// <returns>
     ///     The pointer and the number of slots or a failure when a read fails or the number of slots is below 0 or past the bound.
     /// </returns>
-    public Result<(Address Data, int SlotCount)> ReadSlots(IMemoryReader memory, Address container)
+    public Result<(Address Data, int SlotCount)> ReadSlots(IMemory memory, Address container)
     {
         var start = container + _start;
 
@@ -174,19 +174,19 @@ internal sealed class SparseArray
             return ValueError.Unreadable(container, _name, bits, error);
         }
 
-        LayoutBytes.ToProcessOrder(words, memory.Layout.ByteOrder);
+        memory.Layout.ToHostOrder(words);
 
         return (data, slots);
     }
 
-    private Result<int> ReadInt32(IMemoryReader memory, Address container, Address address)
+    private Result<int> ReadInt32(IMemory memory, Address container, Address address)
     {
         return memory.Read<int>(address).TryUnwrap(out int value, out var error)
             ? value
             : ValueError.Unreadable(container, _name, address, error);
     }
 
-    private Result<Address> ReadPointer(IMemoryReader memory, Address container, Address address)
+    private Result<Address> ReadPointer(IMemory memory, Address container, Address address)
     {
         return memory.ReadPointer(address).TryUnwrap(out var value, out var error)
             ? value
@@ -198,7 +198,7 @@ file sealed class SparseCount(
     UnrealProperty property,
     SparseArray sparseArray) : ValueAccess<int>(property)
 {
-    public override Result<int> Read(IMemoryReader memory, Address container, int last)
+    public override Result<int> Read(IMemory memory, Address container, int last)
     {
         return sparseArray.ReadCount(memory, container);
     }

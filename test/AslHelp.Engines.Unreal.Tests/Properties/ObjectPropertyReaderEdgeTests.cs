@@ -44,28 +44,28 @@ internal sealed class ObjectPropertyReaderEdgeTests(
     private static readonly TestFixtureData[] _fixtures =
     [
         new(
-            MemoryLayout.X86,
+            MemoryLayouts.X86,
             new Address(0x8000_0000),
             new ObjectLayout(0x28, 0x2C, 0x34),
             new StructLayout(0x3C, 0x4C),
             0x40,
             new PropertyLayout(0x44, 0x48, 0x64)),
         new(
-            MemoryLayout.X64,
+            MemoryLayouts.X64,
             new Address(0x7FF6_0000_0000),
             new ObjectLayout(0x40, 0x48, 0x50),
             new StructLayout(0x78, 0x80),
             0x60,
             new PropertyLayout(0x68, 0x6C, 0x8C)),
         new(
-            MemoryLayout.X86,
+            MemoryLayouts.X86,
             new Address(0x8000_0000),
             new ObjectLayout(0x18, 0x10, 0x0C),
             new StructLayout(0x28, 0x2C),
             0x1C,
             new PropertyLayout(0x20, 0x24, 0x34)),
         new(
-            MemoryLayout.X64,
+            MemoryLayouts.X64,
             new Address(0x7FF6_0000_0000),
             new ObjectLayout(0x20, 0x18, 0x10),
             new StructLayout(0x40, 0x48),

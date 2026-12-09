@@ -55,7 +55,7 @@ file sealed class StringAccess(
     private byte[] _slots = [];
 
     // Read the slots in 1 read and compare the length of each used slot first, so only a used slot of the same length reads its characters.
-    public override Result<int> FindUsed(IMemoryReader memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, string value)
+    public override Result<int> FindUsed(IMemory memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, string value)
     {
         if (slotCount == 0)
         {
@@ -95,7 +95,7 @@ file sealed class StringAccess(
             }
 
             // Skip a slot of another length. The count includes the terminator, so 0 and 1 are both empty.
-            int count = LayoutBytes.Read<int>(slots.Slice((slot * slotSize) + Property.Offset + _layout.Count), memory.Layout.ByteOrder);
+            int count = memory.Layout.Read<int>(slots.Slice((slot * slotSize) + Property.Offset + _layout.Count));
 
             if (count >= 0 && Math.Max(count - 1, 0) != value.Length)
             {
@@ -116,7 +116,7 @@ file sealed class StringAccess(
         return -1;
     }
 
-    public override Result<string> Read(IMemoryReader memory, Address container, string? last)
+    public override Result<string> Read(IMemory memory, Address container, string? last)
     {
         if (!ReadChars(memory, container).TryUnwrap(out int length, out var error))
         {
@@ -127,7 +127,7 @@ file sealed class StringAccess(
         return last is not null && _chars.AsSpan(0, length).SequenceEqual(last.AsSpan()) ? last : new string(_chars, 0, length);
     }
 
-    public override Result<bool> Matches(IMemoryReader memory, Address container, string value)
+    public override Result<bool> Matches(IMemory memory, Address container, string value)
     {
         return ReadChars(memory, container).TryUnwrap(out int length, out var error)
             ? _chars.AsSpan(0, length).SequenceEqual(value.AsSpan())
@@ -135,7 +135,7 @@ file sealed class StringAccess(
     }
 
     // Read the characters into the kept buffer and return their number without the terminator.
-    private Result<int> ReadChars(IMemoryReader memory, Address container)
+    private Result<int> ReadChars(IMemory memory, Address container)
     {
         var start = container + Property.Offset;
         var countAddress = start + _layout.Count;
@@ -187,7 +187,7 @@ file sealed class StringAccess(
             return ValueError.Unreadable(container, Property.Name, data, error);
         }
 
-        LayoutBytes.ToProcessOrder(chars, memory.Layout.ByteOrder);
+        memory.Layout.ToHostOrder(chars);
 
         return length;
     }

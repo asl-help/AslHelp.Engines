@@ -59,7 +59,7 @@ file sealed class NameAccess(
     private byte[] _slots = [];
 
     // Read the slots in 1 read and compare the kept text of each used slot, so a lookup reads the name table only for a name it hasn't seen.
-    public override Result<int> FindUsed(IMemoryReader memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, string value)
+    public override Result<int> FindUsed(IMemory memory, SparseArray sparseArray, Address data, int slotCount, int slotSize, string value)
     {
         if (slotCount == 0)
         {
@@ -91,7 +91,7 @@ file sealed class NameAccess(
             return ValueError.Unreadable(data, Property.Name, data, error);
         }
 
-        var order = memory.Layout.ByteOrder;
+        var memoryLayout = memory.Layout;
 
         for (int slot = 0; slot < slotCount; slot++)
         {
@@ -101,8 +101,8 @@ file sealed class NameAccess(
             }
 
             var name = slots.Slice((slot * slotSize) + Property.Offset);
-            int id = LayoutBytes.Read<int>(name.Slice(_layout.Index), order);
-            int number = LayoutBytes.Read<int>(name.Slice(_layout.Number), order);
+            int id = memoryLayout.Read<int>(name.Slice(_layout.Index));
+            int number = memoryLayout.Read<int>(name.Slice(_layout.Number));
 
             if (!TextOf(data + ((long)slot * slotSize) + Property.Offset, id, number).TryUnwrap(out string? text, out error))
             {
@@ -118,7 +118,7 @@ file sealed class NameAccess(
         return -1;
     }
 
-    public override Result<string> Read(IMemoryReader memory, Address container, string? last)
+    public override Result<string> Read(IMemory memory, Address container, string? last)
     {
         var address = container + Property.Offset;
         var idAddress = address + _layout.Index;

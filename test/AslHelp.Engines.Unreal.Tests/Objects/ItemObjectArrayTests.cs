@@ -18,11 +18,11 @@ internal sealed class ItemObjectArrayTests(
     // Uses the offsets of the 4.11 to 4.18 profiles and an object offset of 8, which 5.8 has.
     private static readonly TestFixtureData[] _fixtures =
     [
-        new(MemoryLayout.X86, new Address(0x8000_0000), new ItemObjectArrayLayout(0, 0x8), new ObjectItemLayout(0, 0xC)),
-        new(MemoryLayout.X86, new Address(0x8000_0000), new ItemObjectArrayLayout(0, 0x8), new ObjectItemLayout(0, 0x10)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new ItemObjectArrayLayout(0, 0xC), new ObjectItemLayout(0, 0x10)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new ItemObjectArrayLayout(0, 0xC), new ObjectItemLayout(0, 0x18)),
-        new(MemoryLayout.X64, new Address(0x7FF6_0000_0000), new ItemObjectArrayLayout(0, 0xC), new ObjectItemLayout(8, 0x18)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new ItemObjectArrayLayout(0, 0x8), new ObjectItemLayout(0, 0xC)),
+        new(MemoryLayouts.X86, new Address(0x8000_0000), new ItemObjectArrayLayout(0, 0x8), new ObjectItemLayout(0, 0x10)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new ItemObjectArrayLayout(0, 0xC), new ObjectItemLayout(0, 0x10)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new ItemObjectArrayLayout(0, 0xC), new ObjectItemLayout(0, 0x18)),
+        new(MemoryLayouts.X64, new Address(0x7FF6_0000_0000), new ItemObjectArrayLayout(0, 0xC), new ObjectItemLayout(8, 0x18)),
     ];
 
     private readonly Address _array = start;

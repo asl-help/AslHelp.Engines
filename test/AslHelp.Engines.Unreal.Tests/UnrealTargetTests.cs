@@ -130,7 +130,7 @@ public sealed class UnrealTargetTests
         MemoryModule module = new(ShippingName, null, new MemoryRange(new Address(0x1000), 0x1000));
 
         Assert.That(
-            UnrealTarget.Detect(new FakeMemory { Layout = MemoryLayout.X64 }, module).UnwrapErr().Message,
+            UnrealTarget.Detect(new FakeMemory { Layout = MemoryLayouts.X64 }, module).UnwrapErr().Message,
             Is.EqualTo($"The path of module '{ShippingName}' isn't known, so its file can't be read."));
     }
 
@@ -140,7 +140,7 @@ public sealed class UnrealTargetTests
     {
         MemoryModule module = new(ShippingName, null, new MemoryRange(new Address(0x1000), 0x1000));
 
-        var target = UnrealTarget.Detect(new FakeMemory { Layout = MemoryLayout.X86 }, module, "4.19.2").Unwrap();
+        var target = UnrealTarget.Detect(new FakeMemory { Layout = MemoryLayouts.X86 }, module, "4.19.2").Unwrap();
 
         Assert.That(target, Is.EqualTo(new ProfileTarget(UnrealTarget.Unreal4, UnrealTarget.ParseVersion("4.19.2")!, "win-x86-shipping")));
     }

@@ -22,7 +22,7 @@ internal sealed class ScriptedMeasurer(Func<string, Result<PlayerMeasurement>> m
 
     public string? TargetsError { get; init; }
 
-    public Result LoadTargets()
+    public Result LoadTargets(string targetsPath)
     {
         return TargetsError is null ? Result.Ok() : new MeasureError(TargetsError);
     }

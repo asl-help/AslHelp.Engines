@@ -1,7 +1,0 @@
-<Project>
-
-  <ItemGroup>
-    <EmbeddedResource Include="$(MSBuildThisFileDirectory)/targets.json" LogicalName="Unreal3/targets.json" />
-  </ItemGroup>
-
-</Project>

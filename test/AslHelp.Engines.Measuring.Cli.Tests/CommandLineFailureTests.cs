@@ -88,6 +88,11 @@ public sealed class CommandLineFailureTests
 
     private Task<int> RunAsync(IEngineMeasurer measurer)
     {
-        return CommandLine.RunAsync(["engine", _folder.Root, "--output", _report], _output, _error, [measurer], new WriterLogger(_output, _error));
+        return CommandLine.RunAsync(
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
+            _output,
+            _error,
+            [measurer],
+            new WriterLogger(_output, _error));
     }
 }

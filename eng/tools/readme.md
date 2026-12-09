@@ -121,15 +121,31 @@ Each version's row in `releases.json` declares what's different for that version
 ## Measuring
 
 ```
-just measure <engine> <players> --output <file> [--profiles <folder>]
+just measure <engine> <players> --targets <file> --output <file> [--profiles <folder>]
 ```
 
 | Argument | Value |
 |---|---|
 | `<engine>` | The engine's subcommand, `unreal3` or `unreal4`. `just measure <engine> --help` lists its options. |
 | `<players>` | The folder with the players from `just fixtures build`. |
+| `--targets`, `-t` | The file with the values to find. Each engine's own file is `eng/fixtures/<engine>/targets.json`. |
 | `--output`, `-o` | The file to write the JSON report to. |
 | `--profiles`, `-p` | The folder to write 1 profile document per group to. Leave it out to skip them. |
+
+```
+# The engine's own targets, run from the repo folder
+just measure unreal4 <players> --targets eng/fixtures/unreal4/targets.json --output report.json
+
+# A one-off lookup with your own file, like one-off.json
+just measure unreal4 <players> --targets one-off.json --output report.json
+```
+
+```jsonc
+// one-off.json
+{
+  "UGameEngine": { "$type": "layout", "members": { "GameInstance": {} } }
+}
+```
 
 The command measures the players 1 at a time in version order. `unreal3` starts each player on your machine and reads its memory. `unreal4` only reads the PDB and the executable of each player, so it takes a few seconds per player.
 

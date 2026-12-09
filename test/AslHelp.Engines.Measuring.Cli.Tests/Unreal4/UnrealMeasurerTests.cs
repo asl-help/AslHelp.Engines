@@ -9,7 +9,6 @@ using System.CommandLine;
 using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -65,9 +64,11 @@ public sealed class UnrealMeasurerTests
         "4.19.2-win-x86-shipping",
     ];
 
+    private static readonly string[] _fileTargets = ["GWorld", "Later", "Player"];
     private static readonly Guid _guid = new("d43d3384-a767-42b9-8883-d83e5ab17338");
     private static readonly string[] _keys = ["win-x64-shipping", "win-x86-shipping"];
     private static readonly Guid _otherGuid = new("11111111-2222-3333-4444-555555555555");
+    private static readonly string[] _player = ["Player"];
     private static readonly uint[] _sections = [CodeBuilder.CodeRva, GlobalRva];
     private static readonly string[] _sizeAndMember = ["Member", "sizeof"];
     private static readonly string[] _x64Versions = ["4.19.2-win-x64-shipping"];
@@ -89,26 +90,13 @@ public sealed class UnrealMeasurerTests
         _folder.Delete();
     }
 
-    // A measurer without its own targets loads the built-in list.
+    // The measurer finds exactly the values of the file it reads.
     [Test]
-    public void LoadTargets_WithoutOwnTargets_UsesTheEmbeddedList()
+    public void LoadTargets_TargetsFile_UsesItsValues()
     {
-        UnrealMeasurer measurer = new();
+        var measurer = Measurer(TargetsFile);
 
-        measurer.LoadTargets().Unwrap();
-
-        Assert.That(measurer.Targets, Does.ContainKey("GUObjectArray").And.ContainKey("UProperty"));
-    }
-
-    // Targets given to the constructor replace the built-in list.
-    [Test]
-    public void LoadTargets_OwnTargets_ReplacesTheEmbeddedList()
-    {
-        UnrealMeasurer measurer = new(ReadTargets(TargetsFile));
-
-        measurer.LoadTargets().Unwrap();
-
-        Assert.That(measurer.Targets, Has.Count.EqualTo(3));
+        Assert.That(measurer.Targets.Keys, Is.EquivalentTo(_fileTargets));
     }
 
     // A PDB of another build fails the row with both identities, so a stale PDB never reports offsets of the wrong build.
@@ -234,7 +222,7 @@ public sealed class UnrealMeasurerTests
         Assert.That(new UnrealMeasurer().GroupOf("4.19.2-win-x86-development"), Is.EqualTo("win-x86-development"));
     }
 
-    // The built-in list groups on what the engine library reads, so the size of a game type or the flags of an object don't split a group.
+    // The repo file groups on what the engine library reads, so the size of a game type or the flags of an object don't split a group.
     [TestCase("UObjectBase", "ClassPrivate", true)]
     [TestCase("UObjectBase", "InternalIndex", true)]
     [TestCase("FUObjectItem", "sizeof", true)]
@@ -248,7 +236,7 @@ public sealed class UnrealMeasurerTests
     [TestCase("UObjectBase", "Unlisted", false)]
     [TestCase("GWorld", "sizeof", false)]
     [TestCase("Unlisted", "sizeof", false)]
-    public void IsNeeded_EmbeddedList_ChecksTheValuesTheLibraryReads(string type, string member, bool expected)
+    public void IsNeeded_RepoFile_ChecksTheValuesTheLibraryReads(string type, string member, bool expected)
     {
         Assert.That(Measurer().IsNeeded(type, member), Is.EqualTo(expected));
     }
@@ -286,12 +274,43 @@ public sealed class UnrealMeasurerTests
         }
     }
 
+    // The command line hands the measurer the file with 1 layout and 1 member, so the report has that member and nothing else.
+    [Test]
+    public async Task RunAsync_TargetsFile_ReportsOnlyItsMember()
+    {
+        _ = WritePlayer("4.19.2-win-x64-shipping", new CodeBuilder(true).Ret(), _guid, 1, _guid, 1);
+        string targets = WriteTargets("""{ "Player": { "$type": "layout", "members": { "Member": {} } } }""");
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = await CommandLine.RunAsync(
+            ["unreal4", _folder.Root, "--output", Report, "--targets", targets],
+            output,
+            error,
+            [new UnrealMeasurer()],
+            new WriterLogger(output, error));
+
+        Assert.That(code, Is.Zero, error.ToString());
+
+        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
+        var row = report.RootElement.GetProperty("players")[0];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(row.GetProperty("offsets").EnumerateObject().Select(static type => type.Name), Is.EqualTo(_player));
+            Assert.That(
+                row.GetProperty("offsets").GetProperty("Player").EnumerateObject().Select(static member => member.Name),
+                Is.EqualTo(_sizeAndMember));
+            Assert.That(row.GetProperty("globals").EnumerateObject(), Is.Empty);
+            Assert.That(row.GetProperty("unmeasured").EnumerateObject(), Is.Empty);
+        }
+    }
+
     // The values of the real 4.19 x64 Shipping player, pinned from its PDB and executable.
     [Test]
     public async Task MeasureAsync_RealPlayer_PinsTheValues()
     {
-        UnrealMeasurer measurer = new(ReadTargets(PinnedTargets));
-        measurer.LoadTargets().Unwrap();
+        var measurer = Measurer(PinnedTargets);
 
         var measurement = (await measurer.MeasureAsync(RealPlayer(), NullLogger.Instance, CancellationToken.None)).Unwrap();
 
@@ -330,23 +349,20 @@ public sealed class UnrealMeasurerTests
     [Test]
     public async Task MeasureAsync_RealPlayerThroughTheConstructor_FindsThePublic()
     {
-        UnrealMeasurer measurer = new(ReadTargets(ConstructedTargets));
-        measurer.LoadTargets().Unwrap();
+        var measurer = Measurer(ConstructedTargets);
 
         var measurement = (await measurer.MeasureAsync(RealPlayer(), NullLogger.Instance, CancellationToken.None)).Unwrap();
 
         Assert.That(measurement.Globals["GUObjectArray"].Single(), Is.EqualTo(0x2ABE500));
     }
 
-    // The built-in list measures a player of the fixture project.
+    // The repo file measures a player of the fixture project.
     [Test]
-    public async Task MeasureAsync_RealPlayerWithBuiltInList_MeasuresEveryTargetInRange()
+    public async Task MeasureAsync_RealPlayerWithRepoFile_MeasuresEveryTargetInRange()
     {
         var player = RealPlayer();
-        UnrealMeasurer measurer = new();
-        measurer.LoadTargets().Unwrap();
 
-        var result = await measurer.MeasureAsync(player, NullLogger.Instance, CancellationToken.None);
+        var result = await Measurer().MeasureAsync(player, NullLogger.Instance, CancellationToken.None);
 
         Assert.That(result.Unwrap().Offsets, Does.ContainKey("UEngine.sizeof"));
     }
@@ -357,13 +373,6 @@ public sealed class UnrealMeasurerTests
         Assume.That(player is not null && Directory.Exists(player), $"Set {PlayerVariable} to a 4.19 x64 Shipping player folder to run this test.");
 
         return new PlayerFolder(player!, "4.19.2-win-x64-shipping");
-    }
-
-    private static IReadOnlyDictionary<string, UnrealTarget> ReadTargets(string json)
-    {
-        using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
-
-        return UnrealTargets.Read(stream, "targets.example").Unwrap();
     }
 
     private static List<PlayerFolder> Select(string[] versions)
@@ -379,9 +388,25 @@ public sealed class UnrealMeasurerTests
     private static UnrealMeasurer Measurer()
     {
         UnrealMeasurer measurer = new();
-        measurer.LoadTargets().Unwrap();
+        measurer.LoadTargets(TestTargets.Unreal4).Unwrap();
 
         return measurer;
+    }
+
+    private UnrealMeasurer Measurer(string targets)
+    {
+        UnrealMeasurer measurer = new();
+        measurer.LoadTargets(WriteTargets(targets)).Unwrap();
+
+        return measurer;
+    }
+
+    private string WriteTargets(string targets)
+    {
+        string path = Path.Combine(_folder.Root, "targets.json");
+        File.WriteAllText(path, targets);
+
+        return path;
     }
 
     private PlayerFolder WritePlayer(string version, CodeBuilder code, Guid pdbGuid, int pdbAge, Guid executableGuid, int executableAge)
@@ -406,10 +431,10 @@ public sealed class UnrealMeasurerTests
         using StringWriter error = new();
 
         int code = await CommandLine.RunAsync(
-            ["unreal4", players, "--output", Report],
+            ["unreal4", players, "--targets", WriteTargets(TargetsFile), "--output", Report],
             output,
             error,
-            [new UnrealMeasurer(ReadTargets(TargetsFile))],
+            [new UnrealMeasurer()],
             new WriterLogger(output, error));
 
         return (code, output.ToString(), error.ToString());

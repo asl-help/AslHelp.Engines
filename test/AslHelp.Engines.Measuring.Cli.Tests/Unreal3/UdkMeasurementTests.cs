@@ -26,7 +26,7 @@ public sealed class UdkMeasurementTests(
         new TestFixtureData(FakeLayout.Shifted).SetArgDisplayNames("Shifted"),
     ];
 
-    private static readonly IReadOnlyDictionary<string, UdkTarget> _targets = UdkTargets.ReadEmbedded().Unwrap();
+    private static readonly IReadOnlyDictionary<string, UdkTarget> _targets = UdkTargets.ReadFile(TestTargets.Unreal3).Unwrap();
 
     private FakeImage _image = null!;
 

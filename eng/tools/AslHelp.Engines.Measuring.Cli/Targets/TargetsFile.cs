@@ -15,23 +15,30 @@ namespace AslHelp.Engines.Measuring.Cli.Targets;
 internal static class TargetsFile
 {
     /// <summary>
-    ///     Reads the resource <paramref name="resource"/> of this assembly.
+    ///     Reads the file <paramref name="path"/> in the format of <c>targets.json</c>.
     /// </summary>
     /// <typeparam name="TTarget">The type of a target.</typeparam>
-    /// <param name="resource">The name of the resource.</param>
+    /// <param name="path">The path of the file.</param>
     /// <param name="typeInfo">The generated type info of the targets by name.</param>
     /// <param name="validate">Checks the rules of the engine on targets that passed the common checks, with the path for the messages.</param>
     /// <returns>
-    ///     The targets by name or a failure when the assembly does not have the resource or the resource is not a valid set of targets.
+    ///     The targets by name or a failure with <paramref name="path"/> when the file doesn't read or is not a valid set of targets.
     /// </returns>
-    public static Result<IReadOnlyDictionary<string, TTarget>> ReadEmbedded<TTarget>(
-        string resource,
+    public static Result<IReadOnlyDictionary<string, TTarget>> ReadFile<TTarget>(
+        string path,
         JsonTypeInfo<Dictionary<string, TTarget>> typeInfo,
         Func<IReadOnlyDictionary<string, TTarget>, string, Result> validate)
     {
-        using var json = typeof(TargetsFile).Assembly.GetManifestResourceStream(resource);
+        try
+        {
+            using var json = File.OpenRead(path);
 
-        return json is null ? new MeasureError(SR.FormatTargetsNotEmbedded(resource)) : Read(json, resource, typeInfo, validate);
+            return Read(json, path, typeInfo, validate);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new MeasureError(SR.FormatFileUnreadable(path, exception.Message));
+        }
     }
 
     /// <summary>

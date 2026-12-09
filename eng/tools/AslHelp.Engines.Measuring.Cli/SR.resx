@@ -126,14 +126,14 @@
   <data name="TargetsBlankValue" xml:space="preserve">
     <value>'{0}': the target '{1}' has a blank value.</value>
   </data>
+  <data name="TargetsDescription" xml:space="preserve">
+    <value>The file with the values to find, in the format of the engine's targets.json.</value>
+  </data>
   <data name="TargetsEmpty" xml:space="preserve">
     <value>'{0}' doesn't have any targets.</value>
   </data>
   <data name="TargetsInvalid" xml:space="preserve">
     <value>'{0}' is not a valid set of targets: {1}</value>
-  </data>
-  <data name="TargetsNotEmbedded" xml:space="preserve">
-    <value>The command doesn't have a resource called {0}.</value>
   </data>
   <data name="TargetsNull" xml:space="preserve">
     <value>'{0}': the target '{1}' is null.</value>

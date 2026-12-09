@@ -23,7 +23,7 @@ public sealed class UdkFixtureCheckTests(
     ];
 
     private static readonly Address _shortFieldBlock = new(0x0600_0000);
-    private static readonly IReadOnlyDictionary<string, UdkTarget> _targets = UdkTargets.ReadEmbedded().Unwrap();
+    private static readonly IReadOnlyDictionary<string, UdkTarget> _targets = UdkTargets.ReadFile(TestTargets.Unreal3).Unwrap();
 
     private FakeImage _image = null!;
 

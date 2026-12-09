@@ -19,26 +19,6 @@ namespace AslHelp.Engines.Measuring.Cli.Unreal3;
 /// </summary>
 internal sealed class UdkMeasurer : IEngineMeasurer
 {
-    // Keeps the globals that replace targets.json, because the tests measure their own lists.
-    private readonly IReadOnlyDictionary<string, UdkTarget>? _replacementTargets;
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="UdkMeasurer"/> class that finds the globals of <c>targets.json</c>.
-    /// </summary>
-    public UdkMeasurer()
-    {
-    }
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="UdkMeasurer"/> class that finds <paramref name="targets"/> instead of the
-    ///     globals of <c>targets.json</c>.
-    /// </summary>
-    /// <param name="targets">The globals to find by name.</param>
-    public UdkMeasurer(IReadOnlyDictionary<string, UdkTarget> targets)
-    {
-        _replacementTargets = targets;
-    }
-
     /// <inheritdoc/>
     public string Name => "unreal3";
 
@@ -51,11 +31,9 @@ internal sealed class UdkMeasurer : IEngineMeasurer
     public IReadOnlyDictionary<string, UdkTarget> Targets { get; private set; } = new Dictionary<string, UdkTarget>();
 
     /// <inheritdoc/>
-    public Result LoadTargets()
+    public Result LoadTargets(string targetsPath)
     {
-        var read = _replacementTargets is null ? UdkTargets.ReadEmbedded() : Result.Ok(_replacementTargets);
-
-        if (!read.TryUnwrap(out var targets, out var error))
+        if (!UdkTargets.ReadFile(targetsPath).TryUnwrap(out var targets, out var error))
         {
             return error;
         }

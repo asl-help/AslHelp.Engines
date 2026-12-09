@@ -11,17 +11,18 @@ namespace AslHelp.Engines.Measuring.Cli.Unreal3;
 internal static class UdkTargets
 {
     private const int LeastFirstNames = 2;
-    private const string TargetsResource = "Unreal3/targets.json";
 
     /// <summary>
-    ///     Reads <c>targets.json</c> from the resources of this assembly.
+    ///     Reads the file <paramref name="path"/> in the format of <c>targets.json</c>.
     /// </summary>
+    /// <param name="path">The path of the file.</param>
     /// <returns>
-    ///     The targets by global or a failure when the assembly does not have the resource or the resource is not a valid set of targets.
+    ///     The targets by global or a failure with <paramref name="path"/> when the file doesn't read
+    ///     or breaks a rule that <see cref="Read(Stream, string)"/> checks.
     /// </returns>
-    public static Result<IReadOnlyDictionary<string, UdkTarget>> ReadEmbedded()
+    public static Result<IReadOnlyDictionary<string, UdkTarget>> ReadFile(string path)
     {
-        return TargetsFile.ReadEmbedded(TargetsResource, UdkTargetContext.Default.DictionaryStringUdkTarget, Validate);
+        return TargetsFile.ReadFile(path, UdkTargetContext.Default.DictionaryStringUdkTarget, Validate);
     }
 
     /// <summary>

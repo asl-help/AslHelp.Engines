@@ -11,11 +11,11 @@ public sealed class UnrealTargetsTests
     private const string Global = """ "Global": { "$type": "global" } """;
     private const string TargetsPath = "targets.example";
 
-    // The embedded file has the 3 globals, the static of the name table, the property types of both forms and the game types.
+    // The repo file passes the checks and has the 3 globals, the static of the name table, the property types of both forms and the game types.
     [Test]
-    public void Read_EmbeddedFile_HasTheGlobalsAndTypes()
+    public void ReadFile_RepoFile_HasTheGlobalsAndTypes()
     {
-        var targets = UnrealTargets.ReadEmbedded().Unwrap();
+        var targets = UnrealTargets.ReadFile(TestTargets.Unreal4).Unwrap();
 
         var nameTable = (UnrealFunctionStaticTarget)targets["NameTable"];
         var property = (UnrealLayoutTarget)targets["UProperty"];
@@ -38,11 +38,11 @@ public sealed class UnrealTargetsTests
         }
     }
 
-    // A member of the embedded file can have its own range inside the range of its type.
+    // A member of the repo file can have its own range inside the range of its type.
     [Test]
-    public void Read_EmbeddedFile_HasTheMemberRanges()
+    public void ReadFile_RepoFile_HasTheMemberRanges()
     {
-        var targets = UnrealTargets.ReadEmbedded().Unwrap();
+        var targets = UnrealTargets.ReadFile(TestTargets.Unreal4).Unwrap();
 
         var nameEntry = (UnrealLayoutTarget)targets["FNameEntry"];
         var setLayout = (UnrealLayoutTarget)targets["FScriptSetLayout"];

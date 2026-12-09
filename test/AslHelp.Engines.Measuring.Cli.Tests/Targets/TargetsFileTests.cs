@@ -12,13 +12,18 @@ public sealed class TargetsFileTests
 {
     private const string TargetsPath = "targets.example";
 
-    // A missing resource fails with its name.
-    [Test]
-    public void ReadEmbedded_MissingResource_FailsWithTheName()
-    {
-        string message = TargetsFile.ReadEmbedded("missing.json", TextTargetContext.Default.DictionaryStringString, Accept).UnwrapErr().Message;
+    private TestFolder _folder = null!;
 
-        Assert.That(message, Is.EqualTo(SR.FormatTargetsNotEmbedded("missing.json")));
+    [SetUp]
+    public void SetUp()
+    {
+        _folder = new TestFolder();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _folder.Delete();
     }
 
     // The common checks run before the rules of the engine, so a null target never reaches them.
@@ -85,9 +90,43 @@ public sealed class TargetsFileTests
         }
     }
 
+    // A missing file fails as unreadable, with the path.
+    [Test]
+    public void ReadFile_MissingFile_FailsAsUnreadable()
+    {
+        string path = Path.Combine(_folder.Root, "missing.json");
+
+        Assert.That(ReadFile(path).UnwrapErr().Message, Does.StartWith(SR.FormatFileUnreadable(path, "")));
+    }
+
+    // A folder at the path does not open, so it fails as unreadable and does not throw.
+    [Test]
+    public void ReadFile_PathIsAFolder_FailsAsUnreadable()
+    {
+        Assert.That(ReadFile(_folder.Root).UnwrapErr().Message, Does.StartWith(SR.FormatFileUnreadable(_folder.Root, "")));
+    }
+
+    // A file that another process keeps open without sharing fails as unreadable, with the path.
+    [Test]
+    public void ReadFile_OpenWithoutSharing_FailsAsUnreadable()
+    {
+        string path = Path.Combine(_folder.Root, "targets.json");
+        File.WriteAllText(path, """{ "A": "a" }""");
+
+        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.That(ReadFile(path).UnwrapErr().Message, Does.StartWith(SR.FormatFileUnreadable(path, "")));
+        }
+    }
+
     private static Result Accept(IReadOnlyDictionary<string, string> targets, string path)
     {
         return Result.Ok();
+    }
+
+    private static Result<IReadOnlyDictionary<string, string>> ReadFile(string path)
+    {
+        return TargetsFile.ReadFile(path, TextTargetContext.Default.DictionaryStringString, Accept);
     }
 
     private static Result<IReadOnlyDictionary<string, string>> Read(string json, Func<IReadOnlyDictionary<string, string>, string, Result> validate)

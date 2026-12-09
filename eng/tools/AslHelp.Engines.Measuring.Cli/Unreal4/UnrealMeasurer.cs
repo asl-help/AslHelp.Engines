@@ -20,26 +20,6 @@ internal sealed class UnrealMeasurer : IEngineMeasurer
     // would allocate each time.
     private readonly HashSet<(string Scope, string Member)> _constantKeys = [];
 
-    // Keeps the values that replace targets.json, because the tests measure their own lists.
-    private readonly IReadOnlyDictionary<string, UnrealTarget>? _replacementTargets;
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="UnrealMeasurer"/> class that finds the values of <c>targets.json</c>.
-    /// </summary>
-    public UnrealMeasurer()
-    {
-    }
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="UnrealMeasurer"/> class that finds <paramref name="targets"/> instead of
-    ///     the values of <c>targets.json</c>.
-    /// </summary>
-    /// <param name="targets">The values to find by name.</param>
-    public UnrealMeasurer(IReadOnlyDictionary<string, UnrealTarget> targets)
-    {
-        _replacementTargets = targets;
-    }
-
     /// <inheritdoc/>
     public string Name => "unreal4";
 
@@ -52,11 +32,9 @@ internal sealed class UnrealMeasurer : IEngineMeasurer
     public IReadOnlyDictionary<string, UnrealTarget> Targets { get; private set; } = new Dictionary<string, UnrealTarget>();
 
     /// <inheritdoc/>
-    public Result LoadTargets()
+    public Result LoadTargets(string targetsPath)
     {
-        var read = _replacementTargets is null ? UnrealTargets.ReadEmbedded() : Result.Ok(_replacementTargets);
-
-        if (!read.TryUnwrap(out var targets, out var error))
+        if (!UnrealTargets.ReadFile(targetsPath).TryUnwrap(out var targets, out var error))
         {
             return error;
         }

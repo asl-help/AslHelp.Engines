@@ -115,7 +115,7 @@ public sealed class CommandLineRoutesTests
         string second = Executable(Second, new CodeBuilder(false).Fillers(3).MovEcx(GlobalRva).Ret());
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [
@@ -190,7 +190,7 @@ public sealed class CommandLineRoutesTests
         string second = Executable(Second, builder);
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [
@@ -220,7 +220,7 @@ public sealed class CommandLineRoutesTests
         }
 
         return CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [

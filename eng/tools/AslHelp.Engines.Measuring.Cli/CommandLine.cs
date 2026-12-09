@@ -72,6 +72,7 @@ internal static class CommandLine
         CancellationToken cancellationToken = default)
     {
         Argument<string> playersArgument = new("players") { Description = SR.PlayersDescription };
+        Option<string> targetsOption = new("--targets", "-t") { Description = SR.TargetsDescription, Required = true };
         Option<string> outputOption = new("--output", "-o") { Description = SR.OutputDescription, Required = true };
         Option<string?> profilesOption = new("--profiles", "-p") { Description = SR.ProfilesDescription };
 
@@ -86,12 +87,14 @@ internal static class CommandLine
                 playersArgument,
                 outputOption,
                 profilesOption,
+                targetsOption,
                 .. measurer.Options,
             ];
 
             command.SetAction((parseResult, cancellationToken) => MeasureAsync(
                 measurer,
                 parseResult.GetRequiredValue(playersArgument),
+                parseResult.GetRequiredValue(targetsOption),
                 parseResult.GetRequiredValue(outputOption),
                 parseResult.GetValue(profilesOption),
                 parseResult,
@@ -125,6 +128,7 @@ internal static class CommandLine
     /// </summary>
     /// <param name="measurer">The measurer of the engine.</param>
     /// <param name="playersDirectory">The folder with the players.</param>
+    /// <param name="targetsPath">The file with the values to find.</param>
     /// <param name="reportPath">The file for the report.</param>
     /// <param name="profilesDirectory">The folder for the profile documents or <see langword="null"/> to skip them.</param>
     /// <param name="parseResult">The parsed command line with the values of the options of the measurer.</param>
@@ -139,6 +143,7 @@ internal static class CommandLine
     private static async Task<int> MeasureAsync(
         IEngineMeasurer measurer,
         string playersDirectory,
+        string targetsPath,
         string reportPath,
         string? profilesDirectory,
         ParseResult parseResult,
@@ -147,7 +152,7 @@ internal static class CommandLine
     {
         try
         {
-            if (measurer.LoadTargets().TryUnwrapErr(out var targetsError))
+            if (measurer.LoadTargets(targetsPath).TryUnwrapErr(out var targetsError))
             {
                 logger.RunFailed(targetsError.Message);
 

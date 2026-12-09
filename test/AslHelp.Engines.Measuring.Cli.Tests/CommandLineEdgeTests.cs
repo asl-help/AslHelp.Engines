@@ -171,7 +171,7 @@ public sealed class CommandLineEdgeTests
         FakeMeasurer measurer = new();
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", Path.Combine(blocked, "report.json")],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", Path.Combine(blocked, "report.json")],
             _output,
             _error,
             [measurer],
@@ -194,7 +194,7 @@ public sealed class CommandLineEdgeTests
         using CancellationTokenSource run = new();
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [
@@ -223,7 +223,7 @@ public sealed class CommandLineEdgeTests
         await File.WriteAllTextAsync(players, "");
 
         int code = await CommandLine.RunAsync(
-            ["engine", players, "--output", _report],
+            ["engine", players, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [new FakeMeasurer()],
@@ -245,7 +245,7 @@ public sealed class CommandLineEdgeTests
         FakeMeasurer measurer = new();
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", ""],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", ""],
             _output,
             _error,
             [measurer],
@@ -270,6 +270,11 @@ public sealed class CommandLineEdgeTests
 
     private Task<int> RunAsync(IEngineMeasurer measurer)
     {
-        return CommandLine.RunAsync(["engine", _folder.Root, "--output", _report], _output, _error, [measurer], new WriterLogger(_output, _error));
+        return CommandLine.RunAsync(
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
+            _output,
+            _error,
+            [measurer],
+            new WriterLogger(_output, _error));
     }
 }

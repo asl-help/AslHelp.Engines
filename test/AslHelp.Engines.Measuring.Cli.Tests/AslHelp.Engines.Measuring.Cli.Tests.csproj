@@ -16,4 +16,12 @@
     <PackageReference Include="NUnit3TestAdapter" />
   </ItemGroup>
 
+  <!-- Copy the targets files of the repo, because the measurers read their targets only from a file. -->
+  <ItemGroup>
+    <Content
+      Include="$(FixturesPath)/*/targets.json"
+      Link="targets/%(RecursiveDir)%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

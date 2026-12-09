@@ -369,7 +369,7 @@ public sealed class CommandLineProfilesTests
         }
 
         return CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report, .. options],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report, .. options],
             _output,
             _error,
             [

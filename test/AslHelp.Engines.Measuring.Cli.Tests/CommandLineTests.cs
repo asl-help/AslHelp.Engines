@@ -184,7 +184,7 @@ public sealed class CommandLineTests
         FakeMeasurer measurer = new() { TargetsError = "The list is not valid." };
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [measurer],
@@ -219,7 +219,7 @@ public sealed class CommandLineTests
         string players = Path.Combine(_folder.Root, "missing");
 
         int code = await CommandLine.RunAsync(
-            ["engine", players, "--output", _report],
+            ["engine", players, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [new FakeMeasurer()],
@@ -240,7 +240,7 @@ public sealed class CommandLineTests
         string report = Path.Combine(_folder.Root, "new", "report.json");
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", report],
             _output,
             _error,
             [new FakeMeasurer()],
@@ -277,7 +277,7 @@ public sealed class CommandLineTests
         FakeMeasurer measurer = new() { TargetsError = "The list is not valid." };
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [measurer],
@@ -424,7 +424,7 @@ public sealed class CommandLineTests
         string report = Path.Combine(_folder.Root, "r\u00E9port \u30D5\u30A9\u30EB\u30C0", "report \u00FC.json");
 
         int code = await CommandLine.RunAsync(
-            ["engine", players, "--output", report],
+            ["engine", players, "--targets", "targets.json", "--output", report],
             _output,
             _error,
             [new FakeMeasurer()],
@@ -459,7 +459,7 @@ public sealed class CommandLineTests
         await File.WriteAllTextAsync(_report, "earlier");
 
         _ = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [new FakeMeasurer() { TargetsError = "The list is not valid." }],
@@ -475,7 +475,7 @@ public sealed class CommandLineTests
         FakeMeasurer measurer = new() { TargetsError = "The list is not valid." };
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [measurer],
@@ -552,7 +552,12 @@ public sealed class CommandLineTests
                 new Dictionary<string, string>(),
                 "file.bin"));
 
-        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report], _output, _error, [measurer], logger);
+        int code = await CommandLine.RunAsync(
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
+            _output,
+            _error,
+            [measurer],
+            logger);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
         var players = report.RootElement.GetProperty("players");
@@ -576,7 +581,12 @@ public sealed class CommandLineTests
 
         ScriptedMeasurer measurer = new(static _ => throw new TimeoutException("The server was not ready."));
 
-        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report], _output, _error, [measurer], logger);
+        int code = await CommandLine.RunAsync(
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
+            _output,
+            _error,
+            [measurer],
+            logger);
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(_report));
 
@@ -756,7 +766,7 @@ public sealed class CommandLineTests
         ScopeLogger logger = new();
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [
@@ -947,7 +957,12 @@ public sealed class CommandLineTests
         _ = Directory.CreateDirectory(Path.Combine(_folder.Root, Third));
         ScopeLogger logger = new();
 
-        int code = await CommandLine.RunAsync(["engine", _folder.Root, "--output", _report], _output, _error, [new FakeMeasurer()], logger);
+        int code = await CommandLine.RunAsync(
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
+            _output,
+            _error,
+            [new FakeMeasurer()],
+            logger);
 
         using (Assert.EnterMultipleScope())
         {
@@ -1046,7 +1061,7 @@ public sealed class CommandLineTests
         ScopeLogger logger = new();
 
         int code = await CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [
@@ -1113,7 +1128,7 @@ public sealed class CommandLineTests
     private Task<int> RunAsync(IEngineMeasurer measurer, CancellationToken cancellationToken = default)
     {
         return CommandLine.RunAsync(
-            ["engine", _folder.Root, "--output", _report],
+            ["engine", _folder.Root, "--targets", "targets.json", "--output", _report],
             _output,
             _error,
             [measurer],

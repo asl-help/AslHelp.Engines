@@ -32,7 +32,7 @@ public sealed partial class UnrealTargetListTests
         ["TStaticIndirectArrayThreadSafeRead<UObjectBase,8388608,16384>"] = "FUObjectArray",
     };
 
-    private static readonly IReadOnlyDictionary<string, UnrealTarget> _embedded = UnrealTargets.ReadEmbedded().Unwrap();
+    private static readonly IReadOnlyDictionary<string, UnrealTarget> _fileTargets = UnrealTargets.ReadFile(TestTargets.Unreal4).Unwrap();
 
     private static readonly string[] _gameTypes =
     [
@@ -57,7 +57,7 @@ public sealed partial class UnrealTargetListTests
 
     private static readonly KeyValuePair<string, UnrealLayoutTarget>[] _layouts =
     [
-        .. _embedded
+        .. _fileTargets
             .Where(static target => target.Value is UnrealLayoutTarget)
             .Select(static target => KeyValuePair.Create(target.Key, (UnrealLayoutTarget)target.Value)),
     ];
@@ -150,27 +150,27 @@ public sealed partial class UnrealTargetListTests
 
     // The list covers the game types that plugins read, so a plugin can pick its sizes per group.
     [Test]
-    public void Embedded_GameTypes_AreAllListed()
+    public void RepoFile_GameTypes_AreAllListed()
     {
-        Assert.That(_embedded.Keys, Is.SupersetOf(_gameTypes));
+        Assert.That(_fileTargets.Keys, Is.SupersetOf(_gameTypes));
     }
 
     // The list covers every member the engine library reads, so a profile can come out of a report.
     [Test]
-    public void Embedded_MembersOfTheProfiles_AreAllListed()
+    public void RepoFile_MembersOfTheProfiles_AreAllListed()
     {
         using (Assert.EnterMultipleScope())
         {
             foreach ((string type, string member) in _profileMembers)
             {
-                Assert.That(((UnrealLayoutTarget)_embedded[type]).Members, Does.ContainKey(member), type);
+                Assert.That(((UnrealLayoutTarget)_fileTargets[type]).Members, Does.ContainKey(member), type);
             }
         }
     }
 
     // The groups follow the members of the profiles and the size of an object item, because the engine library reads only those.
     [Test]
-    public void Embedded_NeededValues_AreTheProfileMembersAndTheItemSize()
+    public void RepoFile_NeededValues_AreTheProfileMembersAndTheItemSize()
     {
         string[] unneeded = [.. _layouts.SelectMany(static layout => layout.Value.Members
             .Where(static member => !member.Value.Needed)
@@ -181,7 +181,7 @@ public sealed partial class UnrealTargetListTests
         {
             foreach ((string type, string member) in _profileMembers)
             {
-                Assert.That(((UnrealLayoutTarget)_embedded[type]).Members[member].Needed, Is.True, $"{type}.{member}");
+                Assert.That(((UnrealLayoutTarget)_fileTargets[type]).Members[member].Needed, Is.True, $"{type}.{member}");
             }
 
             Assert.That(unneeded, Is.EquivalentTo(_unneededMembers));
@@ -191,11 +191,11 @@ public sealed partial class UnrealTargetListTests
 
     // A range ends on a minor with a fixture player, because a typo such as 4.28 wouldn't fail on any player.
     [Test]
-    public void Embedded_RangeEnds_AreRealMinors()
+    public void RepoFile_RangeEnds_AreRealMinors()
     {
         using (Assert.EnterMultipleScope())
         {
-            foreach ((string name, var target) in _embedded)
+            foreach ((string name, var target) in _fileTargets)
             {
                 AssertRealMinor(name, target.From);
                 AssertRealMinor(name, target.Until);
@@ -220,7 +220,7 @@ public sealed partial class UnrealTargetListTests
 
     // A member with a range outside its type would never get measured and the report wouldn't show why.
     [Test]
-    public void Embedded_MemberRanges_FitTheirType()
+    public void RepoFile_MemberRanges_FitTheirType()
     {
         using (Assert.EnterMultipleScope())
         {
@@ -239,7 +239,7 @@ public sealed partial class UnrealTargetListTests
 
     // A type only shows in the PDB when the fixture completes it, so the fixture has to keep it on each minor in its range.
     [Test]
-    public void Embedded_LayoutsInRange_AreKeptByTheFixture()
+    public void RepoFile_LayoutsInRange_AreKeptByTheFixture()
     {
         using (Assert.EnterMultipleScope())
         {
@@ -260,7 +260,7 @@ public sealed partial class UnrealTargetListTests
 
     // The report lists a type outside its range as missing on that minor, so the fixture can't compile it there.
     [Test]
-    public void Embedded_LayoutsOutsideRange_AreLeftOutByTheFixture()
+    public void RepoFile_LayoutsOutsideRange_AreLeftOutByTheFixture()
     {
         using (Assert.EnterMultipleScope())
         {
@@ -363,7 +363,7 @@ public sealed partial class UnrealTargetListTests
 
     // Every value of the list shows up on every minor inside its range and nowhere outside it.
     [TestCaseSource(nameof(_minors))]
-    public void Measure_EmbeddedListOnEveryMinor_ReportsOrSkipsEachValue(string minor)
+    public void Measure_RepoFileOnEveryMinor_ReportsOrSkipsEachValue(string minor)
     {
         var measurement = Measure(minor);
 
@@ -371,7 +371,7 @@ public sealed partial class UnrealTargetListTests
         {
             Assert.That(measurement.Unmeasured, Is.Empty);
 
-            foreach ((string name, var target) in _embedded)
+            foreach ((string name, var target) in _fileTargets)
             {
                 bool inRange = IsInRange(minor, target);
                 string reportKey = target is UnrealConstantTarget ? UnrealConstantTarget.ReportKey(name)! : name;
@@ -492,7 +492,7 @@ public sealed partial class UnrealTargetListTests
         pdb.AddPublic("??0FNamePool@@QEAA@XZ", 1, ConstructorOffset, isFunction: true);
         uint at = 0;
 
-        foreach ((string name, var target) in _embedded.Where(target => !leftOut.Contains(target.Key)))
+        foreach ((string name, var target) in _fileTargets.Where(target => !leftOut.Contains(target.Key)))
         {
             switch (target)
             {
@@ -535,7 +535,7 @@ public sealed partial class UnrealTargetListTests
             file,
             new CodeBuilder(true).MovRax(DataRva).Ret().Ret().LeaRcx(ConstructedRva).CallTo(CodeBuilder.CodeRva + ConstructorOffset).Build(),
             new Version($"{minor}.0"),
-            _embedded,
+            _fileTargets,
             "file.bin",
             NullLogger.Instance,
             CancellationToken.None);

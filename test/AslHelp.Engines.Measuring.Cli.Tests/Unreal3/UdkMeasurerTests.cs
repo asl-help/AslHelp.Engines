@@ -3,10 +3,8 @@ using AslHelp.Engines.Measuring.Cli.Unreal3;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -22,28 +20,34 @@ public sealed class UdkMeasurerTests
         }
         """;
 
+    private static readonly string[] _fileGlobals = ["Names", "Objects"];
     private static readonly string[] _globals = ["GNames", "GObjObjects", "GEngine", "GWorld"];
 
-    // A measurer without its own globals loads the 4 built-in globals.
-    [Test]
-    public void LoadTargets_WithoutOwnTargets_UsesTheEmbeddedList()
+    private TestFolder _folder = null!;
+
+    [SetUp]
+    public void SetUp()
     {
-        UdkMeasurer measurer = new();
-
-        measurer.LoadTargets().Unwrap();
-
-        Assert.That(measurer.Targets, Has.Count.EqualTo(4));
+        _folder = new TestFolder();
     }
 
-    // Globals given to the constructor replace the built-in list.
-    [Test]
-    public void LoadTargets_OwnTargets_ReplacesTheEmbeddedList()
+    [TearDown]
+    public void TearDown()
     {
-        UdkMeasurer measurer = new(ReadTargets(TargetsFile));
+        _folder.Delete();
+    }
 
-        measurer.LoadTargets().Unwrap();
+    // The measurer finds exactly the globals of the file it reads.
+    [Test]
+    public void LoadTargets_TargetsFile_UsesItsGlobals()
+    {
+        string targets = Path.Combine(_folder.Root, "targets.json");
+        File.WriteAllText(targets, TargetsFile);
+        UdkMeasurer measurer = new();
 
-        Assert.That(measurer.Targets, Does.ContainKey("Names"));
+        measurer.LoadTargets(targets).Unwrap();
+
+        Assert.That(measurer.Targets.Keys, Is.EquivalentTo(_fileGlobals));
     }
 
     // A real player returns all 4 globals with at least 1 RVA each and 3 and the engine build that UDK.exe stamps as its engine version.
@@ -54,7 +58,7 @@ public sealed class UdkMeasurerTests
         Assume.That(player is not null && Directory.Exists(player), $"Set {PlayerVariable} to a built player to run this test.");
 
         UdkMeasurer measurer = new();
-        measurer.LoadTargets().Unwrap();
+        measurer.LoadTargets(TestTargets.Unreal3).Unwrap();
 
         var measurement = (await measurer.MeasureAsync(new PlayerFolder(player!, "x"), NullLogger.Instance, CancellationToken.None)).Unwrap();
         var stamp = FileVersionInfo.GetVersionInfo(Path.Combine(player!, UdkInstall.ServerPath));
@@ -64,12 +68,5 @@ public sealed class UdkMeasurerTests
             Assert.That(measurement.Globals.Keys, Is.EquivalentTo(_globals));
             Assert.That(measurement.EngineVersion, Is.EqualTo($"3.{stamp.FileBuildPart}"));
         }
-    }
-
-    private static IReadOnlyDictionary<string, UdkTarget> ReadTargets(string json)
-    {
-        using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
-
-        return UdkTargets.Read(stream, "targets.example").Unwrap();
     }
 }

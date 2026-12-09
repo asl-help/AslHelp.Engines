@@ -15,11 +15,11 @@ public sealed class UdkTargetsTests
 
     private static readonly string[] _globals = ["GNames", "GObjObjects", "GEngine", "GWorld"];
 
-    // The embedded file has the 4 globals, each with its type.
+    // The repo file passes the checks and has the 4 globals, each with its type.
     [Test]
-    public void Read_EmbeddedFile_HasTheFourGlobals()
+    public void ReadFile_RepoFile_HasTheFourGlobals()
     {
-        var targets = UdkTargets.ReadEmbedded().Unwrap();
+        var targets = UdkTargets.ReadFile(TestTargets.Unreal3).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {

@@ -19,8 +19,12 @@ internal sealed class FakeMeasurer(params string[] failing) : IEngineMeasurer
 
     public string? TargetsError { get; init; }
 
-    public Result LoadTargets()
+    public string? TargetsPath { get; private set; }
+
+    public Result LoadTargets(string targetsPath)
     {
+        TargetsPath = targetsPath;
+
         return TargetsError is null ? Result.Ok() : new MeasureError(TargetsError);
     }
 

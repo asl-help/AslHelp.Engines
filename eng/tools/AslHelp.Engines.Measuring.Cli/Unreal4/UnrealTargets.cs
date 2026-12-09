@@ -10,17 +10,17 @@ namespace AslHelp.Engines.Measuring.Cli.Unreal4;
 /// </summary>
 internal static class UnrealTargets
 {
-    private const string TargetsResource = "Unreal4/targets.json";
-
     /// <summary>
-    ///     Reads <c>targets.json</c> from the resources of this assembly.
+    ///     Reads the file <paramref name="path"/> in the format of <c>targets.json</c>.
     /// </summary>
+    /// <param name="path">The path of the file.</param>
     /// <returns>
-    ///     The targets by name or a failure when the assembly does not have the resource or the resource is not a valid set of targets.
+    ///     The targets by name or a failure with <paramref name="path"/> when the file doesn't read
+    ///     or breaks a rule that <see cref="Read(Stream, string)"/> checks.
     /// </returns>
-    public static Result<IReadOnlyDictionary<string, UnrealTarget>> ReadEmbedded()
+    public static Result<IReadOnlyDictionary<string, UnrealTarget>> ReadFile(string path)
     {
-        return TargetsFile.ReadEmbedded(TargetsResource, UnrealTargetContext.Default.DictionaryStringUnrealTarget, Validate);
+        return TargetsFile.ReadFile(path, UnrealTargetContext.Default.DictionaryStringUnrealTarget, Validate);
     }
 
     /// <summary>

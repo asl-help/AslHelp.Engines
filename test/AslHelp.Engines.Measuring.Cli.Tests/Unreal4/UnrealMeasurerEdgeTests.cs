@@ -11,7 +11,6 @@ using System.CommandLine;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,7 +49,6 @@ public sealed class UnrealMeasurerEdgeTests
     private static readonly Guid _otherGuid = new("11111111-2222-3333-4444-555555555555");
     private static readonly string[] _secondGroup = ["4.11.2-win-x64-shipping"];
     private static readonly uint[] _sections = [CodeBuilder.CodeRva, DataRva];
-    private static readonly IReadOnlyDictionary<string, UnrealTarget> _targets = ReadTargets(TargetsFile);
 
     private TestFolder _folder = null!;
 
@@ -96,10 +94,10 @@ public sealed class UnrealMeasurerEdgeTests
         using StringWriter error = new();
 
         int code = await CommandLine.RunAsync(
-            ["unreal4", "--output", Report, _folder.Root],
+            ["unreal4", "--output", Report, "--targets", WriteTargets(TargetsFile), _folder.Root],
             output,
             error,
-            [new UnrealMeasurer(_targets)],
+            [new UnrealMeasurer()],
             new WriterLogger(output, error));
 
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Report));
@@ -400,8 +398,8 @@ public sealed class UnrealMeasurerEdgeTests
     {
         const string Old = "3.27.2-win-x64-shipping";
         var player = WritePlayer("4.2.1-win-x64-shipping");
-        UnrealMeasurer measurer = new(_targets);
-        measurer.LoadTargets().Unwrap();
+        UnrealMeasurer measurer = new();
+        measurer.LoadTargets(WriteTargets(TargetsFile)).Unwrap();
 
         var result = await measurer.MeasureAsync(player with { Version = Old }, NullLogger.Instance, CancellationToken.None);
 
@@ -541,16 +539,17 @@ public sealed class UnrealMeasurerEdgeTests
     private static UnrealMeasurer Measurer()
     {
         UnrealMeasurer measurer = new();
-        measurer.LoadTargets().Unwrap();
+        measurer.LoadTargets(TestTargets.Unreal4).Unwrap();
 
         return measurer;
     }
 
-    private static IReadOnlyDictionary<string, UnrealTarget> ReadTargets(string json)
+    private string WriteTargets(string targets)
     {
-        using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
+        string path = Path.Combine(_folder.Root, "targets.json");
+        File.WriteAllText(path, targets);
 
-        return UnrealTargets.Read(stream, "targets.example").Unwrap();
+        return path;
     }
 
     private PlayerFolder WritePlayer(
@@ -587,10 +586,10 @@ public sealed class UnrealMeasurerEdgeTests
         using StringWriter error = new();
 
         int code = await CommandLine.RunAsync(
-            ["unreal4", players, "--output", Report],
+            ["unreal4", players, "--targets", WriteTargets(targets), "--output", Report],
             output,
             error,
-            [new UnrealMeasurer(ReadTargets(targets))],
+            [new UnrealMeasurer()],
             new WriterLogger(output, error));
 
         return (code, output.ToString(), error.ToString());

@@ -31,10 +31,11 @@ internal interface IEngineMeasurer
     /// <summary>
     ///     Loads the list of values to find, so a bad list fails before the 1st player starts.
     /// </summary>
+    /// <param name="targetsPath">The file with the values to find.</param>
     /// <returns>
-    ///     A failure when the list is not valid.
+    ///     A failure when <paramref name="targetsPath"/> doesn't read or the list is not valid.
     /// </returns>
-    Result LoadTargets();
+    Result LoadTargets(string targetsPath);
 
     /// <summary>
     ///     Picks the players to measure.

@@ -41,7 +41,7 @@ public sealed class UnrealProfileUdkEdgeTests
     {
         string message = SingleDocument.Read(Set(Document, "\"0xZZ\"", "offsets", "UProperty", "ElementSize")).UnwrapErr().Message;
 
-        Assert.That(message, Is.EqualTo("The profile's offsets.UProperty.ElementSize is \"0xZZ\", which isn't an integer or a 0x hex string up to 0x7FFFFFFF."));
+        Assert.That(message, Is.EqualTo("The profile's offsets.UProperty.ElementSize is \"0xZZ\", which isn't an integer or a hex string with a 0x or 0X prefix up to 0x7FFFFFFF."));
     }
 
     // The mapper returns before it reads any offset when offsets and globals are missing and the message still lists versions.

@@ -25,7 +25,7 @@
     <value>The profile doesn't have {0}.</value>
   </data>
   <data name="ProfileOffsetInvalid" xml:space="preserve">
-    <value>The profile's {0} is {1}, which isn't an integer or a 0x hex string up to 0x7FFFFFFF.</value>
+    <value>The profile's {0} is {1}, which isn't an integer or a hex string with a 0x or 0X prefix up to 0x7FFFFFFF.</value>
   </data>
   <data name="ProfileOffsetNegative" xml:space="preserve">
     <value>The profile's {0} is {1}, which is below 0.</value>

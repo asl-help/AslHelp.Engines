@@ -45,7 +45,7 @@ internal abstract record ProfileDocumentError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for an offset that isn't an integer or a <c>"0x"</c> hex string up to 0x7FFFFFFF.
+    ///     Creates the error for an offset that isn't an integer or a hex string with a <c>"0x"</c> or <c>"0X"</c> prefix up to 0x7FFFFFFF.
     /// </summary>
     /// <param name="path">The path of the offset, like <c>offsets.Thing.Speed</c>.</param>
     /// <param name="value">The JSON text of the value.</param>

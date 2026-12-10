@@ -262,7 +262,7 @@ public sealed class ProfileReaderEdgeTests
 
         Assert.That(
             SingleDocument.Read(json, Map).UnwrapErr().Message,
-            Is.EqualTo($"The profile's offsets.Thing.Speed is {offset}, which isn't an integer or a 0x hex string up to 0x7FFFFFFF."));
+            Is.EqualTo($"The profile's offsets.Thing.Speed is {offset}, which isn't an integer or a hex string with a 0x or 0X prefix up to 0x7FFFFFFF."));
     }
 
     // An empty version list can't be selected, so it counts as missing.

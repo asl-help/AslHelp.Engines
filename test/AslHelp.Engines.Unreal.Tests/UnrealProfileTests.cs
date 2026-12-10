@@ -402,7 +402,7 @@ public sealed class UnrealProfileTests
     {
         string message = SingleDocument.Read(Set(Item, value, "offsets", "UField", "Next")).UnwrapErr().Message;
 
-        Assert.That(message, Is.EqualTo($"The profile's offsets.UField.Next is {value}, which isn't an integer or a 0x hex string up to 0x7FFFFFFF."));
+        Assert.That(message, Is.EqualTo($"The profile's offsets.UField.Next is {value}, which isn't an integer or a hex string with a 0x or 0X prefix up to 0x7FFFFFFF."));
     }
 
     // An offset written as a plain JSON number reads the same as its hex string.

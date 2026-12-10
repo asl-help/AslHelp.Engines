@@ -20,7 +20,7 @@ namespace AslHelp.Engines.Profiles;
 ///         Any other key at the root fails the document. A type under <c>offsets</c> with a missing optional offset fails the document
 ///         when it has a member that nobody read, so a typo doesn't pass as a missing optional offset.
 ///         A part with the wrong JSON type counts as missing, except an offset, which fails with its value.
-///         An offset is a JSON number without a fraction or an exponent or a <c>"0x"</c> hex string, from 0 to 0x7FFFFFFF.
+///         An offset is a JSON number without a fraction or an exponent or a hex string with a <c>"0x"</c> or <c>"0X"</c> prefix, from 0 to 0x7FFFFFFF.
 ///     </para>
 ///     <para>
 ///         A <see cref="ProfileCatalog{TProfile}"/> reads each document it adds. It reads <c>engine</c>, <c>key</c> and <c>versions</c> first,

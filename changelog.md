@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Changed
 - Changed AslHelp.Engines and AslHelp.Engines.Unreal to depend on System.Text.Json 10.0.16, the version LiveSplit ships.
+- Changed AslHelp.Engines to depend on AslHelp.Memory 1.0.0-preview.3 and on AslHelp.Options and AslHelp.Results 1.0.0-preview.2.
+- Changed AslHelp.Engines.Unreal to depend on AslHelp.Memory 1.0.0-preview.3 and on AslHelp.Logging and AslHelp.Results 1.0.0-preview.2.
 
 ## [1.0.0-preview.2] - 2026-12-10
 

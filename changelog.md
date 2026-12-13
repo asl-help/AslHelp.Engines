@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Changed
+- Changed AslHelp.Engines and AslHelp.Engines.Unreal to depend on System.Text.Json 10.0.16, the version LiveSplit ships.
+
 ## [1.0.0-preview.2] - 2026-12-10
 
 ### Added

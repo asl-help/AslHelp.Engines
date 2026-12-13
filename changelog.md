@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [1.0.0-preview.3] - 2026-12-13
+
 ### Changed
 - Changed AslHelp.Engines and AslHelp.Engines.Unreal to depend on System.Text.Json 10.0.16, the version LiveSplit ships.
 - Changed AslHelp.Engines to depend on AslHelp.Memory 1.0.0-preview.3 and on AslHelp.Options and AslHelp.Results 1.0.0-preview.2.
@@ -48,6 +50,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - `TickMemo<T>` in `AslHelp.Engines` keeps 1 value for 1 tick of 1 tick counter, so an engine can read the shared steps of paths once per tick.
 - Path watchers with the same tick counter read the steps their paths share and the class of the object each step reaches once per tick, so 30 watchers under `GWorld.GameMode.Data` cost 39 reads per tick instead of 300. Paths built apart from the same root share them too. `FindSubsystem` returns the same path for the same class name. Each path keeps the paths its steps returned, so build paths once.
 
-[Unreleased]: https://github.com/asl-help/AslHelp.Engines/compare/1.0.0-preview.2...HEAD
+[Unreleased]: https://github.com/asl-help/AslHelp.Engines/compare/1.0.0-preview.3...HEAD
+[1.0.0-preview.3]: https://github.com/asl-help/AslHelp.Engines/compare/1.0.0-preview.2...1.0.0-preview.3
 [1.0.0-preview.2]: https://github.com/asl-help/AslHelp.Engines/compare/1.0.0-preview.1...1.0.0-preview.2
 [1.0.0-preview.1]: https://github.com/asl-help/AslHelp.Engines/releases/tag/1.0.0-preview.1

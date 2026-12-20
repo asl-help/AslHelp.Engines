@@ -397,6 +397,8 @@ internal sealed class FakeGame
         "Pitch",
         "Yaw",
         "Roll",
+        "Max HP",
+        "Pos X",
     ];
 
     private readonly Address _coordType;
@@ -950,6 +952,16 @@ internal sealed class FakeGame
     public Address PropertyAddress(string name)
     {
         return _properties[name];
+    }
+
+    /// <summary>
+    ///     Writes the name of the property <paramref name="property"/>, like a Blueprint member whose name has a space.
+    /// </summary>
+    /// <param name="property">The property, like <c>Hp</c> or <c>VectorX</c> for <c>X</c> of <c>Vector</c>.</param>
+    /// <param name="name">The new name, 1 of the names of the game.</param>
+    public void RenameProperty(string property, string name)
+    {
+        Memory.WriteInt32(_properties[property] + (_shape == FieldShape ? _fieldLayout.Name : ObjectLayout.Name), Id(name));
     }
 
     /// <summary>

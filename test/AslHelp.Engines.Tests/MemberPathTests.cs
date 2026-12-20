@@ -67,6 +67,19 @@ public sealed class MemberPathTests
         }
     }
 
+    // Text after an object or a struct is the member with that name, like a member whose name isn't a C# identifier.
+    [Test]
+    public void Item_TextKeyAfterAnObjectOrAStruct_ReadsTheMember()
+    {
+        _stats.Members["Max HP"] = 150;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_player.Path.Member("Stats").Item("Max HP").Read().Unwrap(), Is.EqualTo(150));
+            Assert.That(_player.Path.Member("Position").Item("Y").Read().Unwrap(), Is.EqualTo(2f));
+        }
+    }
+
     // Name is a string, so a read of an index after it fails.
     [Test]
     public void Item_OnAMemberThatIsNotACollection_FailsTheRead()

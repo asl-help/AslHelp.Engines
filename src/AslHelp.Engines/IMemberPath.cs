@@ -60,6 +60,11 @@ public interface IMemberPath : IWatcherSource
     /// <summary>
     ///     Creates the path to the item of <paramref name="key"/> in the collection at the end of this path.
     /// </summary>
+    /// <remarks>
+    ///     After an object or a struct, a string key is the member of that name and reads like <see cref="Member"/>,
+    ///     so a script can write a member whose name isn't an identifier, like <c>Stats["Max HP"]</c>.
+    ///     Any other key after an object or a struct fails the read.
+    /// </remarks>
     /// <param name="key">The index or key of the item.</param>
     /// <returns>
     ///     The longer path like <c>Items[2]</c>.

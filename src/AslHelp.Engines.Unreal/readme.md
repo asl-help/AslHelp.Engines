@@ -63,6 +63,7 @@ var anyHp = data.Member("Hp").CreateWatcher(ticks);
 - `ticks` is the `ITickCounter` of your host. Watchers with the same counter read the steps their paths share once per tick, so give all of them the same counter.
 - A step doesn't read the game. A typo or a wrong `T` fails the first read, with a `MemberPathError` whose `IsShapeMismatch` is true.
 - `Member(name)` goes through an object pointer or into a struct, picked by the kind of the property. It looks the member up on the real class of the object, so a member that only a derived class has works too.
+- `Item("Is Dead?")` after an object or a struct reads the member of that name like `Member`, for a Blueprint member whose name has a space.
 - `CreateWatcher<T>(ticks)` creates a watcher of `T` and `CreateWatcher(ticks)` creates a `Watcher<object?>` with the value in the type from the table below.
 - `Read()` and `Read<T>()` read the value once without a watcher.
 - Each path keeps the paths its steps returned, so build your paths once and not on each tick.

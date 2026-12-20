@@ -21,7 +21,7 @@ namespace AslHelp.Engines.Unreal.Paths;
 ///         so a member of a derived class works after a member declared as its base class and a class that changes later still reads.
 ///         Names of members ignore case like the engine, but the exact name wins.
 ///         After an array, a set or a map, an index hop finds 1 element and a count hop or a member hop called <c>Count</c> in any case
-///         reads the number of elements.
+///         reads the number of elements. After an object or a struct, an index hop with a string key reads the member of that name.
 ///     </para>
 ///     <para>
 ///         A path is 1 node of a tree. A step returns the child for its hop and keeps it without reading memory,
@@ -140,7 +140,8 @@ internal sealed class MemberPath : IMemberPath
     ///     An integer is the index of an array element or a key of a map, where it matches any integer or enum key it fits in.
     ///     A string matches a name or string key. On a set, a <see cref="bool"/> read returns whether the set has the key.
     ///     A missing key, an index past the count and a key of another type fail the read.
-    ///     Each call with an equal key returns the same path.
+    ///     After an object or a struct, a string is the member of that name and reads like <see cref="Member"/>,
+    ///     but isn't the same path. Each call with an equal key returns the same path.
     /// </remarks>
     public IMemberPath Item(PathKey key)
     {
@@ -455,7 +456,7 @@ internal sealed class MemberPath : IMemberPath
 
     // Return the failure of a hop that doesn't fit the kind of container before it, like a member after a collection
     // or an index after an object, otherwise null. A member called Count in any case after a collection reads the number of elements
-    // like a count hop.
+    // like a count hop, and a string key after an object or a struct reads the member of that name.
     private CollectionError? HopMismatch(CollectionAccess? collection)
     {
         if (collection is not null)
@@ -470,7 +471,7 @@ internal sealed class MemberPath : IMemberPath
             return _collectionError ??= CollectionError.CountNotCollection(ParentText());
         }
 
-        return _hop.Key is { } index ? _collectionError ??= CollectionError.NotCollection(ParentText(), index.Text) : null;
+        return _hop.Key is { Value: not string } index ? _collectionError ??= CollectionError.NotCollection(ParentText(), index.Text) : null;
     }
 
     // Return the member before this segment with the indexes after it, like Items[1], because the name of an index hop is only its key.

@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Changed
+- Changed `IMemberPath.Item` to read the member of that name when the key is a string after an object or a struct, so you can write a member whose name has a space, like `path.Item("Is Dead?")`.
+
 ## [1.0.0-preview.3] - 2026-12-13
 
 ### Changed

@@ -226,24 +226,32 @@ file sealed class FakeNode(
             return new NullObjectError(this, parent);
         }
 
+        // Read a string key after an object or a struct as the member of that name, like IMemberPath.Item describes.
+        string? memberName = step switch
+        {
+            MemberStep member => member.Name,
+            ItemStep { Key.Value: string key } => key,
+            _ => null,
+        };
+
         switch (step, current)
         {
-            case (MemberStep member, FakeObject obj):
+            case (_, FakeObject obj) when memberName is not null:
             {
-                if (!obj.TryRead(member.Name, out current))
+                if (!obj.TryRead(memberName, out current))
                 {
-                    return new MissingMemberError(obj.ClassName, member.Name);
+                    return new MissingMemberError(obj.ClassName, memberName);
                 }
 
                 return Result.Ok(current);
             }
-            case (MemberStep member, FakeStruct value):
+            case (_, FakeStruct value) when memberName is not null:
             {
-                int index = Array.IndexOf(value.Names, member.Name);
+                int index = Array.IndexOf(value.Names, memberName);
 
                 if (index < 0)
                 {
-                    return new MissingMemberError(value.TypeName, member.Name);
+                    return new MissingMemberError(value.TypeName, memberName);
                 }
 
                 return Result.Ok(value.Values[index]);

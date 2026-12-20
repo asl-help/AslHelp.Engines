@@ -21,7 +21,7 @@ IMemberPath health = root.Member("Player").Member("Health");
 Watcher<object?> watcher = health.CreateWatcher(ticks);
 ```
 
-- `Member(name)`, `Item(key)` and `Count` don't read the game, so a typo fails the first read and not the step. A `Count` member after a collection reads the number of its items like `Count`.
+- `Member(name)`, `Item(key)` and `Count` don't read the game, so a typo fails the first read and not the step. A `Count` member after a collection reads the number of its items like `Count`. A string key after an object or a struct is the member of that name, like `Item("Max HP")`.
 - `CreateWatcher(ticks)` creates a watcher of the value in the type the engine reads it as and `CreateWatcher<T>(ticks)` creates a watcher of `T`. `Read()` and `Read<T>()` read the value once without a watcher.
 - A failed read is a `MemberPathError`. Its `IsShapeMismatch` is true for a path that doesn't fit the classes of the game, like a typo. It's false for a read that can work later, like one through a null object.
 - `PathKey` is an index or key. `PathKey.TryCreate(object)` takes any integer, a `string` or a `bool`.

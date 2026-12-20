@@ -15,6 +15,9 @@ namespace AslHelp.Engines.Unreal.Paths;
 /// </remarks>
 internal sealed class MemberHop
 {
+    // Look the member up by the text of a string key too, because a string key after an object or a struct is the member of that name.
+    private readonly string _memberName;
+
     // Key by address and check the kept class, because UnrealGame creates a new UnrealClass for a class at a reused address.
     private readonly Dictionary<Address, (UnrealClass Class, Result<UnrealProperty> Property)> _properties = [];
 
@@ -32,6 +35,7 @@ internal sealed class MemberHop
     private MemberHop(string name, string text, ElementKey? key = null, bool isCount = false)
     {
         Name = name;
+        _memberName = key?.Value as string ?? name;
         _text = text;
         Key = key;
         IsCount = isCount;
@@ -78,6 +82,9 @@ internal sealed class MemberHop
     /// <summary>
     ///     Creates the hop for an index of an array or a key of a set or a map.
     /// </summary>
+    /// <remarks>
+    ///     After an object or a struct, a string key is the member of that name.
+    /// </remarks>
     /// <param name="key">The index or key.</param>
     /// <returns>
     ///     The hop, whose text is the key in brackets, like <c>[2]</c> or <c>["two"]</c>.
@@ -90,7 +97,7 @@ internal sealed class MemberHop
     }
 
     /// <summary>
-    ///     Finds the property of the member on <paramref name="klass"/>.
+    ///     Finds the property of the member or of the string key on <paramref name="klass"/>.
     /// </summary>
     /// <remarks>
     ///     Keeps the property or the not-found error for the class. Doesn't keep a failed read of the properties, so the next call reads again.
@@ -109,14 +116,14 @@ internal sealed class MemberHop
             return kept.Property;
         }
 
-        if (!klass.FindPropertyOrNull(Name).TryUnwrap(out var property, out var error))
+        if (!klass.FindPropertyOrNull(_memberName).TryUnwrap(out var property, out var error))
         {
             missing = false;
 
             return error;
         }
 
-        Result<UnrealProperty> resolved = property is null ? ClassError.PropertyNotFound(klass.Name, Name) : property;
+        Result<UnrealProperty> resolved = property is null ? ClassError.PropertyNotFound(klass.Name, _memberName) : property;
         _properties[klass.Address] = (klass, resolved);
         missing = property is null;
 

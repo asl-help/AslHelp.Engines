@@ -79,17 +79,132 @@ public sealed class UnrealGameLookupEdgeTests(
         Assert.That(_game.FindPackage("").UnwrapErr().Message, Is.EqualTo("Package  isn't loaded."));
     }
 
-    // The second lookup in another case takes the kept package, so it still returns the real name and the same instance.
+    // /SCRIPT/FIXTURE loads after /Script/Fixture, so each path finds its own package and a third spelling finds neither.
     [Test]
-    public void FindPackage_PathInOtherCaseTwice_KeepsTheRealName()
+    public void FindPackage_TwoPackagesThatDifferByCase_ReturnsTheExactOne()
     {
-        var first = _game.FindPackage("/script/fixture").Unwrap();
-        var second = _game.FindPackage("/SCRIPT/FIXTURE").Unwrap();
+        var kept = _game.FindPackage("/Script/Fixture").Unwrap();
+        var upper = _fakeGame.CreateObject("/SCRIPT/FIXTURE", _fakeGame.PackageClass);
+
+        var found = _game.FindPackage("/SCRIPT/FIXTURE").Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(second.Name, Is.EqualTo("/Script/Fixture"));
-            Assert.That(second, Is.SameAs(first));
+            Assert.That((found.Address, found.Name), Is.EqualTo((upper, "/SCRIPT/FIXTURE")));
+            Assert.That(_game.FindPackage("/Script/Fixture").Unwrap(), Is.SameAs(kept));
+            Assert.That(_game.FindPackage("/script/fixture").UnwrapErr().Message, Is.EqualTo("Package /script/fixture isn't loaded."));
+        }
+    }
+
+    // The old path fails once a package whose path only differs in case takes the address of /Script/Fixture.
+    [Test]
+    public void FindPackage_KeptPackageReplacedByOneInOtherCase_FindsOnlyTheNewPath()
+    {
+        var package = _game.FindPackage("/Script/Fixture").Unwrap().Address;
+
+        _fakeGame.WriteName(package, "/SCRIPT/FIXTURE");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.FindPackage("/Script/Fixture").UnwrapErr().Message, Is.EqualTo("Package /Script/Fixture isn't loaded."));
+            Assert.That(_game.FindPackage("/SCRIPT/FIXTURE").Unwrap().Address, Is.EqualTo(package));
+        }
+    }
+
+    // Looks up /SCRIPT/FIXTURE before the old path, after a package with that path took the address of /Script/Fixture.
+    [Test]
+    public void FindPackage_KeptPackageReplacedAndTheNewPathLookedUpFirst_FindsOnlyTheNewPath()
+    {
+        var package = _game.FindPackage("/Script/Fixture").Unwrap().Address;
+
+        _fakeGame.WriteName(package, "/SCRIPT/FIXTURE");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.FindPackage("/SCRIPT/FIXTURE").Unwrap().Address, Is.EqualTo(package));
+            Assert.That(_game.FindPackage("/Script/Fixture").UnwrapErr().Message, Is.EqualTo("Package /Script/Fixture isn't loaded."));
+        }
+    }
+
+    // The game frees the first of 2 packages called /Script/Fixture, so the path finds the second and not /SCRIPT/FIXTURE in front of it.
+    [Test]
+    public void FindPackage_FirstOfTwoWithThePathFreed_ReturnsTheExactSecond()
+    {
+        _ = _fakeGame.CreateObject("/SCRIPT/FIXTURE", _fakeGame.PackageClass);
+        var first = _game.FindPackage("/Script/Fixture").Unwrap().Address;
+        var second = _fakeGame.CreateObject("/Script/Fixture", _fakeGame.PackageClass);
+        _ = _game.GetPackages().Unwrap();
+
+        _fakeGame.FreeObject(first);
+        _ = _game.GetPackages().Unwrap();
+
+        Assert.That(_game.FindPackage("/Script/Fixture").Unwrap().Address, Is.EqualTo(second));
+    }
+
+    // The game frees FixtureData and keeps FIXTUREDATA, so the freed name fails and doesn't find the class in another case.
+    [Test]
+    public void FindClass_OneOfTwoClassesThatDifferByCaseFreed_FindsOnlyTheOther()
+    {
+        var upper = _fakeGame.CreateClass("FIXTUREDATA", Address.Zero);
+        _ = _game.FindClass("FixtureData").Unwrap();
+
+        _fakeGame.FreeObject(_fakeGame.FixtureDataClass);
+        _ = _game.FindClass("Missing");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.FindClass("FixtureData").UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called FixtureData."));
+            Assert.That(_game.FindClass("FIXTUREDATA").Unwrap().Address, Is.EqualTo(upper));
+        }
+    }
+
+    // A lookup of FixtureData finds the first of 2 classes with that name and then the second, although FIXTUREDATA is in front of both.
+    [Test]
+    public void FindClass_OtherCaseInFrontOfTwoExactClasses_ReturnsTheExactOnes()
+    {
+        _fakeGame.WriteName(_fakeGame.FixtureDataClass, "FIXTUREDATA");
+        var first = _fakeGame.CreateClass("FixtureData", Address.Zero);
+        var second = _fakeGame.CreateClass("FixtureData", Address.Zero);
+        var before = _game.FindClass("FixtureData").Unwrap().Address;
+
+        _fakeGame.FreeObject(first);
+        _ = _game.FindClass("Missing");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(before, Is.EqualTo(first));
+            Assert.That(_game.FindClass("FixtureData").Unwrap().Address, Is.EqualTo(second));
+        }
+    }
+
+    // A package can have 2 classes whose names only differ in case, so it lists both and each name finds its own class.
+    [Test]
+    public void FindClassOfPackage_TwoClassesThatDifferByCase_ReturnsTheExactOne()
+    {
+        var upper = _fakeGame.CreateClass("FIXTUREDATA", Address.Zero);
+        var package = _game.FindPackage("/Script/Fixture").Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                package.GetClasses().Unwrap().Select(static klass => klass.Name),
+                Does.Contain("FixtureData").And.Contain("FIXTUREDATA"));
+            Assert.That(package.FindClass("FIXTUREDATA").Unwrap().Address, Is.EqualTo(upper));
+            Assert.That(package.FindClass("FixtureData").Unwrap().Address, Is.EqualTo(_fakeGame.FixtureDataClass));
+        }
+    }
+
+    // A derived class declares both HP and Hp, so its Hp hides Hp of FixtureData and its HP doesn't.
+    [Test]
+    public void FindProperty_DerivedClassDeclaresBothSpellings_ReturnsTheMostDerivedExactOne()
+    {
+        _fakeGame.CreateClass("FIXTUREDATA", _fakeGame.FixtureDataClass, "HP", "Hp");
+        var klass = _game.FindClass("FIXTUREDATA").Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(klass.FindProperty("HP").Unwrap().Offset, Is.EqualTo(0x80));
+            Assert.That(klass.FindProperty("Hp").Unwrap().Offset, Is.EqualTo(0x84));
         }
     }
 
@@ -115,29 +230,46 @@ public sealed class UnrealGameLookupEdgeTests(
             Does.StartWith("Can't search the object array for the class FixtureData."));
     }
 
-    // A class lookup in another case returns the instance of the exact lookup, so it doesn't replace the kept class.
+    // A failed lookup in another case doesn't replace the kept class, so the exact name still returns the same instance.
     [Test]
-    public void FindClass_NameInOtherCaseThenExact_ReturnsTheSameInstance()
+    public void FindClass_NameInOtherCaseBetweenExactLookups_KeepsTheInstance()
     {
-        var other = _game.FindClass("FIXTUREDATA").Unwrap();
-        var exact = _game.FindClass("FixtureData").Unwrap();
+        var first = _game.FindClass("FixtureData").Unwrap();
+        var other = _game.FindClass("FIXTUREDATA");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(exact, Is.SameAs(other));
-            Assert.That(_game.FindClass("fixtureData").Unwrap(), Is.SameAs(exact));
+            Assert.That(other.UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called FIXTUREDATA."));
+            Assert.That(_game.FindClass("FixtureData").Unwrap(), Is.SameAs(first));
         }
     }
 
-    // The class of a subsystem ignores case like FindClass, so a lowercase name reads the subsystem.
+    // The class of a subsystem is case-sensitive like FindClass, so a lowercase name fails the read with the class lookup.
     [Test]
-    public void FindSubsystem_NameInOtherCase_ReadsTheSubsystem()
+    public void FindSubsystem_NameInOtherCase_FailsWithTheClassLookup()
     {
         _fakeGame.WriteSubsystemMap((_fakeGame.SubsystemClass, _fakeGame.Subsystem));
 
-        var value = SubsystemGame().FindSubsystem("fixturesubsystem").Unwrap().Member("subsystemvalue");
+        var value = SubsystemGame().FindSubsystem("fixturesubsystem").Unwrap().Member("SubsystemValue");
 
-        Assert.That(value.Read<int>().Unwrap(), Is.EqualTo(FakeGame.SubsystemValue));
+        Assert.That(value.Read<int>().UnwrapErr().Message, Does.EndWith("Can't find a loaded class called fixturesubsystem."));
+    }
+
+    // Each name finds the object of its own class in the map, because FixtureData and FIXTUREDATA are 2 classes.
+    [Test]
+    public void FindSubsystem_TwoClassesThatDifferByCase_ReadsTheExactOne()
+    {
+        _fakeGame.WriteName(_fakeGame.SubsystemClass, "FIXTUREDATA");
+        _fakeGame.WriteSubsystemMap(
+            (_fakeGame.SubsystemClass, _fakeGame.Subsystem),
+            (_fakeGame.FixtureDataClass, _fakeGame.Data));
+        var game = SubsystemGame();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(game.FindSubsystem("FixtureData").Unwrap().Read<Address>().Unwrap(), Is.EqualTo(_fakeGame.Data));
+            Assert.That(game.FindSubsystem("FIXTUREDATA").Unwrap().Read<Address>().Unwrap(), Is.EqualTo(_fakeGame.Subsystem));
+        }
     }
 
     // The first FixtureData class got another name, so the name finds the second class with that name.

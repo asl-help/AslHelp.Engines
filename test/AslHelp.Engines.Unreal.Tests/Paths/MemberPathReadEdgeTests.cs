@@ -31,12 +31,14 @@ public sealed class MemberPathReadEdgeTests(
         _game = _fakeGame.Attach();
     }
 
-    // A step doesn't read the game, so a typo after a null object fails its read as a null object and as a shape mismatch once Data is back.
-    [Test]
-    public void Read_TypoAfterANullObject_FailsAsAShapeMismatchOnceTheObjectIsBack()
+    // A step doesn't read the game, so a typo or a name in another case after a null object fails its read as a null object
+    // and as a shape mismatch once Data is back.
+    [TestCase("Hpp")]
+    [TestCase("hP")]
+    public void Read_TypoAfterANullObject_FailsAsAShapeMismatchOnceTheObjectIsBack(string name)
     {
         _fakeGame.Memory.WritePointer(_fakeGame.GameMode + FakeGame.DataOffset, Address.Zero);
-        var typo = Data.Member("Hpp");
+        var typo = Data.Member(name);
         var nullObject = typo.Read().UnwrapErr();
 
         _fakeGame.Memory.WritePointer(_fakeGame.GameMode + FakeGame.DataOffset, _fakeGame.Data);
@@ -45,24 +47,10 @@ public sealed class MemberPathReadEdgeTests(
         using (Assert.EnterMultipleScope())
         {
             Assert.That(nullObject, Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).False);
-            Assert.That(missing.Message, Is.EqualTo("Can't read GWorld.GameMode.Data.Hpp. Class FixtureData doesn't have a property Hpp."));
+            Assert.That(
+                missing.Message,
+                Is.EqualTo($"Can't read GWorld.GameMode.Data.{name}. Class FixtureData doesn't have a property {name}."));
             Assert.That(missing, Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True);
-        }
-    }
-
-    // A member in another case keeps the text the script wrote and reads once Data is back.
-    [Test]
-    public void Read_NullObjectNameInOtherCase_ReadsOnceDataIsBack()
-    {
-        _fakeGame.Memory.WritePointer(_fakeGame.GameMode + FakeGame.DataOffset, Address.Zero);
-        var hp = Data.Member("hP");
-
-        _fakeGame.Memory.WritePointer(_fakeGame.GameMode + FakeGame.DataOffset, _fakeGame.Data);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(hp.ToString(), Is.EqualTo("GWorld.GameMode.Data.hP"));
-            Assert.That(hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
         }
     }
 

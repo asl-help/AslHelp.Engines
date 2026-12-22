@@ -107,7 +107,7 @@ internal sealed class ClassReader(
     ///     Finds the loaded class called <paramref name="name"/>.
     /// </summary>
     /// <remarks>
-    ///     Ignores case and lets the exact name win. <see cref="ClassIndex.FindClass"/> lists what a search reads.
+    ///     <see cref="ClassIndex.FindClass"/> lists what a search reads.
     /// </remarks>
     /// <param name="name">The name of the class, like <c>Actor</c> or <c>BP_Player_C</c>.</param>
     /// <returns>
@@ -120,14 +120,14 @@ internal sealed class ClassReader(
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        return _classIndex.FindClass(name).TryUnwrap(out var klass, out var error) ? Keep(klass.Address, klass.Name) : error;
+        return _classIndex.FindClass(name).TryUnwrap(out var klass, out var error) ? Keep(klass, name) : error;
     }
 
     /// <summary>
     ///     Finds the loaded package called <paramref name="name"/>.
     /// </summary>
     /// <remarks>
-    ///     Ignores case, like the engine. Searches like <see cref="Find"/>.
+    ///     Searches like <see cref="Find"/>.
     /// </remarks>
     /// <param name="name">The name of the package, like <c>/Script/Engine</c> or <c>Engine</c>.</param>
     /// <returns>
@@ -140,7 +140,7 @@ internal sealed class ClassReader(
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        return _classIndex.FindPackage(name).TryUnwrap(out var package, out var error) ? KeepPackage(package.Address, package.Name) : error;
+        return _classIndex.FindPackage(name).TryUnwrap(out var package, out var error) ? KeepPackage(package, name) : error;
     }
 
     /// <summary>

@@ -212,10 +212,8 @@ public sealed class UnrealGame
     ///     Finds the loaded class called <paramref name="name"/>.
     /// </summary>
     /// <remarks>
-    ///     Ignores case like the engine, but a class with the exact name wins.
-    ///     Returns an object of the object array whose class is <c>Class</c> or derives from it,
+    ///     Names are case-sensitive. Returns an object of the object array whose class is <c>Class</c> or derives from it,
     ///     as <c>BlueprintGeneratedClass</c> does. When 2 classes have the name, returns the one a call found first, in array order within 1 call.
-    ///     A name that only matches in another case reads every kept class name on each call.
     ///     The first call reads every object of the array and keeps the name of every class and every package.
     ///     A later call checks the name and the class of a kept class. A miss reads the array again,
     ///     the objects in array slots that changed and the name of each kept Blueprint class.
@@ -240,7 +238,7 @@ public sealed class UnrealGame
     ///     Finds the loaded package called <paramref name="name"/>.
     /// </summary>
     /// <remarks>
-    ///     Ignores case, like the engine. Searches the object array and keeps what it finds like <see cref="FindClass"/>.
+    ///     Names are case-sensitive. Searches the object array and keeps what it finds like <see cref="FindClass"/>.
     ///     Finds only packages without an outer object, so the groups inside an Unreal Engine 3 package don't match.
     /// </remarks>
     /// <param name="name">The name of the package, like <c>/Script/Engine</c> or <c>Engine</c> on Unreal Engine 3.</param>

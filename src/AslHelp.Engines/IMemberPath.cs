@@ -75,8 +75,8 @@ public interface IMemberPath : IWatcherSource
     ///     Creates the path to the member <paramref name="name"/> of the object or struct at the end of this path.
     /// </summary>
     /// <remarks>
-    ///     A member called <c>Count</c> after a collection reads the number of its items like <see cref="Count"/>,
-    ///     so a script can write the count like a member. The name matches with the case rule of the engine, like any other member name.
+    ///     Names are case-sensitive. A member called <c>Count</c> after a collection reads the number of its items like <see cref="Count"/>,
+    ///     so a script can write the count like a member.
     /// </remarks>
     /// <param name="name">The name of the member.</param>
     /// <returns>

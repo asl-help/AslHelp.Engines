@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** Changed the lookups of packages, classes, subsystems, properties and members to be case-sensitive, so `Member("hp")` doesn't find `Hp` and `Member("count")` doesn't read the number of elements of a collection.
+
 ## [1.0.0-preview.4] - 2026-12-20
 
 ### Changed

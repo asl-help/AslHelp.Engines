@@ -22,11 +22,18 @@ public sealed class UnrealGameUdkLookupTests
         Assert.That(_game.GetPackages().Unwrap().Select(static package => package.Name), Is.EqualTo(["Core", "Engine", "Fixture"]));
     }
 
-    // A bare name finds the package in any case.
+    // A bare name finds the package.
     [Test]
     public void FindPackage_BareName_ReturnsThePackage()
     {
-        Assert.That(_game.FindPackage("engine").Unwrap().Name, Is.EqualTo("Engine"));
+        Assert.That(_game.FindPackage("Engine").Unwrap().Name, Is.EqualTo("Engine"));
+    }
+
+    // Package names are case-sensitive, so engine fails like a package that isn't loaded.
+    [Test]
+    public void FindPackage_NameInOtherCase_FailsAsNotLoaded()
+    {
+        Assert.That(_game.FindPackage("engine").UnwrapErr().Message, Is.EqualTo("Package engine isn't loaded."));
     }
 
     // The class of a package is the class of the game, so both lookups return 1 instance.
@@ -38,11 +45,26 @@ public sealed class UnrealGameUdkLookupTests
             Is.SameAs(_game.FindClass("FixtureData").Unwrap()));
     }
 
-    // The engine ignores case in class names, so fixturedata finds FixtureData under its real name.
+    // Class names are case-sensitive, so fixturedata fails like a class that isn't loaded.
     [Test]
-    public void FindClass_NameInOtherCase_ReturnsTheClassWithItsRealName()
+    public void FindClass_NameInOtherCase_FailsWithTheName()
     {
-        Assert.That(_game.FindClass("fixturedata").Unwrap(), Is.SameAs(_game.FindClass("FixtureData").Unwrap()));
+        Assert.That(_game.FindClass("fixturedata").UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called fixturedata."));
+    }
+
+    // A class lookup in a package and a property lookup are case-sensitive on Unreal Engine 3 too.
+    [Test]
+    public void FindClassAndFindProperty_NameInOtherCase_FailLikeAMissingName()
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                _game.FindPackage("Fixture").Unwrap().FindClass("fixturedata").UnwrapErr().Message,
+                Is.EqualTo("Package Fixture doesn't have a class fixturedata."));
+            Assert.That(
+                _game.FindClass("FixtureData").Unwrap().FindProperty("intvalue").UnwrapErr().Message,
+                Is.EqualTo("Class FixtureData doesn't have a property intvalue."));
+        }
     }
 
     // FixtureData has 2 live objects and a default object, so the list has the 2 objects in array order with their name numbers.

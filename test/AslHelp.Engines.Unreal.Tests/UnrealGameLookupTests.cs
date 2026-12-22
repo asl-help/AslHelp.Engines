@@ -43,23 +43,21 @@ public sealed class UnrealGameLookupTests(
         }
     }
 
-    // The engine compares package names without case, so a path in another case finds the package.
+    // Package names are case-sensitive, so a path in another case fails like a package that isn't loaded.
     [Test]
-    public void FindPackage_PathInOtherCase_ReturnsThePackage()
+    public void FindPackage_PathInOtherCase_FailsAsNotLoaded()
     {
-        Assert.That(_game.FindPackage("/script/fixture").Unwrap().Name, Is.EqualTo("/Script/Fixture"));
+        Assert.That(_game.FindPackage("/script/fixture").UnwrapErr().Message, Is.EqualTo("Package /script/fixture isn't loaded."));
     }
 
-    // The engine ignores case in class names, so fixturedata finds FixtureData under its real name.
+    // Class names are case-sensitive, so fixturedata fails like a class that isn't loaded.
     [Test]
-    public void FindClass_NameInOtherCase_ReturnsTheClassWithItsRealName()
+    public void FindClass_NameInOtherCase_FailsWithTheName()
     {
-        var klass = _game.FindClass("fixturedata").Unwrap();
-
-        Assert.That((klass.Address, klass.Name), Is.EqualTo((_fakeGame.FixtureDataClass, "FixtureData")));
+        Assert.That(_game.FindClass("fixturedata").UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called fixturedata."));
     }
 
-    // FIXTUREDATA loads after FixtureData, so each exact name gets its own class and a third spelling gets the one in the lower slot.
+    // FIXTUREDATA loads after FixtureData, so each name finds its own class and a third spelling finds neither.
     [Test]
     public void FindClass_TwoClassesThatDifferByCase_ReturnsTheExactOne()
     {
@@ -69,17 +67,19 @@ public sealed class UnrealGameLookupTests(
         {
             Assert.That(_game.FindClass("FIXTUREDATA").Unwrap().Address, Is.EqualTo(upper));
             Assert.That(_game.FindClass("FixtureData").Unwrap().Address, Is.EqualTo(_fakeGame.FixtureDataClass));
-            Assert.That(_game.FindClass("fixturedata").Unwrap().Address, Is.EqualTo(_fakeGame.FixtureDataClass));
+            Assert.That(_game.FindClass("fixturedata").UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called fixturedata."));
         }
     }
 
-    // A class lookup in a package ignores case like a lookup in the game.
+    // A class lookup in a package is case-sensitive like a lookup in the game.
     [Test]
-    public void FindClassOfPackage_NameInOtherCase_ReturnsTheClass()
+    public void FindClassOfPackage_NameInOtherCase_FailsWithThePackageAndTheClass()
     {
         var package = _game.FindPackage("/Script/Fixture").Unwrap();
 
-        Assert.That(package.FindClass("fixturedata").Unwrap().Name, Is.EqualTo("FixtureData"));
+        Assert.That(
+            package.FindClass("fixturedata").UnwrapErr().Message,
+            Is.EqualTo("Package /Script/Fixture doesn't have a class fixturedata."));
     }
 
     // /Script/CoreUObject is in front of the class Package in the array, so the search reads it again once it found the class.
@@ -228,9 +228,9 @@ public sealed class UnrealGameLookupTests(
         }
     }
 
-    // A derived class declares HP next to Hp of FixtureData, so an exact name wins and another case gets the most derived property.
+    // A derived class declares HP next to Hp of FixtureData, so each name finds its own property and a third spelling finds neither.
     [Test]
-    public void FindProperty_NameInOtherCase_ReturnsTheProperty()
+    public void FindProperty_TwoPropertiesThatDifferByCase_ReturnsTheExactOne()
     {
         _fakeGame.CreateClass("FIXTUREDATA", _fakeGame.FixtureDataClass, "HP");
         var klass = _game.FindClass("FIXTUREDATA").Unwrap();
@@ -239,8 +239,7 @@ public sealed class UnrealGameLookupTests(
         {
             Assert.That(klass.FindProperty("Hp").Unwrap().Offset, Is.EqualTo(FakeGame.HpOffset));
             Assert.That(klass.FindProperty("HP").Unwrap().Offset, Is.EqualTo(0x80));
-            Assert.That(klass.FindProperty("hp").Unwrap().Name, Is.EqualTo("HP"));
-            Assert.That(_game.FindClass("FixtureData").Unwrap().FindProperty("hp").Unwrap().Name, Is.EqualTo("Hp"));
+            Assert.That(klass.FindProperty("hp").UnwrapErr().Message, Is.EqualTo("Class FIXTUREDATA doesn't have a property hp."));
         }
     }
 

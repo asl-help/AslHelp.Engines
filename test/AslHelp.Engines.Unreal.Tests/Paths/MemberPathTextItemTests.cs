@@ -32,7 +32,7 @@ public sealed class MemberPathTextItemTests(
         _game = _fakeGame.Attach();
     }
 
-    // A Blueprint member can have a name with a space, which a script only writes as a text item.
+    // A Blueprint member can have a name with a space, which a script only writes as a text item. The key is case-sensitive like a member.
     [Test]
     public void Item_TextKeyAfterAnObject_ReadsTheMember()
     {
@@ -44,7 +44,9 @@ public sealed class MemberPathTextItemTests(
             Assert.That(maxHp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
             Assert.That(maxHp.Read().Unwrap(), Is.EqualTo(FakeGame.Hp));
             Assert.That(maxHp.CreateWatcher<int>(new ManualTicks()).Current, Is.EqualTo(FakeGame.Hp));
-            Assert.That(Data.Item("max hp").Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
+            Assert.That(
+                Data.Item("max hp").Read().UnwrapErr().Message,
+                Is.EqualTo("Can't read GWorld.GameMode.Data[\"max hp\"]. Class FixtureData doesn't have a property max hp."));
             Assert.That(maxHp.ToString(), Is.EqualTo("GWorld.GameMode.Data[\"Max HP\"]"));
         }
     }

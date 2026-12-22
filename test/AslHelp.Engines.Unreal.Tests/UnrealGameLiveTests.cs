@@ -29,6 +29,7 @@ public sealed class UnrealGameLiveTests(
     // Set FIXTURES_UNREAL_PROFILES to the folder of just measure --profiles, so each player attaches with the document that lists it.
     private const string ProfilesVariable = "FIXTURES_UNREAL_PROFILES";
 
+    private static readonly ProfileVersion _firstGameInstance = UnrealTarget.ParseVersion("4.4")!;
     private static readonly ProfileVersion _firstGameModeBase = UnrealTarget.ParseVersion("4.14")!;
     private static readonly ProfileVersion _firstSet = UnrealTarget.ParseVersion("4.13")!;
     private static readonly ProfileVersion _firstSubsystem = UnrealTarget.ParseVersion("4.22")!;
@@ -117,9 +118,9 @@ public sealed class UnrealGameLiveTests(
         });
     }
 
-    // A direct read returns the value of a watcher, boxed or typed and with the name in any case.
+    // A direct read returns the value of a watcher. Names are case-sensitive, so intvalue fails like a member that doesn't exist.
     [Test]
-    public void Read_RealPlayerIntValueInAnyCase_EqualsTheWatcherValue()
+    public void Read_RealPlayerIntValue_EqualsTheWatcherValueOnlyWithTheExactName()
     {
         WithAttachedPlayer(game =>
         {
@@ -129,7 +130,9 @@ public sealed class UnrealGameLiveTests(
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(data.Member("IntValue").Read().Unwrap(), Is.EqualTo(watcher.Current));
-                Assert.That(data.Member("intvalue").Read<int>().Unwrap(), Is.EqualTo(1337));
+                Assert.That(
+                    data.Member("intvalue").Read().UnwrapErr(),
+                    Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True);
             }
         });
     }
@@ -437,6 +440,24 @@ public sealed class UnrealGameLiveTests(
             var intValue = world.Member("AuthorityGameMode").Member("FixtureData").Member("IntValue");
 
             Assert.That(intValue.Read<int>().Unwrap(), Is.EqualTo(1337));
+        });
+    }
+
+    // FindSubsystem looks up these 2 names, so both have to match the spelling of the engine.
+    [Test]
+    public void GameInstance_RealPlayer_ReadsTheSameObjectThroughTheEngineAndTheWorld()
+    {
+        Assume.That(Player.Version, Is.GreaterThanOrEqualTo(_firstGameInstance), "The engine has a game instance from 4.4 on.");
+
+        WithAttachedPlayer(game =>
+        {
+            var gameInstance = game.GEngine.Member("GameInstance").Read<Address>().Unwrap();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(gameInstance, Is.Not.EqualTo(Address.Zero));
+                Assert.That(game.GWorld.Member("OwningGameInstance").Read<Address>().Unwrap(), Is.EqualTo(gameInstance));
+            }
         });
     }
 

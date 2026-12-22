@@ -110,7 +110,7 @@ var score = subsystem.Member("Score").CreateWatcher<int>(ticks);
 ```
 
 - `GEngine` starts at the engine object like `GWorld` at the world.
-- `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `GetInstances` and `GetDerivedClasses`.
+- `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `GetInstances` and `GetDerivedClasses`. Names are case-sensitive.
 - `FindSubsystem` returns the path that starts at a subsystem of the game instance. It needs a document of 4.22 or later.
 - `World` doesn't have any reflected properties on Unreal Engine 3, so start at `GEngine` or at an object from `GetInstances` on that engine.
 - `UnrealGame` keeps each class and package after the first read, so use it from 1 thread at a time.

@@ -19,8 +19,8 @@ namespace AslHelp.Engines.Unreal.Paths;
 ///         Each hop reads an object pointer or adds the offset of a struct, picked by the kind of its property,
 ///         so both are written the same way. Each read looks the member up on the real class of the object it's read from again,
 ///         so a member of a derived class works after a member declared as its base class and a class that changes later still reads.
-///         Names of members ignore case like the engine, but the exact name wins.
-///         After an array, a set or a map, an index hop finds 1 element and a count hop or a member hop called <c>Count</c> in any case
+///         Names of members are case-sensitive.
+///         After an array, a set or a map, an index hop finds 1 element and a count hop or a member hop called <c>Count</c>
 ///         reads the number of elements. After an object or a struct, an index hop with a string key reads the member of that name.
 ///     </para>
 ///     <para>
@@ -158,8 +158,8 @@ internal sealed class MemberPath : IMemberPath
 
     /// <inheritdoc/>
     /// <remarks>
-    ///     A name that only matches in another case finds the member too. <c>Count</c> in any case after an array, a set or a map reads the number
-    ///     of its elements like <see cref="Count"/>. Each call with an equal name returns the same path.
+    ///     Names are case-sensitive. <c>Count</c> after an array, a set or a map reads the number of its elements like <see cref="Count"/>.
+    ///     Each call with an equal name returns the same path.
     /// </remarks>
     public IMemberPath Member(string name)
     {
@@ -455,13 +455,13 @@ internal sealed class MemberPath : IMemberPath
     }
 
     // Return the failure of a hop that doesn't fit the kind of container before it, like a member after a collection
-    // or an index after an object, otherwise null. A member called Count in any case after a collection reads the number of elements
+    // or an index after an object, otherwise null. A member called Count after a collection reads the number of elements
     // like a count hop, and a string key after an object or a struct reads the member of that name.
     private CollectionError? HopMismatch(CollectionAccess? collection)
     {
         if (collection is not null)
         {
-            return _hop.Key is null && !string.Equals(_hop.Name, CollectionAccess.CountMember, StringComparison.OrdinalIgnoreCase)
+            return _hop.Key is null && !string.Equals(_hop.Name, CollectionAccess.CountMember, StringComparison.Ordinal)
                 ? _collectionError ??= CollectionError.MemberAfterCollection(collection.Property.Name, _hop.Name)
                 : null;
         }

@@ -391,8 +391,9 @@ public sealed class MemberPathShareEdgeTests(
         }
     }
 
-    // A member with an accent or an empty member is its own path and fails with its own text.
+    // A member with an accent, a member in another case or an empty member is its own path and fails with its own text.
     [TestCase("Hpé")]
+    [TestCase("hp")]
     [TestCase("")]
     public void Member_NameThatOnlyLooksEqual_FailsWithItsOwnText(string name)
     {
@@ -405,19 +406,6 @@ public sealed class MemberPathShareEdgeTests(
         {
             Assert.That(other.Read().UnwrapErr().Message, Does.StartWith($"Can't read GWorld.GameMode.Data.{name}. "));
             Assert.That(hp.Current, Is.EqualTo(FakeGame.Hp));
-        }
-    }
-
-    // The engine ignores case in names, so hp reads Hp and the path prints the name as written.
-    [Test]
-    public void Member_NameInOtherCase_ReadsTheSameValue()
-    {
-        var hp = _game.GWorld.Member("GameMode").Member("Data").Member("hp");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(hp.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
-            Assert.That(hp.ToString(), Is.EqualTo("GWorld.GameMode.Data.hp"));
         }
     }
 

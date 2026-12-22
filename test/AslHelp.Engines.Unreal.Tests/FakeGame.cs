@@ -389,6 +389,7 @@ internal sealed class FakeGame
         "GameInstance",
         "OwningGameInstance",
         "/Script/Late",
+        "/SCRIPT/FIXTURE",
         "ObjectSet",
         "ObjectDict",
         "ObjectKeyDict",

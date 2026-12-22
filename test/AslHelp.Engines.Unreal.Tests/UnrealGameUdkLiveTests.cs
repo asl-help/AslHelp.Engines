@@ -91,9 +91,9 @@ public sealed class UnrealGameUdkLiveTests
         });
     }
 
-    // A direct read returns the value of a watcher, boxed or typed and with the name in any case.
+    // A direct read returns the value of a watcher. Names are case-sensitive, so intvalue fails like a member that doesn't exist.
     [Test]
-    public void Read_RealPlayerIntValueInAnyCase_EqualsTheWatcherValue()
+    public void Read_RealPlayerIntValue_EqualsTheWatcherValueOnlyWithTheExactName()
     {
         WithAttachedPlayer(game =>
         {
@@ -103,7 +103,9 @@ public sealed class UnrealGameUdkLiveTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(data.Member("IntValue").Read().Unwrap(), Is.EqualTo(watcher.Current));
-                Assert.That(data.Member("intvalue").Read<int>().Unwrap(), Is.EqualTo(1337));
+                Assert.That(
+                    data.Member("intvalue").Read().UnwrapErr(),
+                    Is.InstanceOf<MemberPathError>().With.Property(nameof(MemberPathError.IsShapeMismatch)).True);
             }
         });
     }
@@ -236,7 +238,7 @@ public sealed class UnrealGameUdkLiveTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(
-                    game.FindPackage("fixture").Unwrap().FindClass("FixtureData").Unwrap(),
+                    game.FindPackage("Fixture").Unwrap().FindClass("FixtureData").Unwrap(),
                     Is.SameAs(game.FindClass("FixtureData").Unwrap()));
                 Assert.That(game.FindPackage("Engine").Unwrap().FindClass("Engine").Unwrap().Name, Is.EqualTo("Engine"));
             }

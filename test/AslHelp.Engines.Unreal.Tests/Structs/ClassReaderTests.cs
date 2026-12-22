@@ -99,18 +99,21 @@ public sealed class ClassReaderTests(
         Assert.That(CreateReader(memory).Find("Pawn").UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called Pawn."));
     }
 
-    // The engine ignores case in names, so pawn finds Pawn under its real name and a later exact lookup still finds it.
+    // Class names are case-sensitive, so pawn doesn't find Pawn, neither before nor after a lookup of the exact name.
     [Test]
-    public void Find_NameInOtherCase_ReturnsTheClass()
+    public void Find_NameInOtherCase_FailsWithTheName()
     {
         var reader = CreateReader(MemoryWithGame());
 
-        var pawn = reader.Find("pawn").Unwrap();
+        var before = reader.Find("pawn");
+        var exact = reader.Find("Pawn").Unwrap();
+        var after = reader.Find("pawn");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((pawn.Address, pawn.Name), Is.EqualTo((_pawn, "Pawn")));
-            Assert.That(reader.Find("Pawn").Unwrap(), Is.SameAs(pawn));
+            Assert.That(before.UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called pawn."));
+            Assert.That((exact.Address, exact.Name), Is.EqualTo((_pawn, "Pawn")));
+            Assert.That(after.UnwrapErr().Message, Is.EqualTo("Can't find a loaded class called pawn."));
         }
     }
 

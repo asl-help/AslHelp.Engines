@@ -97,7 +97,7 @@ public sealed class MemberPathEdgeTests(
         }
     }
 
-    // IntArray is a collection, so a read of a member after it fails, but a member called Count in any case reads the number of elements.
+    // IntArray is a collection, so a read of a member after it fails, but the member Count reads the number of elements.
     [Test]
     public void Read_MemberAfterACollection_FailsUnlessItIsCount()
     {
@@ -110,9 +110,83 @@ public sealed class MemberPathEdgeTests(
                 Is.EqualTo(
                     "Can't read GWorld.GameMode.Data.IntArray.Length. "
                     + "IntArray is a collection, so it takes an index or Count, not the member Length."));
+            Assert.That(
+                intArray.Member("count").Read().UnwrapErr().Message,
+                Is.EqualTo(
+                    "Can't read GWorld.GameMode.Data.IntArray.count. "
+                    + "IntArray is a collection, so it takes an index or Count, not the member count."));
             Assert.That(intArray.Member("Count").Read<int>().Unwrap(), Is.EqualTo(3));
-            Assert.That(intArray.Member("count").Read<int>().Unwrap(), Is.EqualTo(3));
             Assert.That(intArray.Count.Read<int>().Unwrap(), Is.EqualTo(3));
+        }
+    }
+
+    // The only member of a set or a map is Count, so count and COUNT fail like a member that doesn't exist.
+    [TestCase("IntSet", "count")]
+    [TestCase("IntSet", "COUNT")]
+    [TestCase("IntDict", "count")]
+    [TestCase("IntDict", "COUNT")]
+    public void Read_CountInOtherCaseAfterASetOrAMap_FailsLikeAnyOtherMember(
+        string collection,
+        string name)
+    {
+        var path = Data.Member(collection);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                path.Member(name).Read().UnwrapErr().Message,
+                Is.EqualTo(
+                    $"Can't read GWorld.GameMode.Data.{collection}.{name}. "
+                    + $"{collection} is a collection, so it takes an index or Count, not the member {name}."));
+            Assert.That(path.Member("Count").Read<int>().Unwrap(), Is.EqualTo(path.Count.Read<int>().Unwrap()));
+        }
+    }
+
+    // Names are case-sensitive at every step of a path, so gamemode fails in the middle and x fails after a struct.
+    [Test]
+    public void Read_NameInOtherCaseInTheMiddleOrAfterAStruct_FailsWithTheMember()
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                _game.GWorld.Member("gamemode").Member("Data").Read<Address>().UnwrapErr().Message,
+                Does.EndWith("Class World doesn't have a property gamemode."));
+            Assert.That(
+                Data.Member("Position").Member("x").Read<float>().UnwrapErr().Message,
+                Does.EndWith("Class Vector doesn't have a property x."));
+        }
+    }
+
+    // The class of Data declares HP next to Hp of FixtureData, so 2 watchers on the same ticks read 2 values.
+    [Test]
+    public void CreateWatcher_TwoMembersThatDifferByCase_ReadTheirOwnValues()
+    {
+        _fakeGame.WriteClass(_fakeGame.Data, _fakeGame.CreateClass("FIXTUREDATA", _fakeGame.FixtureDataClass, "HP"));
+        _fakeGame.Memory.WriteInt32(_fakeGame.Data + 0x80, 17);
+        ManualTicks ticks = new();
+
+        var hp = Data.Member("Hp").CreateWatcher<int>(ticks);
+        var upper = Data.Member("HP").CreateWatcher<int>(ticks);
+
+        Assert.That((hp.Current, upper.Current), Is.EqualTo((FakeGame.Hp, 17)));
+    }
+
+    // FIXTUREDATA with a property HP replaces FixtureData at its address, so a path doesn't read the property of the old class.
+    [Test]
+    public void Read_ClassReplacedByOneInOtherCase_ReadsOnlyTheNewMember()
+    {
+        var hp = Data.Member("Hp");
+        var upper = Data.Member("HP");
+        var before = (Hp: hp.Read<int>(), Upper: upper.Read<int>());
+
+        _fakeGame.WriteName(_fakeGame.FixtureDataClass, "FIXTUREDATA");
+        _fakeGame.RenameProperty("Hp", "HP");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((before.Hp.IsOk, before.Upper.IsOk), Is.EqualTo((true, false)));
+            Assert.That(hp.Read<int>().UnwrapErr().Message, Does.EndWith("Class FIXTUREDATA doesn't have a property Hp."));
+            Assert.That(upper.Read<int>().Unwrap(), Is.EqualTo(FakeGame.Hp));
         }
     }
 

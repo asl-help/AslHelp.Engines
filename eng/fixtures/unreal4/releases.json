@@ -442,5 +442,17 @@
     "packageFlags": [],
     "pathPrepend": null,
     "runtimes": "engine"
+  },
+  {
+    "version": "5.9.0",
+    "app": "UE_5.9",
+    "build": "5.9.0-61742225+++UE5+Release-5.9-Windows",
+    "sha1": "17f5f4257a1a9efbdbb73dd93ff238046b361434",
+    "installTags": true,
+    "players": ["win-x64-shipping", "win-x64-development"],
+    "editorFlags": ["-waitmutex"],
+    "packageFlags": [],
+    "pathPrepend": null,
+    "runtimes": "engine"
   }
 ]

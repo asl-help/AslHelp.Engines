@@ -13,15 +13,16 @@ public sealed class UnrealReleaseTests
 {
     private static readonly string[] _allPlayers = ["win-x64-shipping", "win-x64-development", "win-x86-shipping", "win-x86-development"];
 
-    // The file has every minor from 4.0 to 5.8 once in numeric order, so 4.9 comes before 4.10.
+    // The file has every minor from 4.0 to 5.9 once in numeric order, so 4.9 comes before 4.10.
     [Test]
-    public void All_Rows_Has37InVersionOrderWithUniquePins()
+    public void All_Rows_Has38InVersionOrderWithUniquePins()
     {
         Version[] versions = [.. EmbeddedReleases<UnrealRelease>.All.Select(row => Version.Parse(row.Version))];
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(versions, Has.Length.EqualTo(37));
+            Assert.That(versions, Has.Length.EqualTo(38));
+            Assert.That(versions[^1], Is.EqualTo(new Version(5, 9, 0)));
             Assert.That(versions, Is.Ordered.Ascending);
             Assert.That(versions.Select(version => (version.Major, version.Minor)), Is.Unique);
             Assert.That(EmbeddedReleases<UnrealRelease>.All.Select(row => row.Sha1), Is.Unique);
@@ -137,7 +138,7 @@ public sealed class UnrealReleaseTests
             Throws.InvalidOperationException
                 .With.Message.Contains("4.28")
                 .And.Message.Contains("4.0, 4.1")
-                .And.Message.Contains("5.8")
+                .And.Message.Contains("5.9")
                 .And.Message.Contains("releases.json")
                 .And.Message.Not.Contains("(Parameter"));
     }

@@ -68,7 +68,7 @@ just fixtures build unreal4 <version> --output <folder> [--arch x64|x86] [--conf
 
 Pass the version as `4.19`, `4.19.2` or `UE_4.19`. If you leave out `--arch` and `--config`, it builds every player of the version (see the table below). Their short forms are `-a` and `-c`.
 
-We get the engines from Epic with [legendary](https://github.com/legendary-gl/legendary), pinned to 1 hotfix per minor version from 4.0 to 5.8. `eng/fixtures/unreal4/releases.json` lists them.
+We get the engines from Epic with [legendary](https://github.com/legendary-gl/legendary), pinned to 1 hotfix per minor version from 4.0 to 5.9. `eng/fixtures/unreal4/releases.json` lists them.
 
 Before your 1st build:
 
@@ -82,7 +82,7 @@ docker build -t asl-help/unreal4-build:<tag> "<repo>\artifacts\bin\AslHelp.Engin
 
 The image needs Docker with Windows containers and about 40 GiB free under the Docker data root. Its tag is a hash of the image folder, so you need a new image whenever a file there changes.
 
-Engines get installed to `<output>/engines/UE_<minor>`. All 37 engines take 563 GiB together and the biggest one is 5.3 at 35 GiB, so the drive check counts 36 GiB for an engine that isn't installed yet, minus the files that a stopped install left for its resume. A build also needs 20 GiB of cook scratch, on top of the 20 GiB every build keeps free. `just fixtures-all unreal4` deletes each engine once the store has the players of its version, so it only needs room for 1 engine at a time. Without a store it keeps every engine. If long paths are off in Windows, keep `--output` at 28 characters or less.
+Engines get installed to `<output>/engines/UE_<minor>`. All 38 engines take about 592 GiB together and the biggest one is 5.3 at 35 GiB, so the drive check counts 36 GiB for an engine that isn't installed yet, minus the files that a stopped install left for its resume. A build also needs 20 GiB of cook scratch, on top of the 20 GiB every build keeps free. `just fixtures-all unreal4` deletes each engine once the store has the players of its version, so it only needs room for 1 engine at a time. Without a store it keeps every engine. If long paths are off in Windows, keep `--output` at 28 characters or less.
 
 The build runs the scripts in `eng/fixtures/unreal4/build` in containers of the image and writes each step's log to `<output>/unreal4-<version>-build/logs`. When a build fails it keeps that folder. The top of each script shows the `docker run` line for running the step by hand.
 
@@ -105,7 +105,7 @@ Each version's row in `releases.json` declares what's different for that version
 | 5.0 to 5.2 | win-x64-shipping, win-x64-development | `-waitmutex` | | | engine | VS2022 14.29 |
 | 5.3 | win-x64-shipping, win-x64-development | `-waitmutex -CompilerVersion=14.38.33130` | `-skipbuildeditor -ubtargs=-CompilerVersion=14.38.33130` | | engine | VS2022 14.38 |
 | 5.4 to 5.6 | win-x64-shipping, win-x64-development | `-waitmutex` | | | engine | VS2022 14.38 |
-| 5.7 to 5.8 | win-x64-shipping, win-x64-development | `-waitmutex` | | | engine | VS2022 14.44 |
+| 5.7 to 5.9 | win-x64-shipping, win-x64-development | `-waitmutex` | | | engine | VS2022 14.44 |
 
 - `image`: the VC 2013 CRT, the newest VS2022 CRT and the DirectX June 2010 DLLs from the image.
 - `engine`: `Engine/Binaries/ThirdParty/AppLocalDependencies/<Win64|Win32>`.

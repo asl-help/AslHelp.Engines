@@ -210,6 +210,9 @@ public:
     UPROPERTY()
     int32 Hp;
 
+    UFUNCTION()
+    void LowerHp(int32 Amount);
+
 protected:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;

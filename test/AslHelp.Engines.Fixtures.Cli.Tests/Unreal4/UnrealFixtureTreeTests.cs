@@ -250,7 +250,8 @@ public sealed partial class UnrealFixtureTreeTests
             "Running->Speed = 8.5f;",
             "CurrentState = Running;",
             "Hp = 1000;",
-            "Hp -= 5;",
+            "FLowerHpParameters Parameters = { 5 };",
+            "Hp -= Amount;",
             "Elapsed -= 1.0f;",
         ];
 
@@ -318,6 +319,7 @@ public sealed partial class UnrealFixtureTreeTests
     [TestCase(DataHeader, "TArray<UFixtureItem*> Items;", "4.0", "4.27")]
     [TestCase(DataHeader, "UFixtureHero* Hero;", "4.0", "4.27")]
     [TestCase(DataHeader, "UFixtureState* CurrentState;", "4.0", "4.27")]
+    [TestCase(DataHeader, "UFUNCTION()\r\n    void LowerHp(int32 Amount);", "4.0", "5.8")]
     [TestCase(DataSource, "FixturePCH.h", "4.0", "4.14")]
     [TestCase(DataSource, "HAL/PlatformProcess.h", "4.15", "5.8")]
     [TestCase(DataSource, "Misc/FileHelper.h", "4.15", "5.8")]
@@ -327,6 +329,7 @@ public sealed partial class UnrealFixtureTreeTests
     [TestCase(DataSource, "Dict.Add(TEXT(\"two\"), 2);", "4.8", "5.8")]
     [TestCase(DataSource, "IntDict.Add(5, 50);", "4.8", "5.8")]
     [TestCase(DataSource, "IntSet.Add(22);", "4.13", "5.8")]
+    [TestCase(DataSource, "ProcessEvent(FindFunctionChecked(FName(TEXT(\"LowerHp\"))), &Parameters);", "4.0", "5.8")]
     [TestCase(GameModeHeader, "GameFramework/GameMode.h", "4.0", "4.13")]
     [TestCase(GameModeHeader, "GameFramework/GameModeBase.h", "4.14", "5.8")]
     [TestCase(GameModeHeader, "public AGameMode\r\n", "4.0", "4.13")]
@@ -361,6 +364,7 @@ public sealed partial class UnrealFixtureTreeTests
     [TestCase(TypesSource, "FIXTURE_KEEP_TYPE(UField)", "4.0", "5.8")]
     [TestCase(TypesSource, "FIXTURE_KEEP_TYPE(UStruct)", "4.0", "5.8")]
     [TestCase(TypesSource, "FIXTURE_KEEP_TYPE(UClass)", "4.0", "5.8")]
+    [TestCase(TypesSource, "FIXTURE_KEEP_TYPE(UFunction)", "4.0", "5.8")]
     [TestCase(TypesSource, "FIXTURE_KEEP_TYPE(UEnum)", "4.0", "5.8")]
     [TestCase(TypesSource, "FIXTURE_KEEP_TYPE(UPackage)", "4.0", "5.8")]
     [TestCase(TypesSource, "FIXTURE_KEEP_TYPE(FName)", "4.0", "5.8")]

@@ -84,5 +84,17 @@ event PostBeginPlay()
 // Lowers Hp by 5 a second, so a watcher has a value that changes.
 event Timer()
 {
+    local int Year;
+    local int Month;
+    local int DayOfWeek;
+    local int Day;
+    local int Hour;
+    local int Minute;
+    local int Second;
+    local int Millisecond;
+
     Hp -= 5;
+
+    // Calls a native function of the engine, because UnrealScript in a UDK can't add one.
+    GetSystemTime(Year, Month, DayOfWeek, Day, Hour, Minute, Second, Millisecond);
 }

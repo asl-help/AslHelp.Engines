@@ -11,16 +11,16 @@ namespace AslHelp.Engines.Unreal.Errors;
 internal abstract record ProfileMapError : ResultError
 {
     /// <summary>
-    ///     Creates the error for a document without the offsets of a value kind, which only fails reads of that kind.
+    ///     Creates the error for a document without the offsets of a value kind or of functions, which only fails their reads.
     /// </summary>
-    /// <param name="className">The property class of the kind, like <c>BoolProperty</c>.</param>
+    /// <param name="subject">What the offsets describe, like <c>BoolProperty</c> or <c>functions</c>.</param>
     /// <param name="paths">The path of each missing offset, like <c>offsets.UBoolProperty.FieldMask</c>.</param>
     /// <returns>
     ///     The error.
     /// </returns>
-    public static ProfileMapError KindOffsetsMissing(string className, IReadOnlyList<string> paths)
+    public static ProfileMapError KindOffsetsMissing(string subject, IReadOnlyList<string> paths)
     {
-        return new KindOffsetsMissingError(className, [.. paths]);
+        return new KindOffsetsMissingError(subject, [.. paths]);
     }
 
     /// <summary>
@@ -52,10 +52,10 @@ internal abstract record ProfileMapError : ResultError
 }
 
 file sealed record KindOffsetsMissingError(
-    string ClassName,
+    string Subject,
     IReadOnlyList<string> Paths) : ProfileMapError
 {
-    public override string Message => SR.FormatProfileKindOffsetsMissing(ClassName, string.Join(", ", Paths));
+    public override string Message => SR.FormatProfileKindOffsetsMissing(Subject, string.Join(", ", Paths));
 }
 
 file sealed record UnknownEngineError(

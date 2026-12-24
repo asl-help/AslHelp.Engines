@@ -3,7 +3,7 @@ using System;
 namespace AslHelp.Engines.Unreal.Properties;
 
 /// <summary>
-///     Represents the offsets of a profile document that the value kinds read at parse, with the member names of its engine.
+///     Represents the offsets of a profile document that the value kinds and functions read at parse, with the member names of its engine.
 /// </summary>
 /// <param name="propertyPrefix">The prefix of the property classes, <c>U</c> for property objects and <c>F</c> for property fields.</param>
 /// <param name="nameIndexMember">The member of the name id in <c>FName</c>, like <c>ComparisonIndex</c>.</param>
@@ -35,15 +35,15 @@ internal sealed class KindProfile(
     public string PropertyPrefix { get; } = propertyPrefix;
 
     /// <summary>
-    ///     Starts the reads of the offsets of 1 kind.
+    ///     Starts the reads of the offsets of 1 value kind or of functions.
     /// </summary>
-    /// <param name="className">The property class of the kind, like <c>BoolProperty</c>, for the failure.</param>
+    /// <param name="subject">What the offsets describe, like <c>BoolProperty</c> or <c>functions</c>, for the failure.</param>
     /// <returns>
     ///     The reads, which collect the missing offsets.
     /// </returns>
-    public KindOffsets For(string className)
+    public KindOffsets For(string subject)
     {
-        return new KindOffsets(this, className);
+        return new KindOffsets(this, subject);
     }
 
     /// <summary>

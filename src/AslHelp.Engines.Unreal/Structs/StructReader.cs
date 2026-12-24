@@ -167,4 +167,67 @@ public sealed class StructReader(
             yield return StructError.FieldsPastLimit(type, MaxChildren, _childLayout.Next);
         }
     }
+
+    /// <summary>
+    ///     Enumerates the fields of <paramref name="type"/> whose class is <paramref name="className"/> or derives from it, in chain order.
+    /// </summary>
+    /// <remarks>
+    ///     Enumerates <see cref="ChildrenOf(Address)"/>, so it stops and fails where that does.
+    ///     Checks each class once per enumeration, because the fields of a struct share a few classes.
+    ///     Fails at a class pointer of 0. Every field has a class, so the 0 comes from a wrong offset or a freed field.
+    /// </remarks>
+    /// <param name="type">The address of the struct.</param>
+    /// <param name="className">The name of the class without a prefix, like <c>Function</c>.</param>
+    /// <returns>
+    ///     The addresses of the fields, then a failure if a read failed.
+    /// </returns>
+    internal IEnumerable<Result<Address>> ChildrenOf(Address type, string className)
+    {
+        int position = 0;
+
+        // Keep the checks for this enumeration only, because the game can free a class and reuse its address between calls.
+        // Create the map at the first class, because a failed probe would pay for it on every call.
+        Dictionary<Address, bool>? matches = null;
+
+        foreach (var child in ChildrenOf(type))
+        {
+            position++;
+
+            if (!child.TryUnwrap(out var field))
+            {
+                yield return child;
+                yield break;
+            }
+
+            if (!_objectReader.ClassOf(field).TryUnwrap(out var klass, out var error))
+            {
+                yield return StructError.FieldClassUnreadable(type, position, error);
+                yield break;
+            }
+
+            if (klass == Address.Zero)
+            {
+                yield return StructError.FieldClassNull(type, position, _objectReader.ClassOffset);
+                yield break;
+            }
+
+            matches ??= [];
+
+            if (!matches.TryGetValue(klass, out bool isMatch))
+            {
+                if (!DerivesFrom(klass, className).TryUnwrap(out isMatch, out error))
+                {
+                    yield return StructError.FieldClassUnreadable(type, position, error);
+                    yield break;
+                }
+
+                matches[klass] = isMatch;
+            }
+
+            if (isMatch)
+            {
+                yield return field;
+            }
+        }
+    }
 }

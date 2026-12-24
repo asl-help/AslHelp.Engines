@@ -162,7 +162,7 @@ public sealed class ByteOrderTests(
             ("UBoolProperty", "BitMask") => BitMaskOffset,
             _ => null,
         }));
-        ClassReader classReader = new(_memory, null!, null!, null!, null!, null!, kindLayouts);
+        ClassReader classReader = new(_memory, null!, null!, null!, null!, null!, kindLayouts, default);
 
         return new UnrealProperty(classReader, new Address(0x3000), name, className, 0x0, elementSize);
     }

@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Added
+- Added `UnrealClass.FindFunction`, which returns a function by name, and `UnrealClass.Functions`, which returns the list of the functions the class declares itself. Each function is an `UnrealFunction` with its `Address`, `Name`, `IsNative` and `Entry`, the address of the code that runs when Blueprint or UnrealScript calls a native function. The profile document needs `UFunction.FunctionFlags` and `UFunction.Func` for them.
+
 ## [1.0.0-preview.5] - 2026-12-22
 
 ### Changed

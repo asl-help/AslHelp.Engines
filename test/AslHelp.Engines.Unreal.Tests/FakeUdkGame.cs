@@ -2,6 +2,7 @@ using AslHelp.Engines.Unreal.Names;
 using AslHelp.Engines.Unreal.Objects;
 using AslHelp.Memory;
 using System;
+using System.Collections.Generic;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
@@ -14,6 +15,8 @@ namespace AslHelp.Engines.Unreal.Tests;
 ///     <c>World</c> gets a <c>Game</c> property that a real UDK world doesn't have. It lets the tests read a path from <c>GWorld</c>.
 ///     <c>FixtureData</c> is a property of <c>FixtureGame</c>, the class of the game,
 ///     and <c>GoalScore</c> is a property of its super class <c>GameInfo</c>.
+///     <c>GameInfo</c> declares the native function <c>Reset</c>, <c>FixtureGame</c> declares the native function <c>Timer</c>
+///     and the event <c>PostBeginPlay</c>, which is a script function.
 ///     <c>bFirst</c>, <c>bSecond</c> and <c>bThird</c> of the data object share 1 4-byte word with the masks 2, 4 and 8.
 ///     <c>Coord</c> is a struct of the type <c>FixtureCoord</c> with <c>X</c> and <c>Y</c>.
 ///     The game and the data object have the name number 1. The object array has an empty slot in front of the class with a UTF-16 name.
@@ -39,6 +42,7 @@ internal sealed class FakeUdkGame
             "UBoolProperty": { "BitMask": "0x80" },
             "UEnum": { "Names": "0x40" },
             "UField": { "Next": "0x3C" },
+            "UFunction": { "FunctionFlags": "0x60", "Func": "0x64" },
             "UObject": { "ObjectInternalInteger": "0x4", "Outer": "0x28", "Name": "0x2C", "Class": "0x34" },
             "UProperty": { "ArrayDim": "0x40", "ElementSize": "0x44", "Offset": "0x60", "PropertyLinkNext": "0x64" },
             "UStruct": { "SuperField": "0x48", "Children": "0x4C", "PropertySize": "0x50" },
@@ -72,6 +76,16 @@ internal sealed class FakeUdkGame
     ///     The value of <c>Coord.Y</c> in the data object.
     /// </summary>
     public const int CoordY = 9;
+
+    /// <summary>
+    ///     The offset of the code pointer in a function.
+    /// </summary>
+    public const int FuncOffset = 0x64;
+
+    /// <summary>
+    ///     The offset of the flags in a function.
+    /// </summary>
+    public const int FunctionFlagsOffset = 0x60;
 
     /// <summary>
     ///     The value of <c>GoalScore</c> in the game.
@@ -153,7 +167,6 @@ internal sealed class FakeUdkGame
     private const int WorldId = 6;
 
     private static readonly NameEntryLayout _entryLayout = new(0x8, 0x10);
-    private static readonly ObjectLayout _objectLayout = new(0x28, 0x2C, 0x34);
 
     // List the texts of the lookup objects and the value properties after the texts with an id constant, so their ids follow WideClassId.
     private static readonly string[] _valueNames =
@@ -179,6 +192,10 @@ internal sealed class FakeUdkGame
         "X",
         "Y",
         NameText,
+        "Function",
+        "Reset",
+        "Timer",
+        "PostBeginPlay",
     ];
 
     private readonly Address _classClass;
@@ -191,6 +208,7 @@ internal sealed class FakeUdkGame
     private readonly Address _enginePackage;
     private readonly Address _fixtureGameClass;
     private readonly Address _fixturePackage;
+    private readonly Dictionary<string, Address> _functions = [];
     private readonly Address _gameEngineClass;
     private readonly Address _gameInfoClass;
     private readonly Address _intPropertyClass;
@@ -249,6 +267,7 @@ internal sealed class FakeUdkGame
         AddClasses();
         AddProperties(start + 0x50_0000);
         AddValueProperties(start + 0x51_0000, start + 0x60_0000);
+        AddFunctions(start + 0x20_E000, start + 0x52_0000);
         AddObjects();
     }
 
@@ -293,6 +312,16 @@ internal sealed class FakeUdkGame
     public Address NameTableGlobal { get; }
 
     /// <summary>
+    ///     Gets the offsets inside an object.
+    /// </summary>
+    public static ObjectLayout ObjectLayout { get; } = new(0x28, 0x2C, 0x34);
+
+    /// <summary>
+    ///     Gets the address of the code of <c>Reset</c>.
+    /// </summary>
+    public Address ResetEntry => Module.Range.Start + 0x500;
+
+    /// <summary>
     ///     Gets the address of the second data object, called <c>FixtureData_1</c>, whose <c>IntValue</c> is 7.
     /// </summary>
     public Address SecondData { get; }
@@ -311,6 +340,18 @@ internal sealed class FakeUdkGame
     public UnrealGame Attach()
     {
         return UnrealGame.Attach(Memory, Module, SingleDocument.Read(Document).Unwrap()).Unwrap();
+    }
+
+    /// <summary>
+    ///     Gets the address of the function <paramref name="name"/>.
+    /// </summary>
+    /// <param name="name">The name of the function, like <c>Timer</c>.</param>
+    /// <returns>
+    ///     The address.
+    /// </returns>
+    public Address FunctionAddress(string name)
+    {
+        return _functions[name];
     }
 
     // Adds the module with the instruction of each global that attach locates and the slots of GWorld and GEngine.
@@ -400,10 +441,10 @@ internal sealed class FakeUdkGame
     // Adds the packages and the classes, each an object of Class, with their super classes and packages.
     private void AddClasses()
     {
-        Memory.AddObject(_corePackage, _objectLayout, ValueNameId("Core"), klass: _packageClass);
-        Memory.AddObject(_enginePackage, _objectLayout, ValueNameId("Engine"), klass: _packageClass);
-        Memory.AddObject(_fixturePackage, _objectLayout, ValueNameId("Fixture"), klass: _packageClass);
-        Memory.AddObject(_effectsGroup, _objectLayout, ValueNameId("Effects"), outer: _enginePackage, klass: _packageClass);
+        Memory.AddObject(_corePackage, ObjectLayout, ValueNameId("Core"), klass: _packageClass);
+        Memory.AddObject(_enginePackage, ObjectLayout, ValueNameId("Engine"), klass: _packageClass);
+        Memory.AddObject(_fixturePackage, ObjectLayout, ValueNameId("Fixture"), klass: _packageClass);
+        Memory.AddObject(_effectsGroup, ObjectLayout, ValueNameId("Effects"), outer: _enginePackage, klass: _packageClass);
         AddClass(_classClass, ClassId, Address.Zero, _corePackage);
         AddClass(_objectClass, ObjectId, Address.Zero, _corePackage);
         AddClass(_propertyClass, PropertyId, _objectClass, _corePackage);
@@ -434,12 +475,12 @@ internal sealed class FakeUdkGame
     // Adds the world, the game and the data object with the pointers between them.
     private void AddObjects()
     {
-        Memory.AddObject(World, _objectLayout, TheWorldId, klass: _worldClass);
-        Memory.AddObject(Game, _objectLayout, FixtureGameId, number: 1, klass: _fixtureGameClass);
-        Memory.AddObject(Data, _objectLayout, FixtureDataId, number: 1, klass: _dataClass);
-        Memory.AddObject(SecondData, _objectLayout, FixtureDataId, number: 2, klass: _dataClass);
-        Memory.AddObject(_defaultData, _objectLayout, ValueNameId("Default__FixtureData"), klass: _dataClass);
-        Memory.AddObject(Engine, _objectLayout, ValueNameId("GameEngine"), number: 1, klass: _gameEngineClass);
+        Memory.AddObject(World, ObjectLayout, TheWorldId, klass: _worldClass);
+        Memory.AddObject(Game, ObjectLayout, FixtureGameId, number: 1, klass: _fixtureGameClass);
+        Memory.AddObject(Data, ObjectLayout, FixtureDataId, number: 1, klass: _dataClass);
+        Memory.AddObject(SecondData, ObjectLayout, FixtureDataId, number: 2, klass: _dataClass);
+        Memory.AddObject(_defaultData, ObjectLayout, ValueNameId("Default__FixtureData"), klass: _dataClass);
+        Memory.AddObject(Engine, ObjectLayout, ValueNameId("GameEngine"), number: 1, klass: _gameEngineClass);
         Memory.WritePointer(Engine + EngineGameOffset, Game);
         Memory.WriteInt32(SecondData + IntValueOffset, 7);
 
@@ -476,7 +517,7 @@ internal sealed class FakeUdkGame
         AddClass(stringClass, ValueNameId("StrProperty"), _propertyClass, _corePackage);
         AddClass(nameClass, ValueNameId("NameProperty"), _propertyClass, _corePackage);
         AddClass(structClass, ValueNameId("StructProperty"), _propertyClass, _corePackage);
-        Memory.AddObject(_coordType, _objectLayout, ValueNameId("FixtureCoord"));
+        Memory.AddObject(_coordType, ObjectLayout, ValueNameId("FixtureCoord"));
 
         var y = AddField(_coordType, properties, ValueNameId("Y"), _intPropertyClass, 0x4, sizeof(int), Address.Zero);
         var x = AddField(_coordType, properties + 0x1000, ValueNameId("X"), _intPropertyClass, 0x0, sizeof(int), y);
@@ -500,9 +541,32 @@ internal sealed class FakeUdkGame
         Memory.WritePointer(Memory.ReadPointer(_dataClass + ChildrenOffset).Unwrap() + NextOffset, next);
     }
 
+    // Adds the class Function and the functions of the game classes, each in front of the property of its class.
+    private void AddFunctions(Address functionClass, Address functions)
+    {
+        const uint NativeFlags = 0x0002_0400;
+        const uint EventFlags = 0x0002_0802;
+
+        AddClass(functionClass, ValueNameId("Function"), _objectClass, _corePackage);
+        AddFunction(_gameInfoClass, functions, "Reset", functionClass, NativeFlags, ResetEntry);
+        AddFunction(_fixtureGameClass, functions + 0x1000, "PostBeginPlay", functionClass, EventFlags, Module.Range.Start + 0x700);
+        AddFunction(_fixtureGameClass, functions + 0x2000, "Timer", functionClass, NativeFlags, Module.Range.Start + 0x600);
+    }
+
+    // Adds a function as an object of its class, makes it the first field of its owner and stores its address under its name.
+    private void AddFunction(Address owner, Address function, string name, Address klass, uint flags, Address func)
+    {
+        Memory.AddObject(function, ObjectLayout, ValueNameId(name), outer: owner, klass: klass);
+        Memory.Write(function + FunctionFlagsOffset, flags);
+        Memory.WritePointer(function + FuncOffset, func);
+        Memory.WritePointer(function + NextOffset, Memory.ReadPointer(owner + ChildrenOffset).Unwrap());
+        Memory.WritePointer(owner + ChildrenOffset, function);
+        _functions[name] = function;
+    }
+
     private void AddClass(Address type, int nameId, Address super, Address package)
     {
-        Memory.AddObject(type, _objectLayout, nameId, outer: package, klass: _classClass);
+        Memory.AddObject(type, ObjectLayout, nameId, outer: package, klass: _classClass);
         Memory.WritePointer(type + SuperFieldOffset, super);
     }
 
@@ -515,7 +579,7 @@ internal sealed class FakeUdkGame
     // Adds a property as an object of its kind with 1 element that points at the next field.
     private Address AddField(Address owner, Address property, int nameId, Address kind, int offset, int elementSize, Address next)
     {
-        Memory.AddObject(property, _objectLayout, nameId, outer: owner, klass: kind);
+        Memory.AddObject(property, ObjectLayout, nameId, outer: owner, klass: kind);
         Memory.WritePointer(property + NextOffset, next);
         Memory.WriteInt32(property + ArrayDimOffset, 1);
         Memory.WriteInt32(property + ElementSizeOffset, elementSize);

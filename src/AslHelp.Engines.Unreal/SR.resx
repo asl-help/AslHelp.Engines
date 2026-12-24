@@ -21,6 +21,21 @@
   <data name="AttachProfileMisfit" xml:space="preserve">
     <value>The profile doesn't fit the game. Name 0 reads '{0}' and not None. Check the version and the configuration.</value>
   </data>
+  <data name="ClassFunctionEntryNull" xml:space="preserve">
+    <value>The code pointer of function {0} is 0. Check FunctionLayout.Func (0x{1}).</value>
+  </data>
+  <data name="ClassFunctionEntryShared" xml:space="preserve">
+    <value>Function {0} isn't native, so it runs through the shared UObject::ProcessInternal and doesn't have an entry of its own.</value>
+  </data>
+  <data name="ClassFunctionFlagsUnreadable" xml:space="preserve">
+    <value>Can't read the flags of the function at {0}: reading {1} failed. {2} Check FunctionLayout.FunctionFlags (0x{3}).</value>
+  </data>
+  <data name="ClassFunctionFuncUnreadable" xml:space="preserve">
+    <value>Can't read the entry of the function at {0}: reading {1} failed. {2} Check FunctionLayout.Func (0x{3}).</value>
+  </data>
+  <data name="ClassFunctionNotFound" xml:space="preserve">
+    <value>Class {0} doesn't have a function {1}.</value>
+  </data>
   <data name="ClassMetaclassNotFound" xml:space="preserve">
     <value>The class chain of the object at {0} doesn't end at Class. Check ObjectLayout.Class (0x{1}).</value>
   </data>
@@ -261,12 +276,6 @@
   <data name="PropertyElementSizeUnreadable" xml:space="preserve">
     <value>Can't read the element size of the property at {0}: reading {1} failed. {2} Check PropertyLayout.ElementSize (0x{3}).</value>
   </data>
-  <data name="PropertyFieldClassNull" xml:space="preserve">
-    <value>The class pointer of field {0} of the struct at {1} is 0. Check ObjectLayout.Class (0x{2}).</value>
-  </data>
-  <data name="PropertyFieldClassUnreadable" xml:space="preserve">
-    <value>Can't read the class of field {0} of the struct at {1}. {2}</value>
-  </data>
   <data name="PropertyListPastLimit" xml:space="preserve">
     <value>The struct at {0} has more than {1} properties. Check FieldPropertyLayout.Next (0x{2}).</value>
   </data>
@@ -305,6 +314,12 @@
   </data>
   <data name="StructChildrenUnreadable" xml:space="preserve">
     <value>Can't read the fields of the struct at {0}: reading {1} failed. {2} Check StructLayout.Children (0x{3}).</value>
+  </data>
+  <data name="StructFieldClassNull" xml:space="preserve">
+    <value>The class pointer of field {0} of the struct at {1} is 0. Check ObjectLayout.Class (0x{2}).</value>
+  </data>
+  <data name="StructFieldClassUnreadable" xml:space="preserve">
+    <value>Can't read the class of field {0} of the struct at {1}. {2}</value>
   </data>
   <data name="StructFieldNextUnreadable" xml:space="preserve">
     <value>Can't read the next field after the field at {0}: reading {1} failed. {2} Check ChildLayout.Next (0x{3}).</value>

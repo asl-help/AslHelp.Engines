@@ -10,7 +10,8 @@ using System.Linq;
 namespace AslHelp.Engines.Unreal.Structs;
 
 /// <summary>
-///     Provides the classes, structs and packages of a running game, the properties of a class and its super classes and the live objects of a class.
+///     Provides the classes, structs and packages of a running game, the properties and functions of a class
+///     and its super classes and the live objects of a class.
 /// </summary>
 /// <remarks>
 ///     Keeps every class and package it finds by address, so each gets 1 <see cref="UnrealClass"/> or <see cref="UnrealPackage"/> for the game.
@@ -24,6 +25,7 @@ namespace AslHelp.Engines.Unreal.Structs;
 /// <param name="propertyReader">The reader of the properties in the storage shape of the game.</param>
 /// <param name="objectArray">The object array to search for classes, which weak pointers also read.</param>
 /// <param name="kindLayouts">The offsets that the value kinds read.</param>
+/// <param name="functionReader">The reader of the functions or a failure when the profile doesn't have their offsets.</param>
 internal sealed class ClassReader(
     IMemory memory,
     INameTable nameTable,
@@ -31,7 +33,8 @@ internal sealed class ClassReader(
     StructReader structReader,
     IPropertyReader propertyReader,
     IObjectItemArray objectArray,
-    KindLayouts kindLayouts)
+    KindLayouts kindLayouts,
+    Result<FunctionReader> functionReader)
 {
     /// <summary>
     ///     The most characters of an <c>FString</c> that a read takes, because a damaged count would read megabytes on every tick.
@@ -50,6 +53,7 @@ internal sealed class ClassReader(
 
     private readonly Dictionary<Address, UnrealClass> _classes = [];
     private readonly ClassIndex _classIndex = new(objectReader, structReader, objectArray);
+    private readonly Result<FunctionReader> _functionReader = functionReader;
     private readonly Dictionary<Address, UnrealPackage> _packages = [];
     private readonly IPropertyReader _propertyReader = propertyReader;
     private readonly StructReader _structReader = structReader;
@@ -231,6 +235,39 @@ internal sealed class ClassReader(
     }
 
     /// <summary>
+    ///     Enumerates the functions that the class at <paramref name="type"/> declares itself, without the functions of its super classes.
+    /// </summary>
+    /// <remarks>
+    ///     Reads each function when the enumeration moves to it. Ends at the first read that fails, with the failure as the last item.
+    /// </remarks>
+    /// <param name="type">The address of the class.</param>
+    /// <returns>
+    ///     The functions in declaration order, then a failure if the profile doesn't have the offsets of a function or a read failed.
+    /// </returns>
+    public IEnumerable<Result<UnrealFunction>> OwnFunctionsOf(Address type)
+    {
+        return _functionReader.TryUnwrap(out var reader, out var error)
+            ? ReadEach(reader.FunctionsOf(type), reader.Read)
+            : [error];
+    }
+
+    /// <summary>
+    ///     Enumerates the functions of the class at <paramref name="type"/>, then the functions of each class up its super chain.
+    /// </summary>
+    /// <remarks>
+    ///     Follows the super chain like <see cref="PropertiesOf"/>.
+    /// </remarks>
+    /// <param name="type">The address of the class.</param>
+    /// <returns>
+    ///     The functions, then a failure if the profile doesn't have the offsets of a function, a read failed
+    ///     or the chain goes on past 64 levels.
+    /// </returns>
+    public IEnumerable<Result<UnrealFunction>> FunctionsOf(Address type)
+    {
+        return ChainOf(type, OwnFunctionsOf);
+    }
+
+    /// <summary>
     ///     Enumerates the properties that the class at <paramref name="type"/> declares itself, without the properties of its super classes.
     /// </summary>
     /// <remarks>
@@ -242,16 +279,7 @@ internal sealed class ClassReader(
     /// </returns>
     public IEnumerable<Result<UnrealProperty>> OwnPropertiesOf(Address type)
     {
-        foreach (var item in _propertyReader.PropertiesOf(type))
-        {
-            if (!item.TryUnwrap(out var prop, out var error) || !ReadProperty(prop).TryUnwrap(out var property, out error))
-            {
-                yield return error;
-                yield break;
-            }
-
-            yield return property;
-        }
+        return ReadEach(_propertyReader.PropertiesOf(type), ReadProperty);
     }
 
     /// <summary>
@@ -268,34 +296,7 @@ internal sealed class ClassReader(
     /// </returns>
     public IEnumerable<Result<UnrealProperty>> PropertiesOf(Address type)
     {
-        var current = type;
-
-        for (int depth = 0; depth < MaxSuperDepth && current != Address.Zero; depth++)
-        {
-            ResultError? error;
-
-            foreach (var item in _propertyReader.PropertiesOf(current))
-            {
-                if (!item.TryUnwrap(out var prop, out error) || !ReadProperty(prop).TryUnwrap(out var property, out error))
-                {
-                    yield return error;
-                    yield break;
-                }
-
-                yield return property;
-            }
-
-            if (!_structReader.SuperOf(current).TryUnwrap(out current, out error))
-            {
-                yield return error;
-                yield break;
-            }
-        }
-
-        if (current != Address.Zero)
-        {
-            yield return StructError.ChainPastLimit(type, MaxSuperDepth, _structReader.SuperOffset);
-        }
+        return ChainOf(type, OwnPropertiesOf);
     }
 
     /// <summary>
@@ -342,6 +343,51 @@ internal sealed class ClassReader(
         return ObjectReader.NameOf(type).TryUnwrap(out string? name, out var error)
             ? Keep(type, name)
             : error;
+    }
+
+    // Enumerate what the class declares itself, then what each class up its super chain declares, and end at the first failure.
+    private IEnumerable<Result<T>> ChainOf<T>(Address type, Func<Address, IEnumerable<Result<T>>> own)
+    {
+        var current = type;
+
+        for (int depth = 0; depth < MaxSuperDepth && current != Address.Zero; depth++)
+        {
+            foreach (var item in own(current))
+            {
+                yield return item;
+
+                if (item.IsErr)
+                {
+                    yield break;
+                }
+            }
+
+            if (!_structReader.SuperOf(current).TryUnwrap(out current, out var error))
+            {
+                yield return error;
+                yield break;
+            }
+        }
+
+        if (current != Address.Zero)
+        {
+            yield return StructError.ChainPastLimit(type, MaxSuperDepth, _structReader.SuperOffset);
+        }
+    }
+
+    // Read the member at each address and end at the first failure.
+    private static IEnumerable<Result<T>> ReadEach<T>(IEnumerable<Result<Address>> addresses, Func<Address, Result<T>> read)
+    {
+        foreach (var item in addresses)
+        {
+            if (!item.TryUnwrap(out var address, out var error) || !read(address).TryUnwrap(out var member, out error))
+            {
+                yield return error;
+                yield break;
+            }
+
+            yield return member;
+        }
     }
 
     // Return the kept class at the address while its name matches, otherwise keep a new one in its place.

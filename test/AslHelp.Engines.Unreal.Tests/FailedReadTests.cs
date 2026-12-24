@@ -22,11 +22,14 @@ public sealed class FailedReadTests
     private static readonly Address _data = new(0x8000_1000);
     private static readonly Address _entry = new(0x8000_2000);
     private static readonly NameEntryLayout _entryLayout = new(0, 12);
+    private static readonly FunctionLayout _functionLayout = new(0x60, 0x68);
     private static readonly ObjectLayout _objectLayout = new(0x10, 0x18, 0x24);
     private static readonly PropertyLayout _propertyLayout = new(0x20, 0x24, 0x34);
     private static readonly StructLayout _structLayout = new(0x40, 0x48);
     private static readonly Address _type = new(0x8000_5000);
     private static readonly Address _unreadable = new(0x8000_9000);
+    private static readonly Address _unreadableFlags = new(0x8000_6000);
+    private static readonly Address _unreadableFunc = new(0x8000_7000);
 
     // A search makes millions of failed reads and reads none of the messages, so a failed read stays below 256 bytes, less than 1 formatted message.
     [Test]
@@ -39,6 +42,16 @@ public sealed class FailedReadTests
                 Assert.That(BytesPerProbe(name, probe), Is.LessThan(LargestBytesPerProbe), name);
             }
         }
+    }
+
+    // FunctionsOf runs 2 iterators like the object shape below, so it has the same limit.
+    [Test]
+    public void FunctionsOf_FailedProbe_AllocatesLessThanAMessage()
+    {
+        var memory = MemoryWithNames();
+        FunctionReader reader = new(memory, CreateObjects(memory), CreateStructs(memory), _functionLayout);
+
+        Assert.That(BytesPerProbe("failed", () => reader.FunctionsOf(_unreadable).First().IsErr), Is.LessThan(LargestBytesPerNestedProbe));
     }
 
     // The object shape runs 2 iterators because it enumerates StructReader.ChildrenOf, so its limit is 384 bytes, less than 1 formatted message.
@@ -176,6 +189,10 @@ public sealed class FailedReadTests
     {
         var memory = MemoryWithNames();
         memory.AddObject(_type, _objectLayout, int.MaxValue);
+        memory.AddObject(_unreadableFlags, _objectLayout, 0);
+        memory.Fail(_unreadableFlags + _functionLayout.FunctionFlags);
+        memory.AddObject(_unreadableFunc, _objectLayout, 0);
+        memory.Fail(_unreadableFunc + _functionLayout.Func);
 
         FlatNameTable names = new(memory, _array, _entryLayout);
         var objects = CreateObjects(memory);
@@ -188,6 +205,7 @@ public sealed class FailedReadTests
         ItemObjectArray itemObjects = new(memory, _unreadable, new ItemObjectArrayLayout(0, 0x8), item);
         ChunkedObjectArray chunkedObjects = new(memory, _unreadable, new ChunkedObjectArrayLayout(0, 0xC, 0x14, 65536), item);
         ObjectPropertyReader objectProperties = new(memory, objects, structs, _propertyLayout);
+        FunctionReader functions = new(memory, objects, structs, _functionLayout);
         FieldPropertyLayout fieldLayout = new(0x04, 0x10, 0x14);
         FieldPropertyReader fieldProperties = new(memory, names, new FieldStructLayout(0x30), fieldLayout, new FieldClassLayout(0), _propertyLayout);
 
@@ -210,6 +228,8 @@ public sealed class FailedReadTests
             ("ChunkedObjectArray.Read", () => chunkedObjects.Read(1).First().IsErr),
             ("ObjectPropertyReader.ClassNameOf", () => objectProperties.ClassNameOf(_unreadable).IsErr),
             ("ObjectPropertyReader.OffsetOf", () => objectProperties.OffsetOf(_unreadable).IsErr),
+            ("FunctionReader.Read.Flags", () => functions.Read(_unreadableFlags).IsErr),
+            ("FunctionReader.Read.Func", () => functions.Read(_unreadableFunc).IsErr),
             ("FieldPropertyReader.PropertiesOf", () => fieldProperties.PropertiesOf(_unreadable).First().IsErr),
             ("FieldPropertyReader.NameOf", () => fieldProperties.NameOf(_unreadable).IsErr),
             ("FieldPropertyReader.ClassNameOf", () => fieldProperties.ClassNameOf(_unreadable).IsErr),

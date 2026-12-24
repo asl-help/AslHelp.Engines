@@ -186,6 +186,30 @@ public sealed class UnrealProfileTests
             Is.EqualTo("Can't read StructProperty: the profile doesn't have offsets.UStructProperty.Struct."));
     }
 
+    // A document of an older measure run doesn't have UFunction, so it still maps and only the function layout fails.
+    [Test]
+    public void Parse_DocumentWithoutUFunction_MapsAndFunctionLayoutListsTheMissingPaths()
+    {
+        var full = SingleDocument.Read(Set(Item, """{ "FunctionFlags": "0x88", "Func": "0xB0" }""", "offsets", "UFunction")).Unwrap();
+        var without = SingleDocument.Read(Item).Unwrap();
+        var withoutFlags = SingleDocument.Read(Set(Item, """{ "Func": "0xB0" }""", "offsets", "UFunction")).Unwrap();
+        var withoutFunc = SingleDocument.Read(Set(Item, """{ "FunctionFlags": "0x88" }""", "offsets", "UFunction")).Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(full.FunctionLayout.Unwrap(), Is.EqualTo(new FunctionLayout(0x88, 0xB0)));
+            Assert.That(
+                without.FunctionLayout.UnwrapErr().Message,
+                Is.EqualTo("Can't read functions: the profile doesn't have offsets.UFunction.FunctionFlags, offsets.UFunction.Func."));
+            Assert.That(
+                withoutFlags.FunctionLayout.UnwrapErr().Message,
+                Is.EqualTo("Can't read functions: the profile doesn't have offsets.UFunction.FunctionFlags."));
+            Assert.That(
+                withoutFunc.FunctionLayout.UnwrapErr().Message,
+                Is.EqualTo("Can't read functions: the profile doesn't have offsets.UFunction.Func."));
+        }
+    }
+
     // A document without the array offsets still parses and only the array kind fails with every path it needs.
     [Test]
     public void Parse_DocumentWithoutCollectionOffsets_FailsOnlyTheCollectionKinds()

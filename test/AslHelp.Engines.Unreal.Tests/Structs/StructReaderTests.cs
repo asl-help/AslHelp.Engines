@@ -558,6 +558,82 @@ public sealed class StructReaderTests(
         }
     }
 
+    // The class of the first field derives from Actor, the class of the second is Object and the third is Actor itself.
+    [Test]
+    public void ChildrenOf_ClassName_ReturnsOnlyFieldsOfThatClassOrADerivedOne()
+    {
+        var memory = MemoryWithChain();
+        memory.WritePointer(_field1 + objectLayout.Class, _pawn);
+        memory.WritePointer(_field2 + objectLayout.Class, _object);
+        memory.WritePointer(_field3 + objectLayout.Class, _actor);
+
+        Address[] expected = [_field1, _field3];
+
+        Assert.That(CreateReader(memory).ChildrenOf(_pawn, "Actor").Select(static item => item.Unwrap()), Is.EqualTo(expected));
+    }
+
+    // Every field has a class, so a class pointer of 0 fails with the position of the field and the offset.
+    [Test]
+    public void ChildrenOf_ClassPointerOfZero_FailsWithThePosition()
+    {
+        var memory = MemoryWithChain();
+        memory.WritePointer(_field1 + objectLayout.Class, _object);
+        memory.WritePointer(_field2 + objectLayout.Class, Address.Zero);
+
+        Assert.That(
+            CreateReader(memory).ChildrenOf(_pawn, "Actor").Single().UnwrapErr().Message,
+            Is.EqualTo($"The class pointer of field 2 of the struct at {_pawn} is 0. Check ObjectLayout.Class (0x{objectLayout.Class:X})."));
+    }
+
+    // Only the last fields are of the class Actor, so the limit counts the fields of other classes too.
+    [TestCase(4096, false)]
+    [TestCase(4097, true)]
+    public void ChildrenOf_ClassNameOnChainAroundLimit_ReturnsTheMatchAt4096(int length, bool fails)
+    {
+        var memory = MemoryWithTypes();
+        memory.Add(_chain, new byte[length * BlockSpacing]);
+        memory.WritePointer(_pawn + layout.Children, _chain);
+
+        for (int i = 0; i < length; i++)
+        {
+            var field = _chain + (i * BlockSpacing);
+            memory.WritePointer(field + objectLayout.Outer, _pawn);
+            memory.WritePointer(field + objectLayout.Class, i >= 4095 ? _actor : _object);
+            memory.WritePointer(field + fieldNext, i + 1 < length ? field + BlockSpacing : Address.Zero);
+        }
+
+        var items = CreateReader(memory).ChildrenOf(_pawn, "Actor").ToList();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(items, Has.Count.EqualTo(fails ? 2 : 1));
+            Assert.That(items[0].Unwrap(), Is.EqualTo(_chain + (4095 * BlockSpacing)));
+            Assert.That(items[^1].IsErr, Is.EqualTo(fails));
+            Assert.That(memory.ReadsAt(_object + objectLayout.Name), Is.EqualTo(1));
+        }
+    }
+
+    // The game can free a class and load another one at its address, so a second enumeration checks the class again.
+    [Test]
+    public void ChildrenOf_ClassRenamedBetweenEnumerations_ChecksTheClassAgain()
+    {
+        var memory = MemoryWithChain();
+        memory.WritePointer(_field1 + objectLayout.Class, _object);
+        memory.WritePointer(_field2 + objectLayout.Class, _object);
+        memory.WritePointer(_field3 + objectLayout.Class, _object);
+        var fields = CreateReader(memory).ChildrenOf(_pawn, "Actor");
+        var before = fields.Select(static item => item.Unwrap()).ToList();
+        memory.WriteInt32(_object + objectLayout.Name, ActorId);
+
+        Address[] expected = [_field1, _field2, _field3];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(before, Is.Empty);
+            Assert.That(fields.Select(static item => item.Unwrap()), Is.EqualTo(expected));
+        }
+    }
+
     // A null memory throws with its parameter name.
     [Test]
     public void Constructor_NullMemory_ThrowsArgumentNullException()

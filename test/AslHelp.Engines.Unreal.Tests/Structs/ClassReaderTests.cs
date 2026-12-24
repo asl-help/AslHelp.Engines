@@ -562,6 +562,16 @@ public sealed class ClassReaderTests(
 
         var kindLayouts = KindLayouts.Read(new KindProfile("U", "ComparisonIndex", bitMaskBools: false, static (_, _) => null));
 
-        return new ClassReader(memory, names, objectReader, structReader, propertyReader, new PointerObjectArray(memory, _array), kindLayouts);
+        FunctionReader functionReader = new(memory, objectReader, structReader, new FunctionLayout(0x60, 0x68));
+
+        return new ClassReader(
+            memory,
+            names,
+            objectReader,
+            structReader,
+            propertyReader,
+            new PointerObjectArray(memory, _array),
+            kindLayouts,
+            functionReader);
     }
 }

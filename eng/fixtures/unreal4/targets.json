@@ -35,6 +35,13 @@
       "PropertiesSize": {}
     }
   },
+  "UFunction": {
+    "$type": "layout",
+    "members": {
+      "FunctionFlags": {},
+      "Func": {}
+    }
+  },
   "UEnum": {
     "$type": "layout",
     "members": {

@@ -108,6 +108,18 @@
   <data name="UnmeasuredElementSize" xml:space="preserve">
     <value>No int of the properties Outer, Name and Class reads as their element sizes.</value>
   </data>
+  <data name="UnmeasuredFunc" xml:space="preserve">
+    <value>No pointer reads as the code of every known function.</value>
+  </data>
+  <data name="UnmeasuredFuncAmbiguous" xml:space="preserve">
+    <value>The pointers at {0} and {1} both read as the code of every known function.</value>
+  </data>
+  <data name="UnmeasuredFunctionFlags" xml:space="preserve">
+    <value>No int reads as the flags of every known function.</value>
+  </data>
+  <data name="UnmeasuredFunctionFlagsAmbiguous" xml:space="preserve">
+    <value>The ints at {0} and {1} both read as the flags of every known function.</value>
+  </data>
   <data name="UnmeasuredName" xml:space="preserve">
     <value>No int of NameValue reads as fixture-name with a number next to it.</value>
   </data>

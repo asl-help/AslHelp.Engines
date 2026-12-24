@@ -10,7 +10,7 @@ namespace AslHelp.Engines.Measuring.Cli.Tests.Unreal3;
 /// <summary>
 ///     Builds a small UDK object graph into a <see cref="FakeMemory"/>, with the offsets of a <see cref="FakeLayout"/>.
 /// </summary>
-internal sealed class FakeImage
+internal sealed partial class FakeImage
 {
     /// <summary>
     ///     Represents the position in the object array of the 1st filler, behind the package, the empty position and the 5 properties.
@@ -100,6 +100,7 @@ internal sealed class FakeImage
 
         _fixtureField = AddFixtureField();
         AddValueFields();
+        AddFunctions();
 
         // Write the value into the class default object too, so a check that accepts it passes where it must fail.
         _fixtureDefault = AddFixtureObject($"Default__{UdkFixtureCheck.ClassName}", core);
@@ -580,7 +581,7 @@ internal sealed class FakeImage
             ("StructProperty", "Property", _layout.PropertySize + sizeof(uint)),
             ("ArrayProperty", "Property", _layout.PropertySize + sizeof(uint)),
             ("AnimNodeBlendByProperty", "Object", _layout.ObjectSize),
-            ("Function", "Struct", _layout.StructSize + sizeof(uint)),
+            ("Function", "Struct", _layout.FunctionSize),
             ("Engine", "Object", _layout.ObjectSize),
             ("GameEngine", "Engine", _layout.ObjectSize + sizeof(uint)),
             ("World", "Object", _layout.ObjectSize),

@@ -57,6 +57,10 @@
     "UField": {
       "Next": "0x1C"
     },
+    "UFunction": {
+      "FunctionFlags": "0x58",
+      "Func": "0x6C"
+    },
     "UObjectBase": {
       "InternalIndex": "0x8",
       "ClassPrivate": "0xC",

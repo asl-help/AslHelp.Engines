@@ -1,4 +1,5 @@
 using AslHelp.Engines.Profiles;
+using AslHelp.Engines.Unreal.Structs;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
@@ -12,9 +13,9 @@ namespace AslHelp.Engines.Unreal.Tests;
 
 public sealed class UnrealProfileCatalogTests
 {
-    // Every shipped document maps, 56 for Unreal Engine 4 and 5 and 4 for UDK, each from the Profiles folder of the assembly.
+    // Every shipped document maps, 57 for Unreal Engine 4 and 5 and 4 for UDK, each from the Profiles folder of the assembly.
     [Test]
-    public void CreateCatalog_ShippedDocuments_LoadsAll60ThroughTheirMapper()
+    public void CreateCatalog_ShippedDocuments_LoadsAll61ThroughTheirMapper()
     {
         // Create the catalog, which maps every shipped document and throws when 1 of them doesn't map.
         var clock = Stopwatch.StartNew();
@@ -25,7 +26,7 @@ public sealed class UnrealProfileCatalogTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(engines.Count(static engine => engine == UnrealTarget.Unreal4), Is.EqualTo(56));
+            Assert.That(engines.Count(static engine => engine == UnrealTarget.Unreal4), Is.EqualTo(57));
             Assert.That(engines.Count(static engine => engine == UnrealTarget.Unreal3), Is.EqualTo(4));
             Assert.That(ShippedDocuments().Select(static document => document.Name), Has.All.EndWith(".json"));
         }
@@ -42,9 +43,24 @@ public sealed class UnrealProfileCatalogTests
         Assert.That(listings, Is.Unique);
     }
 
-    // The documents check out with CRLF on every machine, so every build ships the bytes the measure tool wrote.
+    // FindFunction and Functions fail on a game whose document doesn't have both function offsets.
     [Test]
-    public void CreateCatalog_ShippedDocuments_EmbedTheMeasuredCrlfBytes()
+    public void CreateCatalog_ShippedDocuments_HaveBothFunctionOffsets()
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            foreach (var (name, text) in ShippedDocuments())
+            {
+                var layout = SingleDocument.Read(text).Unwrap().FunctionLayout;
+
+                Assert.That(layout.TryUnwrapErr(out var error), Is.False, $"{name}: {error?.Message}");
+            }
+        }
+    }
+
+    // The documents check out with CRLF on every machine, so every build ships the same bytes.
+    [Test]
+    public void CreateCatalog_ShippedDocuments_EmbedCrlfLineEndings()
     {
         foreach (var (name, text) in ShippedDocuments())
         {
@@ -67,6 +83,21 @@ public sealed class UnrealProfileCatalogTests
         }
     }
 
+    // The development player of 5.0.3 has another Func offset than 4.26 and 4.27, but the offset of the shipping player is still the same.
+    [TestCase("win-x64-development", "unreal4-5.0.3-win-x64-development", 0xE0)]
+    [TestCase("win-x64-shipping", "unreal4-4.26.2-win-x64-shipping", 0xD8)]
+    public void Select_Shipped503X64_TakesTheDocumentWithItsFunctionOffsets(string key, string document, int func)
+    {
+        var selection = UnrealProfile.CreateCatalog().Select(Target("5.0.3", key)).Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(selection.Source, Is.EqualTo($"Profiles/{document}.json"));
+            Assert.That(selection.IsExact, Is.True);
+            Assert.That(selection.Profile.FunctionLayout.Unwrap(), Is.EqualTo(new FunctionLayout(0xB0, func)));
+        }
+    }
+
     // x86 players stop at 4.27, so 5.0.3 on x86 takes the newest x86 document below it.
     [Test]
     public void Select_Shipped503X86_TakesThe4272DocumentWithAWarning()
@@ -80,17 +111,32 @@ public sealed class UnrealProfileCatalogTests
         }
     }
 
-    // A version past the newest x64 document takes that document with a warning.
-    [Test]
-    public void Select_Shipped590X64_FallsBackTo584WithAWarning()
+    // The documents of 5.8.4 list 5.9.0 too, because both versions have the same offsets.
+    [TestCase("win-x64-development")]
+    [TestCase("win-x64-shipping")]
+    public void Select_Shipped590X64_TakesThe584DocumentWithoutAWarning(string key)
     {
-        var selection = UnrealProfile.CreateCatalog().Select(Target("5.9.0", "win-x64-shipping")).Unwrap();
+        var selection = UnrealProfile.CreateCatalog().Select(Target("5.9.0", key)).Unwrap();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(selection.Version.Text, Is.EqualTo("5.8.4"));
+            Assert.That(selection.Source, Is.EqualTo($"Profiles/unreal4-5.8.4-{key}.json"));
+            Assert.That(selection.Version.Text, Is.EqualTo("5.9.0"));
+            Assert.That(selection.Warning, Is.Null);
+        }
+    }
+
+    // A version past the newest x64 document takes that document with a warning.
+    [Test]
+    public void Select_Shipped5100X64_FallsBackTo590WithAWarning()
+    {
+        var selection = UnrealProfile.CreateCatalog().Select(Target("5.10.0", "win-x64-shipping")).Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(selection.Version.Text, Is.EqualTo("5.9.0"));
             Assert.That(selection.IsExact, Is.False);
-            Assert.That(selection.Warning, Is.EqualTo("No profile lists unreal4 5.9.0 win-x64-shipping. Using 5.8.4, the nearest lower version."));
+            Assert.That(selection.Warning, Is.EqualTo("No profile lists unreal4 5.10.0 win-x64-shipping. Using 5.9.0, the nearest lower version."));
         }
     }
 

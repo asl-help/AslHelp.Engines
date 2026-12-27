@@ -7,7 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ## [Unreleased]
 
 ### Added
-- Added `UnrealClass.FindFunction`, which returns a function by name, and `UnrealClass.Functions`, which returns the list of the functions the class declares itself. Each function is an `UnrealFunction` with its `Address`, `Name`, `IsNative` and `Entry`, the address of the code that runs when Blueprint or UnrealScript calls a native function. The profile document needs `UFunction.FunctionFlags` and `UFunction.Func` for them.
+- Added `UnrealClass.FindFunction`, which returns a function by name, and `UnrealClass.Functions`, which returns the list of the functions the class declares itself. Each function is an `UnrealFunction` with its `Address`, `Name`, `IsNative` and `Entry`, the address of the code that runs when Blueprint or UnrealScript calls a native function. The shipped documents have `UFunction.FunctionFlags` and `UFunction.Func`, and a document of your own needs both for the lookups.
+- Added 5.9.0 to the shipped documents of 5.8.4, so a 5.9 game picks them without a warning.
 
 ### Changed
 - Changed AslHelp.Engines and AslHelp.Engines.Unreal to depend on AslHelp.Memory 1.0.0-preview.4.

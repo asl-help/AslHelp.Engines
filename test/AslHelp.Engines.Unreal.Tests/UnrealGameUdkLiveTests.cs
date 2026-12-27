@@ -1,6 +1,7 @@
 using AslHelp.Engines.Errors;
 using AslHelp.Engines.Profiles;
 using AslHelp.Memory;
+using AslHelp.Memory.Remote;
 using NUnit.Framework;
 using System;
 using System.Diagnostics;
@@ -11,7 +12,7 @@ using System.Text.Json.Nodes;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
-// Starts the server once for all the tests, because a start takes up to a minute and every test only reads.
+// Starts the server once for all the tests, because a start takes up to a minute. The test that patches the server takes its patch out again.
 [Platform("Win")]
 [SupportedOSPlatform("windows")]
 public sealed class UnrealGameUdkLiveTests
@@ -259,6 +260,20 @@ public sealed class UnrealGameUdkLiveTests
         });
     }
 
+    // Timer of FixtureData calls the native GetSystemTime of Object once a second, so a call counter at its entry counts each call.
+    [Test]
+    public void Entry_RealPlayerGetSystemTime_CountsTheCallsWhenPatched()
+    {
+        WithAttachedPlayer((game, memory) =>
+        {
+            var dataClass = game.FindClass("FixtureData").Unwrap();
+            var entry = dataClass.FindFunction("GetSystemTime").Unwrap().Entry.Unwrap();
+            var hp = dataClass.GetInstances().Unwrap().Single().Path.Member("Hp");
+
+            PatchedCalls.AssertCountsCalls(memory, entry, hp);
+        });
+    }
+
     // UDK.exe stamps its engine build, so detection reads 3 and the build, which the document that lists the release of the player lists too.
     [Test]
     public void Attach_RealPlayerWithTheDetectedTarget_PicksTheDocumentOfItsRelease()
@@ -301,6 +316,12 @@ public sealed class UnrealGameUdkLiveTests
     // Parse the profile of FIXTURES_UNREAL3_PROFILE and attach with it to the started server.
     private void WithAttachedPlayer(Action<UnrealGame> test)
     {
+        WithAttachedPlayer((game, _) => test(game));
+    }
+
+    // Attach to the started server and pass its memory too, because a patch writes to it.
+    private void WithAttachedPlayer(Action<UnrealGame, RemoteProcessMemory> test)
+    {
         string? profilePath = Environment.GetEnvironmentVariable(ProfileVariable);
 
         Assume.That(
@@ -309,10 +330,10 @@ public sealed class UnrealGameUdkLiveTests
 
         var profile = SingleDocument.Read(File.ReadAllText(profilePath!)).Unwrap();
 
-        WithPlayer((memory, module) => test(UnrealGame.Attach(memory, module, profile).Unwrap()));
+        WithPlayer((memory, module) => test(UnrealGame.Attach(memory, module, profile).Unwrap(), memory));
     }
 
-    private void WithPlayer(Action<IMemory, MemoryModule> test)
+    private void WithPlayer(Action<RemoteProcessMemory, MemoryModule> test)
     {
         Assert.That(_started, Is.Not.Null, "The player didn't start.");
         _started!.Run(test);

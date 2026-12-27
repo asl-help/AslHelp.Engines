@@ -2,7 +2,7 @@
 
 [![AslHelp.Engines.Unreal on NuGet](https://img.shields.io/nuget/vpre/AslHelp.Engines.Unreal?label=AslHelp.Engines.Unreal)](https://www.nuget.org/packages/AslHelp.Engines.Unreal)
 
-AslHelp.Engines.Unreal is a .NET library that reads names, objects, structs, properties and functions from Unreal Engine 3, 4 and 5 games. It ships the profile documents of 4.0 to 5.8 and UDK 2010-06 to 2015-02, so it picks the offsets for a game and finds its globals on its own.
+AslHelp.Engines.Unreal is a .NET library that reads names, objects, structs, properties and functions from Unreal Engine 3, 4 and 5 games. It ships the profile documents of 4.0 to 5.9 and UDK 2010-06 to 2015-02, so it picks the offsets for a game and finds its globals on its own.
 
 ## Install
 

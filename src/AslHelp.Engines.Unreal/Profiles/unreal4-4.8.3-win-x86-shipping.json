@@ -82,6 +82,10 @@
     "UField": {
       "Next": "0x1C"
     },
+    "UFunction": {
+      "FunctionFlags": "0x58",
+      "Func": "0x74"
+    },
     "UMapProperty": {
       "KeyProp": "0x50",
       "ValueProp": "0x54",

@@ -2,7 +2,8 @@
   "engine": "unreal4",
   "key": "win-x64-development",
   "versions": [
-    "5.8.4"
+    "5.8.4",
+    "5.9.0"
   ],
   "shapes": {
     "FField": "ffield",
@@ -122,6 +123,10 @@
     },
     "UField": {
       "Next": "0x28"
+    },
+    "UFunction": {
+      "FunctionFlags": "0xB0",
+      "Func": "0xE0"
     },
     "UGameInstance": {
       "SubsystemCollection": "0x130"

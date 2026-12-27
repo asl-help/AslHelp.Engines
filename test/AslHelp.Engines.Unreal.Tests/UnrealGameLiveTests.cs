@@ -334,11 +334,12 @@ public sealed class UnrealGameLiveTests(
         WithAttachedPlayer(game =>
         {
             var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
+            string positionName = PositionName(game);
             var rotation = data.Member("Rotation").Read<StructValue>().Unwrap();
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(Numbers(data.Member("Position").Read<StructValue>().Unwrap()), Is.EqualTo([1d, 2d, 3d]));
+                Assert.That(Numbers(data.Member(positionName).Read<StructValue>().Unwrap()), Is.EqualTo([1d, 2d, 3d]));
                 Assert.That(rotation.Names, Is.EqualTo(["Pitch", "Yaw", "Roll"]));
                 Assert.That(Numbers(rotation), Is.EqualTo([10d, 20d, 30d]));
             }
@@ -352,16 +353,17 @@ public sealed class UnrealGameLiveTests(
         WithAttachedPlayer(game =>
         {
             var data = game.GWorld.Member("AuthorityGameMode").Member("FixtureData");
+            string positionName = PositionName(game);
             ManualTicks ticks = new();
-            var position = data.Member("Position").CreateWatcher<StructValue>(ticks).Current;
+            var position = data.Member(positionName).CreateWatcher<StructValue>(ticks).Current;
 
             var firstVector = data.Member("VecArray").Item(0).CreateWatcher(ticks).Current as StructValue;
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(Number(data.Member("Position").Member("X")), Is.EqualTo(1));
-                Assert.That(Number(data.Member("Position").Member("Y")), Is.EqualTo(2));
-                Assert.That(Number(data.Member("Position").Member("Z")), Is.EqualTo(3));
+                Assert.That(Number(data.Member(positionName).Member("X")), Is.EqualTo(1));
+                Assert.That(Number(data.Member(positionName).Member("Y")), Is.EqualTo(2));
+                Assert.That(Number(data.Member(positionName).Member("Z")), Is.EqualTo(3));
 
                 Assert.That(Number(data.Member("VecArray").Item(0).Member("Y")), Is.EqualTo(-2.5));
                 Assert.That(position?.Names, Is.EqualTo(["X", "Y", "Z"]));
@@ -574,6 +576,15 @@ public sealed class UnrealGameLiveTests(
             IEnumerable<object?> members => [.. members.Select(static number => Convert.ToDouble(number, CultureInfo.InvariantCulture))],
             _ => [],
         };
+    }
+
+    // Take the spelling of Position from the class, because the engine keeps the first spelling it registers for a name
+    // and the x64 shipping players from 5.7.4 on list it as position.
+    private static string PositionName(UnrealGame game)
+    {
+        return game.FindClass("FixtureData").Unwrap().Properties.Unwrap()
+            .Select(static property => property.Name)
+            .Single(static name => string.Equals(name, "Position", StringComparison.OrdinalIgnoreCase));
     }
 
     // Fail when FIXTURES_UNREAL_PLAYERS doesn't have a player, because that variable asks for a run on every player of its folder.

@@ -112,7 +112,7 @@ var entry = game.FindClass("Actor").Unwrap().FindFunction("K2_GetActorLocation")
 ```
 
 - `GEngine` starts at the engine object like `GWorld` at the world.
-- `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `FindFunction`, `Functions`, `GetInstances` and `GetDerivedClasses`. Names are case-sensitive.
+- `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `FindFunction`, `Functions`, `GetInstances` and `GetDerivedClasses`. Names are case-sensitive. A game keeps the first spelling the engine registers for a name, so a build can list `position` where another build or its source lists `Position`. `Properties` and `Functions` of a class list the spelling of the running game.
 - `FindSubsystem` returns the path that starts at a subsystem of the game instance. It needs a document of 4.22 or later.
 - `Entry` is the address of the code that runs when Blueprint or UnrealScript calls the function. A plain C++ call doesn't go through it.
 - `Entry` fails for a script function, because all script functions share 1 entry in the engine. It also fails for a native function whose code pointer is 0.

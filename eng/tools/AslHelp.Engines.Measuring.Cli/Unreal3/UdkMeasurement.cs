@@ -19,7 +19,7 @@ internal static class UdkMeasurement
     ///     Measures the player whose memory is <paramref name="memory"/>.
     /// </summary>
     /// <param name="memory">The memory of the process.</param>
-    /// <param name="moduleBase">The base of the executable in the process.</param>
+    /// <param name="moduleRange">The range of the executable in the process.</param>
     /// <param name="sections">The sections of the executable without code.</param>
     /// <param name="targets">The targets by global, with exactly 1 name array and 1 object array.</param>
     /// <param name="executablePath">The file of the executable of the player.</param>
@@ -32,7 +32,7 @@ internal static class UdkMeasurement
     /// </returns>
     public static Result<PlayerMeasurement> Measure(
         IMemory memory,
-        Address moduleBase,
+        MemoryRange moduleRange,
         IReadOnlyList<UdkSection> sections,
         IReadOnlyDictionary<string, UdkTarget> targets,
         string executablePath,
@@ -41,7 +41,7 @@ internal static class UdkMeasurement
     {
         var firstNames = targets.Values.OfType<UdkNameArrayTarget>().Single().FirstNames;
 
-        if (!UdkArrays.FindNames(memory, moduleBase, sections, firstNames).TryUnwrap(out var names, out var error))
+        if (!UdkArrays.FindNames(memory, moduleRange.Start, sections, firstNames).TryUnwrap(out var names, out var error))
         {
             return error;
         }
@@ -50,7 +50,7 @@ internal static class UdkMeasurement
         logger.NameArrayFound(nameRvas);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!UdkArrays.FindObjects(memory, moduleBase, sections, names.Rvas).TryUnwrap(out var objects, out error))
+        if (!UdkArrays.FindObjects(memory, moduleRange.Start, sections, names.Rvas).TryUnwrap(out var objects, out error))
         {
             return error;
         }
@@ -76,6 +76,7 @@ internal static class UdkMeasurement
         }
 
         UdkValueMembers.Measure(memory, names, measured, fixture, offsets, unmeasured);
+        UdkFunctionMembers.Measure(memory, moduleRange, measured, fixture, offsets, unmeasured);
 
         Dictionary<string, IReadOnlyList<uint>> globals = [];
         HashSet<Address> known = [.. objects.Pointers];

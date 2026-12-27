@@ -125,6 +125,10 @@
     "UField": {
       "Next": "0x28"
     },
+    "UFunction": {
+      "FunctionFlags": "0xB0",
+      "Func": "0xD8"
+    },
     "UGameInstance": {
       "SubsystemCollection": "0xE0"
     },

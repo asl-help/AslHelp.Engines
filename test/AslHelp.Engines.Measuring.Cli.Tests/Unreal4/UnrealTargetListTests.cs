@@ -77,6 +77,8 @@ public sealed partial class UnrealTargetListTests
         ("UStruct", "SuperStruct"),
         ("UStruct", "ChildProperties"),
         ("UStruct", "PropertiesSize"),
+        ("UFunction", "FunctionFlags"),
+        ("UFunction", "Func"),
         ("FField", "ClassPrivate"),
         ("FField", "Next"),
         ("FField", "NamePrivate"),

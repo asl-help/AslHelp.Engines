@@ -4,30 +4,30 @@ using System.Collections.Generic;
 namespace AslHelp.Engines.Unreal.Properties;
 
 /// <summary>
-///     Reads the offsets of 1 kind from a <see cref="KindProfile"/> and collects the path of each missing offset.
+///     Reads the offsets of 1 value kind or of functions from a <see cref="KindProfile"/> and collects the path of each missing offset.
 /// </summary>
 /// <param name="profile">The profile to read from.</param>
-/// <param name="className">The property class of the kind, like <c>BoolProperty</c>, for the failure.</param>
+/// <param name="subject">What the offsets describe, like <c>BoolProperty</c> or <c>functions</c>, for the failure.</param>
 internal sealed class KindOffsets(
     KindProfile profile,
-    string className)
+    string subject)
 {
-    private readonly string _className = className;
     private readonly KindProfile _profile = profile;
+    private readonly string _subject = subject;
 
     private List<string>? _missing;
 
     /// <summary>
-    ///     Creates the layout of the kind when every offset read so far is there.
+    ///     Creates the layout when every offset read so far is there.
     /// </summary>
     /// <typeparam name="TLayout">The type of the layout.</typeparam>
     /// <param name="layout">The layout, built from the offsets read so far.</param>
     /// <returns>
-    ///     <paramref name="layout"/> or a failure with the class and the path of every missing offset.
+    ///     <paramref name="layout"/> or a failure with the subject and the path of every missing offset.
     /// </returns>
     public Result<TLayout> Finish<TLayout>(TLayout layout)
     {
-        return _missing is null ? layout : ProfileMapError.KindOffsetsMissing(_className, _missing);
+        return _missing is null ? layout : ProfileMapError.KindOffsetsMissing(_subject, _missing);
     }
 
     /// <summary>

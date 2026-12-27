@@ -39,6 +39,7 @@ public sealed class UnrealProfile
     /// <param name="objectLayout">The offsets inside an object.</param>
     /// <param name="structLayout">The offsets inside a struct.</param>
     /// <param name="childLayout">The offsets inside a field on the children chain.</param>
+    /// <param name="functionLayout">The offsets inside a function or a failure when the document doesn't have them.</param>
     /// <param name="worldLocator">The routes to <c>GWorld</c>.</param>
     /// <param name="engineLocator">The routes to <c>GEngine</c>.</param>
     /// <param name="subsystemMapOffset">The offset of the subsystem map in the game instance from 4.22 on, otherwise <see langword="null"/>.</param>
@@ -55,6 +56,7 @@ public sealed class UnrealProfile
         ObjectLayout objectLayout,
         StructLayout structLayout,
         ChildLayout childLayout,
+        Result<FunctionLayout> functionLayout,
         MemoryLocator worldLocator,
         MemoryLocator engineLocator,
         int? subsystemMapOffset,
@@ -71,6 +73,7 @@ public sealed class UnrealProfile
         ObjectLayout = objectLayout;
         StructLayout = structLayout;
         ChildLayout = childLayout;
+        FunctionLayout = functionLayout;
         WorldLocator = worldLocator;
         EngineLocator = engineLocator;
         SubsystemMapOffset = subsystemMapOffset;
@@ -86,6 +89,11 @@ public sealed class UnrealProfile
     ///     Gets the routes to <c>GEngine</c>.
     /// </summary>
     internal MemoryLocator EngineLocator { get; }
+
+    /// <summary>
+    ///     Gets the offsets inside a function or a failure when the document doesn't have them.
+    /// </summary>
+    internal Result<FunctionLayout> FunctionLayout { get; }
 
     /// <summary>
     ///     Gets the offset of the subsystem map in the game instance or <see langword="null"/> for versions before 4.22, which don't have subsystems.
@@ -179,6 +187,7 @@ public sealed class UnrealProfile
     ///     Any other key at the root fails, like <c>shapes</c> in an <c>unreal3</c> document.
     ///     A part with the wrong JSON type counts as missing, except an offset, which fails with its value.
     ///     A document without the offsets of a value kind, like the mask of a bool, still maps and only reads of that kind fail.
+    ///     A document without the offsets of a function maps too and only the function lookups fail.
     ///     An <c>unreal3</c> version that isn't 3 and a build, like <c>2010-09</c>, fails.
     /// </remarks>
     /// <param name="reader">The reader of the document.</param>
@@ -218,6 +227,8 @@ file static class Unreal3Mapper
             reader.ReadOffset("UObject", "Class"));
         StructLayout structLayout = new(reader.ReadOffset("UStruct", "SuperField"), reader.ReadOffset("UStruct", "Children"));
         ChildLayout childLayout = new(reader.ReadOffset("UField", "Next"));
+        KindProfile kindProfile = new("U", "Index", bitMaskBools: true, reader.ReadOffsetOrNull);
+        var functionLayout = FunctionLayout.Read(kindProfile);
         var nameTableShape = NameTableShape.Flat(
             new NameEntryLayout(reader.ReadOffset("FNameEntry", "Index"), reader.ReadOffset("FNameEntry", "Name")));
         var propertyShape = PropertyShape.Object(
@@ -226,7 +237,7 @@ file static class Unreal3Mapper
                 reader.ReadOffset("UProperty", "ElementSize"),
                 reader.ReadOffset("UProperty", "Offset")));
 
-        var kindLayouts = KindLayouts.Read(new KindProfile("U", "Index", bitMaskBools: true, reader.ReadOffsetOrNull));
+        var kindLayouts = KindLayouts.Read(kindProfile);
         var nameTableLocator = reader.ReadGlobal(nameTableShape.Global);
         var objectArrayLocator = reader.ReadGlobal(ObjectArrayGlobal);
         var worldLocator = reader.ReadGlobal(UnrealProfile.WorldGlobal);
@@ -250,6 +261,7 @@ file static class Unreal3Mapper
             objectLayout,
             structLayout,
             childLayout,
+            functionLayout,
             worldLocator!,
             engineLocator!,
             subsystemMapOffset: null);
@@ -283,6 +295,12 @@ file static class Unreal4Mapper
         StructLayout structLayout = new(reader.ReadOffset("UStruct", "SuperStruct"), reader.ReadOffset("UStruct", "Children"));
         ChildLayout childLayout = new(reader.ReadOffset("UField", "Next"));
 
+        // Read the property members with the prefix of the property shape, because the kinds are UBoolProperty and the like through 4.24
+        // and FBoolProperty and the like from 4.25.
+        string propertyPrefix = property == "ffield" ? "F" : "U";
+        KindProfile kindProfile = new(propertyPrefix, "ComparisonIndex", bitMaskBools: false, reader.ReadOffsetOrNull);
+        var functionLayout = FunctionLayout.Read(kindProfile);
+
         if (!ReadNameTable(reader, nameTable).TryUnwrap(out var nameTableShape, out var error)
             || !ReadObjectArray(reader, objectArray).TryUnwrap(out var objectArrayShape, out error)
             || !ReadProperties(reader, property).TryUnwrap(out var propertyShape, out error))
@@ -290,10 +308,7 @@ file static class Unreal4Mapper
             return error;
         }
 
-        // Read the property members with the prefix of the property shape, because the kinds are UBoolProperty and the like through 4.24
-        // and FBoolProperty and the like from 4.25.
-        string propertyPrefix = property == "ffield" ? "F" : "U";
-        var kindLayouts = KindLayouts.Read(new KindProfile(propertyPrefix, "ComparisonIndex", bitMaskBools: false, reader.ReadOffsetOrNull));
+        var kindLayouts = KindLayouts.Read(kindProfile);
         var nameTableLocator = reader.ReadGlobal(nameTableShape.Global);
         var objectArrayLocator = reader.ReadGlobal(ObjectArrayGlobal);
         var worldLocator = reader.ReadGlobal(UnrealProfile.WorldGlobal);
@@ -324,6 +339,7 @@ file static class Unreal4Mapper
             objectLayout,
             structLayout,
             childLayout,
+            functionLayout,
             worldLocator!,
             engineLocator!,
             subsystemMapOffset,

@@ -9,15 +9,6 @@ using System.Linq;
 namespace AslHelp.Engines.Measuring.Cli.Unreal3;
 
 /// <summary>
-///     Represents the fixture class and the spawned object that <see cref="UdkFixtureCheck.Run"/> reads the fixture value from.
-/// </summary>
-/// <param name="Class">The class called FixtureData.</param>
-/// <param name="Instance">The spawned object of the class.</param>
-internal sealed record UdkFixture(
-    Address Class,
-    Address Instance);
-
-/// <summary>
 ///     Checks the offsets found against the value the fixture game sets when play begins.
 /// </summary>
 internal static class UdkFixtureCheck
@@ -38,7 +29,6 @@ internal static class UdkFixtureCheck
     public const string FieldName = "IntValue";
 
     private const string DefaultObjectPrefix = "Default__";
-    private const int UnknownOffset = -1;
 
     /// <summary>
     ///     Reads the field of the spawned object through the offsets found and refuses any other value than <see cref="ExpectedValue"/>.
@@ -48,7 +38,7 @@ internal static class UdkFixtureCheck
     /// <param name="offsets">The offsets found.</param>
     /// <param name="logger">The logger for the value read.</param>
     /// <returns>
-    ///     The fixture class and its spawned object
+    ///     The fixture class with the readers of its fields and the spawned object
     ///     or a failure when Children, Next or Offset was not found, the class, the spawned object or the field does not exist,
     ///     the fields, the offset of the field or the value do not read or the value is not <see cref="ExpectedValue"/>.
     /// </returns>
@@ -66,12 +56,10 @@ internal static class UdkFixtureCheck
         StructReader structReader = new(
             memory,
             objects,
-            new StructLayout(UnknownOffset, offsets[UdkMembers.Children]),
+            new StructLayout(UdkMembers.UnknownOffset, offsets[UdkMembers.Children]),
             new ChildLayout(offsets[UdkMembers.Next]));
 
-        // Compare the class and not only the name, because a property of the game has the same name as the class.
-        var fixtureClass = measured.ObjectsByBaseName[ClassName]
-            .FirstOrDefault(obj => objects.ClassOf(obj).UnwrapOr(Address.Zero) == measured.ClassClass);
+        var fixtureClass = measured.FindClass(ClassName);
 
         if (fixtureClass == Address.Zero)
         {
@@ -147,6 +135,6 @@ internal static class UdkFixtureCheck
 
         logger.FixtureValueRead(value, instance);
 
-        return new UdkFixture(fixtureClass, instance);
+        return new UdkFixture(fixtureClass, instance, structReader, objects);
     }
 }

@@ -39,10 +39,8 @@ internal sealed class ObjectPropertyReader(
     ///     Enumerates the properties that <paramref name="type"/> declares itself in chain order.
     /// </summary>
     /// <remarks>
-    ///     Enumerates <see cref="StructReader.ChildrenOf"/> and keeps a field when its class derives from <c>Property</c>,
+    ///     Enumerates <see cref="StructReader.ChildrenOf(Address, string)"/> with the class <c>Property</c>,
     ///     because the chain also has functions and other fields that aren't properties.
-    ///     Checks each class once per enumeration, because the fields of a struct share a few classes.
-    ///     Fails at a class pointer of 0. Every field has a class, so the 0 comes from a wrong offset or a freed field.
     /// </remarks>
     /// <param name="type">The address of the struct.</param>
     /// <returns>
@@ -50,52 +48,7 @@ internal sealed class ObjectPropertyReader(
     /// </returns>
     public IEnumerable<Result<Address>> PropertiesOf(Address type)
     {
-        int position = 0;
-
-        // Keep the checks for this enumeration only, because the game can free a class and reuse its address between calls.
-        // Create the map at the first class, because a failed probe would pay for it on every call.
-        Dictionary<Address, bool>? propertyClasses = null;
-
-        foreach (var child in _structReader.ChildrenOf(type))
-        {
-            position++;
-
-            if (!child.TryUnwrap(out var field))
-            {
-                yield return child;
-                yield break;
-            }
-
-            if (!_objectReader.ClassOf(field).TryUnwrap(out var klass, out var error))
-            {
-                yield return PropertyError.FieldClassUnreadable(type, position, error);
-                yield break;
-            }
-
-            if (klass == Address.Zero)
-            {
-                yield return PropertyError.FieldClassNull(type, position, _objectReader.ClassOffset);
-                yield break;
-            }
-
-            propertyClasses ??= [];
-
-            if (!propertyClasses.TryGetValue(klass, out bool isProperty))
-            {
-                if (!_structReader.DerivesFrom(klass, PropertyClass).TryUnwrap(out isProperty, out error))
-                {
-                    yield return PropertyError.FieldClassUnreadable(type, position, error);
-                    yield break;
-                }
-
-                propertyClasses[klass] = isProperty;
-            }
-
-            if (isProperty)
-            {
-                yield return field;
-            }
-        }
+        return _structReader.ChildrenOf(type, PropertyClass);
     }
 
     /// <inheritdoc/>

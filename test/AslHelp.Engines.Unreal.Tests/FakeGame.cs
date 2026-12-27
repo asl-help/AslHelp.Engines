@@ -31,8 +31,12 @@ namespace AslHelp.Engines.Unreal.Tests;
 ///         offset below. <c>Coord</c> is a struct of the type <c>FixtureCoord</c> with <c>X</c> and <c>Y</c>.
 ///         <c>FloatFixtureData</c> has a <c>Hp</c> that is a float, so a test can swap the data object for one with another kind.
 ///     </para>
+///     <para>
+///         <c>GameModeBase</c> declares the functions <c>Reset</c> and <c>Tick</c>, <c>FixtureGameMode</c> declares another <c>Tick</c>
+///         and the script function <c>ReceiveBeginPlay</c>. <c>FixtureData</c> declares <c>OnDataChanged</c>, a delegate function.
+///     </para>
 /// </remarks>
-internal sealed class FakeGame
+internal sealed partial class FakeGame
 {
     /// <summary>
     ///     The offset of the 3 bitfields <c>bFirst</c>, <c>bSecond</c> and <c>bThird</c> in the data object, with the masks 1, 2 and 4.
@@ -148,6 +152,11 @@ internal sealed class FakeGame
     ///     The offset of <c>NameValue</c> in the data object, with the name id at 0 and the name number at 4.
     /// </summary>
     public const int NameValueOffset = 0xA0;
+
+    /// <summary>
+    ///     The offset of the first field in a class, <c>Children</c> in the documents of <see cref="Document"/>.
+    /// </summary>
+    public const int ObjectChildrenOffset = 0x38;
 
     /// <summary>
     ///     The offset of <c>ObjectSet</c> in the data object, a set of objects with the slots of the data object,
@@ -266,7 +275,6 @@ internal sealed class FakeGame
     private const string ModuleName = "game.exe";
     private const int ModuleSize = 0x1000;
     private const string NamesLocator = """{ "4.0": [{ "forward": "A1 A2 A3 ????????", "offset": 3 }, { "read": "global" }] }""";
-    private const int ObjectChildrenOffset = 0x38;
     private const int ObjObjects = 0x10;
     private const int OtherDataOffset = 0xA0;
 
@@ -400,6 +408,13 @@ internal sealed class FakeGame
         "Roll",
         "Max HP",
         "Pos X",
+        "Function",
+        "DelegateFunction",
+        "Reset",
+        "Tick",
+        "ReceiveBeginPlay",
+        "OnDataChanged",
+        "SparseDelegateFunction",
     ];
 
     private readonly Address _coordType;
@@ -490,6 +505,7 @@ internal sealed class FakeGame
         AddNames(NameTableGlobal, start + 0x30_0000, start + 0x30_1000, start + 0x31_0000);
         AddItems();
         AddClasses(start + 0x61_2000);
+        AddFunctions(start + 0x2A_9000, start + 0x2A_A000, start + 0x68_0000);
         AddObjects();
     }
 
@@ -688,6 +704,7 @@ internal sealed class FakeGame
                 "UBoolProperty": { "ByteOffset": "0x71", "FieldMask": "0x73" },
                 "UEnumProperty": { "UnderlyingProp": "0x70" },
                 "UField": { "Next": "0x28" },
+                "UFunction": { "FunctionFlags": "0x88", "Func": "0xB0" },
                 "UMapProperty": { "KeyProp": "0x70", "ValueProp": "0x78", "MapLayout": "0x80" },
                 "UObjectBase": { "ClassPrivate": "0x10", "NamePrivate": "0x18", "OuterPrivate": "0x20" },
                 "UProperty": { "ArrayDim": "0x30", "ElementSize": "0x34", "Offset_Internal": "0x44" },

@@ -229,7 +229,7 @@ public sealed class UdkFixtureCheckTests(
 
         _ = UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             _targets,
             "file.bin",
@@ -256,7 +256,7 @@ public sealed class UdkFixtureCheckTests(
 
         var result = UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             _targets,
             "file.bin",
@@ -281,7 +281,7 @@ public sealed class UdkFixtureCheckTests(
         Assert.That(
             UdkMeasurement.Measure(
                 _image.Memory,
-                FakeImage.Base,
+                FakeImage.ModuleRange,
                 _image.Sections,
                 targets,
                 "file.bin",
@@ -338,7 +338,7 @@ public sealed class UdkFixtureCheckTests(
     {
         return UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             _targets,
             "file.bin",
@@ -358,7 +358,7 @@ public sealed class UdkFixtureCheckTests(
 
         _ = UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             _targets,
             "file.bin",

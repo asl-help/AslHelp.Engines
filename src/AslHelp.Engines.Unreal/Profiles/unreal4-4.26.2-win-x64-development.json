@@ -3,8 +3,7 @@
   "key": "win-x64-development",
   "versions": [
     "4.26.2",
-    "4.27.2",
-    "5.0.3"
+    "4.27.2"
   ],
   "shapes": {
     "FField": "ffield",
@@ -124,6 +123,10 @@
     },
     "UField": {
       "Next": "0x28"
+    },
+    "UFunction": {
+      "FunctionFlags": "0xB0",
+      "Func": "0xD8"
     },
     "UGameInstance": {
       "SubsystemCollection": "0xE0"

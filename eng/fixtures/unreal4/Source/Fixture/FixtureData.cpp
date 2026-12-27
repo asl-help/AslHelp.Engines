@@ -63,6 +63,11 @@ AFixtureData::AFixtureData(const FPostConstructInitializeProperties& PCIP)
     Elapsed = 0.0f;
 }
 
+void AFixtureData::LowerHp(int32 Amount)
+{
+    Hp -= Amount;
+}
+
 void AFixtureData::BeginPlay()
 {
     Super::BeginPlay();
@@ -152,6 +157,14 @@ void AFixtureData::Tick(float DeltaSeconds)
     if (Elapsed >= 1.0f)
     {
         Elapsed -= 1.0f;
-        Hp -= 5;
+
+        struct FLowerHpParameters
+        {
+            int32 Amount;
+        };
+
+        // Calls LowerHp through ProcessEvent, because a direct C++ call skips its exec thunk.
+        FLowerHpParameters Parameters = { 5 };
+        ProcessEvent(FindFunctionChecked(FName(TEXT("LowerHp"))), &Parameters);
     }
 }

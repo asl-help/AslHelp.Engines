@@ -149,24 +149,11 @@ internal sealed class UdkValueMembers
 
     private Dictionary<string, Address> ReadFields()
     {
-        StructReader structReader = new(
-            _memory,
-            _measured.Reader,
-            new StructLayout(-1, _offsets[UdkMembers.Children]),
-            new ChildLayout(_offsets[UdkMembers.Next]));
         Dictionary<string, Address> fields = [with(StringComparer.Ordinal)];
 
-        foreach (var child in structReader.ChildrenOf(_fixture.Class))
+        foreach ((string name, var field) in _fixture.NamedFieldsOf(_fixture.Class))
         {
-            if (!child.TryUnwrap(out var field))
-            {
-                break;
-            }
-
-            if (_measured.Reader.NameOf(field).TryUnwrap(out string? name))
-            {
-                fields[name] = field;
-            }
+            fields[name] = field;
         }
 
         return fields;
@@ -215,15 +202,9 @@ internal sealed class UdkValueMembers
         }
 
         return SubclassOffsetsBy(_pointerSize).FirstOrDefault(
-            at => ClassNameIs(ReadPointer(intArray, at), "IntProperty") && ClassNameIs(ReadPointer(stringArray, at), "StrProperty"),
+            at => _measured.ClassNameIs(ReadPointer(intArray, at), "IntProperty")
+                && _measured.ClassNameIs(ReadPointer(stringArray, at), "StrProperty"),
             -1);
-    }
-
-    private bool ClassNameIs(Address obj, string name)
-    {
-        return obj != Address.Zero
-            && _measured.Reader.ClassOf(obj).TryUnwrap(out var klass)
-            && string.Equals(_measured.Reader.NameOf(klass).UnwrapOrDefault(), name, StringComparison.Ordinal);
     }
 
     // Find the data pointer and the count of StringValue in the spawned object, the count with the terminator.
@@ -288,18 +269,14 @@ internal sealed class UdkValueMembers
 
         var properties = ReadProperties();
         Dictionary<Address, int> structSizes = [];
-        var found = OffsetsBy(sizeof(int)).Where(at => !known.Contains(at) && FitsAsArrayDim(properties, structSizes, at)).Take(2).ToList();
 
-        if (found.Count == 1)
-        {
-            _offsets[ArrayDim] = found[0];
-        }
-        else
-        {
-            _unmeasured[ArrayDim] = found.Count == 0
-                ? UdkSR.UnmeasuredArrayDim
-                : UdkSR.FormatUnmeasuredArrayDimAmbiguous($"0x{found[0]:X}", $"0x{found[1]:X}");
-        }
+        UdkMembers.RecordOnlyFit(
+            ArrayDim,
+            OffsetsBy(sizeof(int)).Where(at => !known.Contains(at) && FitsAsArrayDim(properties, structSizes, at)),
+            UdkSR.UnmeasuredArrayDim,
+            UdkSR.FormatUnmeasuredArrayDimAmbiguous,
+            _offsets,
+            _unmeasured);
     }
 
     private bool FitsAsArrayDim(List<Address> properties, Dictionary<Address, int> structSizes, int at)

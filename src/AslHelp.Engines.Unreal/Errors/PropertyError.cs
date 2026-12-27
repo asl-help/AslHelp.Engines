@@ -47,34 +47,6 @@ internal abstract record PropertyError : ResultError
     }
 
     /// <summary>
-    ///     Creates the error for a field on the chain whose class pointer is 0.
-    /// </summary>
-    /// <param name="type">The address of the struct.</param>
-    /// <param name="position">The position on the chain, with the first field at 1.</param>
-    /// <param name="offset">The offset of the pointer in the field.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static PropertyError FieldClassNull(Address type, int position, int offset)
-    {
-        return new FieldClassNullError(type, position, offset);
-    }
-
-    /// <summary>
-    ///     Creates the error for a field on the chain whose class or super chain did not read.
-    /// </summary>
-    /// <param name="type">The address of the struct.</param>
-    /// <param name="position">The position on the chain, with the first field at 1.</param>
-    /// <param name="cause">The error of the read.</param>
-    /// <returns>
-    ///     The error.
-    /// </returns>
-    public static PropertyError FieldClassUnreadable(Address type, int position, ResultError cause)
-    {
-        return new FieldClassUnreadableError(type, position, cause);
-    }
-
-    /// <summary>
     ///     Creates the error for a property chain that goes on past the limit.
     /// </summary>
     /// <param name="type">The address of the struct.</param>
@@ -191,22 +163,6 @@ file sealed record ClassNullError(
     int Offset) : PropertyError
 {
     public override string Message => SR.FormatPropertyClassNull(Property, Offset.ToString("X", CultureInfo.InvariantCulture));
-}
-
-file sealed record FieldClassNullError(
-    Address Type,
-    int Position,
-    int Offset) : PropertyError
-{
-    public override string Message => SR.FormatPropertyFieldClassNull(Position, Type, Offset.ToString("X", CultureInfo.InvariantCulture));
-}
-
-file sealed record FieldClassUnreadableError(
-    Address Type,
-    int Position,
-    ResultError Cause) : PropertyError
-{
-    public override string Message => SR.FormatPropertyFieldClassUnreadable(Position, Type, Cause.Message);
 }
 
 file sealed record ListPastLimitError(

@@ -16,7 +16,7 @@ using System.Threading;
 
 namespace AslHelp.Engines.Unreal.Tests;
 
-// Starts each player once for all its tests, because a start takes up to a minute and every test only reads.
+// Starts each player once for all its tests, because a start takes up to a minute. The test that patches a player takes its patch out again.
 [TestFixtureSource(typeof(UnrealLivePlayer), nameof(UnrealLivePlayer.Fixtures))]
 [Platform("Win")]
 [SupportedOSPlatform("windows")]
@@ -483,6 +483,19 @@ public sealed class UnrealGameLiveTests(
             Is.EqualTo(4242)));
     }
 
+    // LowerHp is native and FixtureData calls it through ProcessEvent once a second, so a call counter at its entry counts each call.
+    [Test]
+    public void Entry_RealPlayerLowerHp_CountsTheCallsWhenPatched()
+    {
+        WithAttachedPlayer((game, memory) =>
+        {
+            var entry = game.FindClass("FixtureData").Unwrap().FindFunction("LowerHp").Unwrap().Entry.Unwrap();
+            var hp = game.GWorld.Member("AuthorityGameMode").Member("FixtureData").Member("Hp");
+
+            PatchedCalls.AssertCountsCalls(memory, entry, hp);
+        });
+    }
+
     // A shipping player from 4.8 on stamps its version and detection takes a name without a configuration as shipping, so detection and the shipped catalog pick a document that lists it.
     [Test]
     public void Attach_RealShippingPlayerWithTheDetectedTarget_PicksAShippedDocumentThatListsIt()
@@ -626,12 +639,18 @@ public sealed class UnrealGameLiveTests(
     // Attach to the started player with the profile of the player.
     private void WithAttachedPlayer(Action<UnrealGame> test)
     {
-        var profile = ProfileOf(Player);
-
-        WithPlayer((memory, module) => test(UnrealGame.Attach(memory, module, profile).Unwrap()));
+        WithAttachedPlayer((game, _) => test(game));
     }
 
-    private void WithPlayer(Action<IMemory, MemoryModule> test)
+    // Attach to the started player and pass its memory too, because a patch writes to it.
+    private void WithAttachedPlayer(Action<UnrealGame, RemoteProcessMemory> test)
+    {
+        var profile = ProfileOf(Player);
+
+        WithPlayer((memory, module) => test(UnrealGame.Attach(memory, module, profile).Unwrap(), memory));
+    }
+
+    private void WithPlayer(Action<RemoteProcessMemory, MemoryModule> test)
     {
         Assert.That(_started, Is.Not.Null, "The player didn't start.");
         _started!.Run(test);

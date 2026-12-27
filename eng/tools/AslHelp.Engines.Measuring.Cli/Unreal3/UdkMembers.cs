@@ -10,19 +10,6 @@ using System.Linq;
 namespace AslHelp.Engines.Measuring.Cli.Unreal3;
 
 /// <summary>
-///     Describes the objects that <see cref="UdkMembers.Measure"/> read.
-/// </summary>
-/// <param name="ObjectsByBaseName">
-///     The objects of the object array by base name, the name without its number, or <see langword="null"/> for a name that does not read.
-/// </param>
-/// <param name="ClassClass">The class called Class.</param>
-/// <param name="Reader">The reader with the offsets found.</param>
-internal sealed record UdkMeasuredObjects(
-    ILookup<string?, Address> ObjectsByBaseName,
-    Address ClassClass,
-    ObjectReader Reader);
-
-/// <summary>
 ///     Lists the members to measure and finds their offsets through the classes of the Core package.
 /// </summary>
 /// <remarks>
@@ -102,12 +89,16 @@ internal sealed class UdkMembers
     /// </summary>
     public const string SuperField = "UStruct.SuperField";
 
+    /// <summary>
+    ///     Represents the value of an offset that was not found.
+    /// </summary>
+    public const int UnknownOffset = -1;
+
     private const int LargestObjectSize = 0x200;
     private const int LargestOffset = 0x100;
     private const int LeastChildren = 5;
     private const int LeastNamedPercent = 95;
     private const int SampleLength = 512;
-    private const int UnknownOffset = -1;
 
     private readonly int _indexOffset;
     private readonly IMemory _memory;
@@ -191,6 +182,35 @@ internal sealed class UdkMembers
         }
 
         return new UdkMeasuredObjects(members._objectsByBaseName, classClass, members._objects);
+    }
+
+    /// <summary>
+    ///     Adds the only offset in <paramref name="fitting"/> to <paramref name="offsets"/> or adds a reason to <paramref name="unmeasured"/>.
+    /// </summary>
+    /// <param name="member">The report key of the member.</param>
+    /// <param name="fitting">The offsets that fit the member.</param>
+    /// <param name="reason">The reason when no offset fits.</param>
+    /// <param name="formatAmbiguous">The function that formats the reason with the first 2 offsets when more than 1 offset fits.</param>
+    /// <param name="offsets">The offset of each member, by member.</param>
+    /// <param name="unmeasured">The reason for each member that was not found, by member.</param>
+    public static void RecordOnlyFit(
+        string member,
+        IEnumerable<int> fitting,
+        string reason,
+        Func<string, string, string> formatAmbiguous,
+        Dictionary<string, int> offsets,
+        Dictionary<string, string> unmeasured)
+    {
+        var found = fitting.Take(2).ToList();
+
+        if (found.Count == 1)
+        {
+            offsets[member] = found[0];
+        }
+        else
+        {
+            unmeasured[member] = found.Count == 0 ? reason : formatAmbiguous($"0x{found[0]:X}", $"0x{found[1]:X}");
+        }
     }
 
     private static IEnumerable<int> OffsetsBy(int step)

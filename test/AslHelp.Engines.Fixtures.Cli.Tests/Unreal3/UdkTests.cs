@@ -320,6 +320,21 @@ public sealed class UdkTests
         }
     }
 
+    // Timer runs once a second, so the player calls the native function at a known rate.
+    [Test]
+    public void Classes_CopiedFixtureData_TimerCallsGetSystemTime()
+    {
+        string source = File.ReadAllText(Path.Combine(OutputClasses(), "FixtureData.uc"));
+        string timer = source[source.IndexOf("event Timer()", StringComparison.Ordinal)..];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(source, Does.Contain("SetTimer(1.0, true);"));
+            Assert.That(timer, Does.Contain("Hp -= 5;"));
+            Assert.That(timer, Does.Contain("GetSystemTime("));
+        }
+    }
+
     // A missing UDK.com throws with its path before any write, so the classes, the ini and an earlier Fixture.u stay as they were.
     [Test]
     public void BuildAsync_MissingCompiler_ThrowsFileNotFoundExceptionAndWritesNothing()

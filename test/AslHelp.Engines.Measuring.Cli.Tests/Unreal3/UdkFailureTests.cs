@@ -139,7 +139,7 @@ public sealed class UdkFailureTests(
         Assert.That(
             UdkMeasurement.Measure(
                 _image.Memory,
-                FakeImage.Base,
+                FakeImage.ModuleRange,
                 [],
                 _targets,
                 "file.bin",
@@ -152,7 +152,7 @@ public sealed class UdkFailureTests(
     {
         return UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             _targets,
             "file.bin",

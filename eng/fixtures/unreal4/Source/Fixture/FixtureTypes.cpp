@@ -67,6 +67,7 @@ void FixtureKeepTypes()
     FIXTURE_KEEP_TYPE(UField)
     FIXTURE_KEEP_TYPE(UStruct)
     FIXTURE_KEEP_TYPE(UClass)
+    FIXTURE_KEEP_TYPE(UFunction)
     FIXTURE_KEEP_TYPE(UEnum)
     FIXTURE_KEEP_TYPE(UPackage)
 

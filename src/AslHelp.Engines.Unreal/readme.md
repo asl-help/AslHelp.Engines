@@ -2,7 +2,7 @@
 
 [![AslHelp.Engines.Unreal on NuGet](https://img.shields.io/nuget/vpre/AslHelp.Engines.Unreal?label=AslHelp.Engines.Unreal)](https://www.nuget.org/packages/AslHelp.Engines.Unreal)
 
-AslHelp.Engines.Unreal is a .NET library that reads names, objects, structs and properties from Unreal Engine 3, 4 and 5 games. It ships the profile documents of 4.0 to 5.8 and UDK 2010-06 to 2015-02, so it picks the offsets for a game and finds its globals on its own.
+AslHelp.Engines.Unreal is a .NET library that reads names, objects, structs, properties and functions from Unreal Engine 3, 4 and 5 games. It ships the profile documents of 4.0 to 5.9 and UDK 2010-06 to 2015-02, so it picks the offsets for a game and finds its globals on its own.
 
 ## Install
 
@@ -107,11 +107,17 @@ var itemName = item.Path.Member("ItemName").CreateWatcher<string>(ticks);
 
 var subsystem = game.FindSubsystem("MySubsystem").Unwrap();
 var score = subsystem.Member("Score").CreateWatcher<int>(ticks);
+
+var entry = game.FindClass("Actor").Unwrap().FindFunction("K2_GetActorLocation").Unwrap().Entry.Unwrap();
 ```
 
 - `GEngine` starts at the engine object like `GWorld` at the world.
-- `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `GetInstances` and `GetDerivedClasses`. Names are case-sensitive.
+- `FindPackage` takes a path like `/Script/Engine`, or a bare name like `Engine` on Unreal Engine 3. A package has `FindClass` and `GetClasses`. A class has `FindProperty`, `Properties`, `FindFunction`, `Functions`, `GetInstances` and `GetDerivedClasses`. Names are case-sensitive.
 - `FindSubsystem` returns the path that starts at a subsystem of the game instance. It needs a document of 4.22 or later.
+- `Entry` is the address of the code that runs when Blueprint or UnrealScript calls the function. A plain C++ call doesn't go through it.
+- `Entry` fails for a script function, because all script functions share 1 entry in the engine. It also fails for a native function whose code pointer is 0.
+- The linker can fold functions with the same code into 1, so a patch at `Entry` can change another function too.
+- `FindFunction` and `Functions` need `UFunction.FunctionFlags` and `UFunction.Func` in the profile document and fail with the missing ones otherwise.
 - `World` doesn't have any reflected properties on Unreal Engine 3, so start at `GEngine` or at an object from `GetInstances` on that engine.
 - `UnrealGame` keeps each class and package after the first read, so use it from 1 thread at a time.
 

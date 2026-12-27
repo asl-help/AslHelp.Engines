@@ -102,10 +102,9 @@ internal sealed class UdkMeasurer : IEngineMeasurer
             return new MeasureError(UdkSR.FormatEngineBuildUnreadable(UdkInstall.ExecutableName, targetError.Message));
         }
 
-        var moduleBase = module.Range.Start;
         string executablePath = Path.Combine(playerDirectory, UdkInstall.ServerPath);
 
-        if (!UdkSections.Read(executablePath, memory, moduleBase).TryUnwrap(out var sections, out var error))
+        if (!UdkSections.Read(executablePath, memory, module.Range.Start).TryUnwrap(out var sections, out var error))
         {
             return error;
         }
@@ -113,7 +112,7 @@ internal sealed class UdkMeasurer : IEngineMeasurer
         int sectionBytes = sections.Sum(static section => section.Bytes.Length);
         logger.SectionsRead(sections.Count, sectionBytes);
 
-        return UdkMeasurement.Measure(memory, moduleBase, sections, Targets, executablePath, logger, cancellationToken)
+        return UdkMeasurement.Measure(memory, module.Range, sections, Targets, executablePath, logger, cancellationToken)
             .Map(measurement => measurement with { EngineVersion = target.Version.Text });
     }
 }

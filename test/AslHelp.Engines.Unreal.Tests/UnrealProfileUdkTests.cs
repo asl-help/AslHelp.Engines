@@ -162,6 +162,30 @@ public sealed class UnrealProfileUdkTests
         Assert.That(SingleDocument.Read(json).IsOk, Is.True);
     }
 
+    // A document of an older measure run doesn't have UFunction, so it still maps and only the function layout fails.
+    [Test]
+    public void Parse_DocumentWithoutUFunction_MapsAndFunctionLayoutListsTheMissingPaths()
+    {
+        var full = SingleDocument.Read(Document).Unwrap();
+        var without = SingleDocument.Read(Remove(Document, "offsets", "UFunction")).Unwrap();
+        var withoutFlags = SingleDocument.Read(Set(Document, """{ "Func": "0x64" }""", "offsets", "UFunction")).Unwrap();
+        var withoutFunc = SingleDocument.Read(Set(Document, """{ "FunctionFlags": "0x60" }""", "offsets", "UFunction")).Unwrap();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(full.FunctionLayout.Unwrap(), Is.EqualTo(new FunctionLayout(0x60, 0x64)));
+            Assert.That(
+                without.FunctionLayout.UnwrapErr().Message,
+                Is.EqualTo("Can't read functions: the profile doesn't have offsets.UFunction.FunctionFlags, offsets.UFunction.Func."));
+            Assert.That(
+                withoutFlags.FunctionLayout.UnwrapErr().Message,
+                Is.EqualTo("Can't read functions: the profile doesn't have offsets.UFunction.FunctionFlags."));
+            Assert.That(
+                withoutFunc.FunctionLayout.UnwrapErr().Message,
+                Is.EqualTo("Can't read functions: the profile doesn't have offsets.UFunction.Func."));
+        }
+    }
+
     // Each global that attach needs fails with its own key.
     [TestCase("GEngine")]
     [TestCase("GNames")]

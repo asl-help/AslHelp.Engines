@@ -195,7 +195,7 @@ public sealed class UdkMeasurementTests(
         Assert.That(
             UdkMeasurement.Measure(
                 image.Memory,
-                FakeImage.Base,
+                FakeImage.ModuleRange,
                 image.Sections,
                 targets,
                 "file.bin",
@@ -252,8 +252,8 @@ public sealed class UdkMeasurementTests(
         Assert.That(
             Measure(image).UnwrapErr().Message,
             Does.StartWith($"The object array at RVA 0x{FakeImage.ObjectArrayRva:X} does not read to its end.")
-                .And.Contain("from position 648")
-                .And.Contain($"No block contains {FakeImage.ObjectPointerAt(648)}."));
+                .And.Contain("from position 652")
+                .And.Contain($"No block contains {FakeImage.ObjectPointerAt(652)}."));
     }
 
     // Objects with no readable name at any offset fail the row, because every later search reads names.
@@ -299,7 +299,7 @@ public sealed class UdkMeasurementTests(
         Assert.That(
             () => UdkMeasurement.Measure(
                 _image.Memory,
-                FakeImage.Base,
+                FakeImage.ModuleRange,
                 _image.Sections,
                 _targets,
                 "file.bin",
@@ -317,7 +317,7 @@ public sealed class UdkMeasurementTests(
 
         _ = UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             _targets,
             "file.bin",
@@ -488,7 +488,7 @@ public sealed class UdkMeasurementTests(
 
         var measurement = UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             targets,
             "file.bin",
@@ -684,7 +684,7 @@ public sealed class UdkMeasurementTests(
         Assert.That(Measure().Globals[Objects], Is.EqualTo(Rvas(FakeImage.ExtraHeaderRva, FakeImage.ObjectArrayRva)));
     }
 
-    // 1 object in 27 without a name stays above the 95% limit.
+    // 1 of the 51 objects without a name stays above the 95% limit.
     [Test]
     public void Measure_OneObjectWithoutName_FindsNameOffset()
     {
@@ -693,7 +693,7 @@ public sealed class UdkMeasurementTests(
         Assert.That(Measure().Offsets[UdkMembers.ObjectName], Is.EqualTo(layout.Name));
     }
 
-    // 3 of the 42 objects without a name fall under the 95% limit, so the real offset stops being a candidate.
+    // 3 of the 51 objects without a name fall under the 95% limit, so the real offset stops being a candidate.
     [Test]
     public void Measure_ThreeObjectsWithoutName_DoesNotUseTheNameOffset()
     {
@@ -902,7 +902,7 @@ public sealed class UdkMeasurementTests(
 
         var measurement = UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             targets,
             "file.bin",
@@ -921,7 +921,7 @@ public sealed class UdkMeasurementTests(
 
         var measurement = UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             _targets,
             "file.bin",
@@ -940,7 +940,7 @@ public sealed class UdkMeasurementTests(
 
         var measurement = UdkMeasurement.Measure(
             _image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             _image.Sections,
             targets,
             "file.bin",
@@ -954,7 +954,7 @@ public sealed class UdkMeasurementTests(
     {
         return UdkMeasurement.Measure(
             image.Memory,
-            FakeImage.Base,
+            FakeImage.ModuleRange,
             image.Sections,
             _targets,
             "file.bin",

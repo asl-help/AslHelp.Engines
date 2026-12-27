@@ -178,7 +178,8 @@ public sealed class UnrealGame
             structReader,
             propertyReader,
             objectArray,
-            profile.KindLayouts);
+            profile.KindLayouts,
+            profile.FunctionLayout.Map(layout => new FunctionReader(memory, objectReader, structReader, layout)));
 
         return new UnrealGame(
             memory,
